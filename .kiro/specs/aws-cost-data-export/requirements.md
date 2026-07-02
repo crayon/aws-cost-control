@@ -23,8 +23,8 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 - **Ingestion_Role**: The cross-account IAM role that CCC assumes to read exposed data. Deployed only in the Management_Account, where it provides org-wide read access to consolidated cost/usage data and to organization-wide optimization and recommendation APIs.
 - **External_Principal**: The specific CCC AWS principal (parameterized account ID and role) granted permission to assume the Ingestion_Role.
 - **External_Id**: A per-customer secret shared-secret string (minimum 16 characters) required in the AssumeRole trust condition.
-- **CUR_2.0_Export**: A native AWS Data Exports export of the Cost and Usage Report 2.0 table (`COST_AND_USAGE_REPORT`), created via `aws_bcm_data_exports_export`.
-- **COH_Export**: A native AWS Data Exports export of the Cost Optimization Hub recommendations table (`COST_OPTIMIZATION_RECOMMENDATIONS`), created via `aws_bcm_data_exports_export`.
+- **CUR_2.0_Export**: A native AWS Data Exports export of the Cost and Usage Report 2.0 table (`COST_AND_USAGE_REPORT`), created via `aws_bcmdataexports_export`.
+- **COH_Export**: A native AWS Data Exports export of the Cost Optimization Hub recommendations table (`COST_OPTIMIZATION_RECOMMENDATIONS`), created via `aws_bcmdataexports_export`.
 - **Export_Bucket**: The hardened S3 bucket that receives the CUR_2.0_Export and COH_Export objects.
 - **Standard_Tags**: The required tag set applied to every resource: `Product`, `ManagedBy`, `CustomerId`, `Version`, `Environment`, `Owner`.
 - **Control_Plane_Region**: `us-east-1`, where AWS Data Exports control-plane resources must be created regardless of the Customer's deployment region.
@@ -49,7 +49,7 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 
 #### Acceptance Criteria
 
-1. THE Module SHALL create a CUR_2.0_Export using the `aws_bcm_data_exports_export` resource against the `COST_AND_USAGE_REPORT` table.
+1. THE Module SHALL create a CUR_2.0_Export using the `aws_bcmdataexports_export` resource against the `COST_AND_USAGE_REPORT` table.
 2. THE Module SHALL select the complete fixed CUR 2.0 column set by emitting a `query_statement` that selects all columns of the `COST_AND_USAGE_REPORT` table.
 3. THE Module SHALL configure the CUR_2.0_Export with daily time granularity.
 4. THE Module SHALL configure the CUR_2.0_Export to include resource IDs.
@@ -76,7 +76,7 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 
 #### Acceptance Criteria
 
-1. WHERE Cost Optimization Hub data export is available, THE Module SHALL create a COH_Export using the `aws_bcm_data_exports_export` resource against the `COST_OPTIMIZATION_RECOMMENDATIONS` table.
+1. WHERE Cost Optimization Hub data export is available, THE Module SHALL create a COH_Export using the `aws_bcmdataexports_export` resource against the `COST_OPTIMIZATION_RECOMMENDATIONS` table.
 2. THE Module SHALL deliver the COH_Export to the Export_Bucket under a dedicated prefix distinct from the CUR_2.0_Export prefix.
 3. THE Module SHALL grant the Ingestion_Role cross-account read access to Cost Optimization Hub APIs so that recommendations can be pulled live.
 4. THE Module SHALL grant the Ingestion_Role cross-account read access to Compute Optimizer APIs so that compute recommendations can be pulled live.
