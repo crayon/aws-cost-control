@@ -5,11 +5,12 @@
   // and the Markdown docs. Opening the workspace prompts to install these.
   //
   // NOTE ON SECURITY SCANNING (deliberately no extension):
-  // We intentionally do NOT recommend an in-editor security scanner — it is
-  // convenience, not a gate. The CI security-scan gate is currently being
-  // reconsidered: the previous tool was dropped by owner decision and a
-  // replacement is pending (tracked debt; see terraform-standards Unit 12). No
-  // editor extension is prescribed here regardless of that choice.
+  // The CI security-scan gate is the open-source Checkov CLI (Apache-2.0, no
+  // account/API key), version-pinned and run in
+  // .github/workflows/terraform-module.yml. We intentionally do NOT recommend an
+  // in-editor scanner — the archived "Bridgecrew.checkov" VS Code extension
+  // requires a PrismaCloud key and is a different thing from the CLI. Scanning
+  // is a CI gate, not an editor add-on.
   "recommendations": [
     "hashicorp.terraform",
     "timonwong.shellcheck",

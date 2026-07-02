@@ -1,16 +1,11 @@
 # Testing Checklist — aws-cost-data-export (v2.0.0)
 
 QA validation steps for the module. The verification bar is static per steering: `terraform fmt
--check`, `terraform validate`, and a clean `terraform plan` against the pinned provider set.
-Because this module is IaC (declarative
+-check`, `terraform validate`, a clean `terraform plan` against the pinned provider set, plus a
+`checkov` CLI scan with no high-severity findings. Because this module is IaC (declarative
 configuration, not a pure function), correctness is enforced through **expected `terraform validate`
 failures** for negative fixtures and **assertions over `terraform show -json`** plan output — not
 property-based tests.
-
-> **Security-scan gate — pending replacement (tracked debt).** The previous tool was dropped by
-> owner decision. terraform-standards Unit 12 still requires a security-scan gate with no high-severity
-> findings; the replacement tool is TBD. Until it is chosen and wired (CI + `verify.sh`), there is
-> intentionally no security-scan step here.
 
 All test assets live under `tests/` (see [tests/README.md](tests/README.md)).
 
@@ -27,9 +22,8 @@ All test assets live under `tests/` (see [tests/README.md](tests/README.md)).
 
       Must pass. The module declares `configuration_aliases = [aws, aws.us_east_1]`, so it cannot be
       validated standalone — the harness provides both providers.
-- [ ] **Security scan** — _pending replacement (tracked debt)._ The previous tool was dropped; the
-      replacement is TBD (terraform-standards Unit 12). No security-scan gate runs until it is
-      chosen and wired into CI + `verify.sh`.
+- [ ] **`checkov` CLI (open-source; no account/API key)** — no high-severity findings.
+      Not installed locally by default; this is the CI gate (task 15.1). Record the CI result here.
 
 ## 2. Negative-path fixtures (must FAIL validation, one guard each)
 

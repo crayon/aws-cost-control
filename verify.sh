@@ -28,15 +28,12 @@
 #   5. tests/check_provider_aliases.sh   (pre-apply alias/region gate)
 # CONDITIONAL gates (run only when their prerequisite exists; else skipped):
 #   6. tests/plan_checks.sh              (needs AWS creds; DEFERRED offline)
-#
-# SECURITY-SCAN GATE: intentionally NOT run here. The previous tool was dropped
-# by owner decision; a replacement (tool TBD) is pending and tracked as debt
-# (terraform-standards Unit 12 / project-standards Unit 2). When chosen, wire it
-# here and in .github/workflows/terraform-module.yml.
+#   7. checkov                           (Checkov CLI; run only if installed)
 #
 # USAGE
 #   ./verify.sh                  # minimal output
 #   ./verify.sh --verbose        # stream every gate's full output (debugging)
+#   ./verify.sh --skip-security  # do not attempt the Checkov gate
 #   ./verify.sh --fixture PATH   # plan-checks against a specific fixture
 #
 # EXIT CODES
@@ -49,10 +46,12 @@ set -o pipefail
 
 # ---- args -------------------------------------------------------------------
 VERBOSE=0
+SKIP_SECURITY=0
 FIXTURE=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --verbose)       VERBOSE=1; shift ;;
+    --skip-security) SKIP_SECURITY=1; shift ;;
     --fixture)       FIXTURE="${2:-}"; shift 2 ;;
     -h|--help)       sed -n '2,52p' "$0"; exit 0 ;;
     *) printf 'ERROR: unknown argument: %s\n' "$1" >&2; exit 3 ;;
@@ -170,13 +169,15 @@ case "${plan_rc}" in
 esac
 
 # =============================================================================
-# Security-scan gate — REMOVED (pending replacement).
-# The previous tool was dropped by owner decision. terraform-standards Unit 12
-# still requires a security-scan gate ("no high-severity findings"); the
-# replacement is TBD and tracked as visible debt (project-standards Unit 2).
-# When chosen, wire it here AND in .github/workflows/terraform-module.yml.
-# Until then there is intentionally no local security-scan gate.
+# CONDITIONAL gate 7 — security scan (Checkov CLI). Runs ONLY if `checkov` is
+# installed; if absent it is skipped silently (CI enforces it). This is the
+# open-source Checkov CLI (no account/API key) — not the archived VS Code
+# extension. `--hard-fail-on HIGH,CRITICAL` blocks only high/critical findings.
 # =============================================================================
+if [ "${SKIP_SECURITY}" -eq 0 ] && has_tool checkov; then
+  run_gate "checkov (HIGH/CRITICAL)" \
+    checkov --directory "${MODULE_DIR}" --framework terraform --compact --soft-fail --hard-fail-on HIGH,CRITICAL
+fi
 
 # =============================================================================
 # Result — binary: green, or the failing gates only.

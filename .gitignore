@@ -14,3 +14,8 @@ crash.*.log
 # macOS Finder metadata — never source.
 .DS_Store
 **/.DS_Store
+
+# Local cross-project analytics tool — kept on disk, not part of this repo.
+repo_line_stats.py
+.churn_cache.json
+.statsignore

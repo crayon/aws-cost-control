@@ -7,10 +7,7 @@
 #   * project-standards Unit 9  — verification workflow / definition of done
 #   * terraform-standards Unit 12 "CI Gates (Blocking)":
 #       - terraform fmt -check + terraform validate must pass
-#       - SECURITY-SCAN GATE: REMOVED pending replacement. The previous tool was
-#         dropped by owner decision. Unit 12 still requires a security scanner with
-#         no high-severity findings — this is TRACKED DEBT (project-standards
-#         Unit 2). A replacement gate MUST be wired here before CI is "done".
+#       - checkov (open-source CLI, version-pinned) must report no high-severity findings
 #
 # The module declares `configuration_aliases = [aws, aws.us_east_1]` and so
 # CANNOT be validated standalone — it is validated THROUGH the test harness
@@ -21,8 +18,7 @@
 # project-standards Unit 2). Bump deliberately, never float.
 #
 # JOBS
-#   static          (task 15.1) fmt, init+validate (harness + example)
-#                   NOTE: security scan REMOVED — replacement pending (tracked debt).
+#   static          (task 15.1) fmt, init+validate (harness + example), Checkov CLI scan
 #   negative-path   (task 15.2) tests/validate_negative.sh — 4 fixtures MUST fail validation
 #   alias-region    (task 15.3) tests/check_provider_aliases.sh — pre-apply alias/region gate
 #   plan-checks     (optional)  tests/plan_checks.sh — full plan-JSON assertions; needs AWS
@@ -60,7 +56,7 @@ jobs:
   # TASK 15.1 — static gates: fmt, validate (via harness + example), security scan.
   # ---------------------------------------------------------------------------
   static:
-    name: "15.1 fmt / validate"
+    name: "15.1 fmt / validate / security scan"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -92,12 +88,29 @@ jobs:
       - name: terraform validate (example)
         run: terraform -chdir="${EXAMPLE_DIR}" validate
 
-      # --- security scan: REMOVED (pending replacement) ----------------------
-      # TODO(security-scan): the previous security-scan tool was dropped by owner
-      # decision. A replacement gate (tool TBD) MUST be wired here to satisfy
-      # terraform-standards Unit 12 ("no high-severity findings"). Tracked as
-      # visible debt (project-standards Unit 2) — CI is NOT considered complete
-      # until this gate exists.
+      # --- security scan: Checkov CLI (OSS, no account/API), fail on HIGH/CRITICAL
+      # This is the open-source Checkov *CLI* (Apache-2.0) — NOT the archived VS
+      # Code extension. It needs no PrismaCloud key/account; it scans locally with
+      # its bundled policy library. Pinned for a deterministic toolchain
+      # (project-standards Unit 2). `--hard-fail-on HIGH,CRITICAL` makes only
+      # high/critical findings block the build; lower severities are surfaced but
+      # never mask a genuine failure (Unit 1: no silent failures).
+      - name: Set up Python
+        uses: actions/setup-python@v5 # pinned: major tag
+        with:
+          python-version: "3.12"
+
+      - name: Install Checkov (pinned)
+        run: pip install "checkov==3.2.334"
+
+      - name: Checkov scan (fail on HIGH/CRITICAL)
+        run: |
+          checkov \
+            --directory "${MODULE_DIR}" \
+            --framework terraform \
+            --compact \
+            --soft-fail \
+            --hard-fail-on HIGH,CRITICAL
 
   # ---------------------------------------------------------------------------
   # TASK 15.2 — negative-path validation tests. All four negative fixtures MUST
