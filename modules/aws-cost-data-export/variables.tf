@@ -147,7 +147,14 @@ variable "kms_key_arn" {
     # configured without a key. Fail loudly at plan time rather than silently
     # falling back to SSE-S3. TF >= 1.9 permits referencing other variables in
     # validation conditions (environment runs v1.12.1).
-    condition     = !var.enable_kms_encryption || (var.kms_key_arn != null && length(trimspace(coalesce(var.kms_key_arn, ""))) > 0)
+    #
+    # The right operand is written to be null-safe on its own (no reliance on
+    # &&/|| short-circuit): the ternary yields "" for a null key, so trimspace
+    # never receives null and the condition simply evaluates to false. `coalesce`
+    # is deliberately NOT used here — coalesce(null, "") raises a hard "no
+    # non-null, non-empty-string arguments" error instead of returning false,
+    # which masked this guard's custom message.
+    condition     = !var.enable_kms_encryption || length(trimspace(var.kms_key_arn != null ? var.kms_key_arn : "")) > 0
     error_message = "kms_key_arn must be provided when enable_kms_encryption is true."
   }
 }
