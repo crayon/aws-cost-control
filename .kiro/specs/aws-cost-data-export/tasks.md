@@ -9,8 +9,8 @@ for the new module at `modules/aws-cost-data-export/`. The legacy `modules/aws_c
 Each task builds on the previous ones and ends by wiring resources into the module graph so there
 is no orphaned code. The verification bar for every task is static and non-negotiable per steering:
 `terraform fmt -check`, `terraform validate`, and a clean `terraform plan` against the pinned
-provider set (AWS `~> 5.20`, random `~> 3.6`, Terraform `>= 1.5.0`), plus `checkov`/`tflint` with no
-high-severity findings. Steering is binding: no shortcuts, no fallbacks, no silent failures,
+provider set (AWS `~> 5.20`, random `~> 3.6`, Terraform `>= 1.5.0`), plus a security-scan gate
+(tool pending selection) with no high-severity findings. Steering is binding: no shortcuts, no fallbacks, no silent failures,
 one-concern-per-file modular design, fully verified.
 
 Because this module is Infrastructure as Code (declarative configuration, not a pure function),
@@ -117,7 +117,7 @@ below rather than property-test sub-tasks.
 - [x] 5. Checkpoint - bucket and policy verified
   - Ensure all tests pass, ask the user if questions arise.
   - Run `terraform fmt -check`, `terraform validate`, `terraform plan` on a passing fixture; run
-    `checkov`/`tflint` and confirm no high-severity S3 findings.
+    the security-scan gate (tool pending selection) and confirm no high-severity S3 findings.
 
 - [ ] 6. CUR 2.0 export
   - [x] 6.1 Add CUR locals (column enumeration, query, format coupling, prefixes)
@@ -207,7 +207,7 @@ below rather than property-test sub-tasks.
 - [x] 11. Checkpoint - module compiles and plans end to end
   - Ensure all tests pass, ask the user if questions arise.
   - Run `terraform fmt -check`, `terraform validate`, `terraform plan` on a passing fixture; confirm
-    the expected resource set and `checkov`/`tflint` no high-severity findings.
+    the expected resource set (security-scan gate: tool pending selection, no high-severity findings).
 
 - [x] 12. Example usage
   - [x] 12.1 Create `examples/basic` caller wiring both provider aliases
@@ -251,7 +251,7 @@ below rather than property-test sub-tasks.
 
   - [x] 14.2 Write CHANGELOG, RELEASE_NOTES, and TESTING_CHECKLIST
     - Create `modules/aws-cost-data-export/CHANGELOG.md`, `RELEASE_NOTES.md`, and
-      `TESTING_CHECKLIST.md` (fmt/validate/plan/checkov gates + negative-path + plan-JSON checks)
+      `TESTING_CHECKLIST.md` (fmt/validate/plan gates + negative-path + plan-JSON checks)
     - Version strings match `local.module_version`
     - _Requirements: 12.7, 14.4_
 
@@ -259,7 +259,7 @@ below rather than property-test sub-tasks.
   - [x] 15.1 Add CI workflow for fmt, validate, and security scan
     - Create a CI workflow under the module (e.g., `.github/workflows/` or repo CI config) running
       `terraform fmt -check`, `terraform init -backend=false`, `terraform validate`, and
-      `checkov`/`tflint` (AWS ruleset, fail on high severity)
+      a security-scan gate (tool pending selection, fail on high severity)
     - _Requirements: 15.1, 15.2, 15.3, 15.5_
 
   - [x] 15.2 Add CI step running the negative-path validate tests

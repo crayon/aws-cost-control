@@ -495,7 +495,7 @@ checks below.
    the negative cases below (with fixture `*.tfvars`).
 3. `terraform plan` (against pinned providers, using a fixture var file) — must produce **no
    errors** and the expected resource set.
-4. `checkov -d .` / `tflint` (AWS ruleset) — no high-severity findings (steering CI gate).
+4. Security-scan gate — no high-severity findings (steering CI gate; specific tool **pending selection**, tracked as debt).
 5. Sandbox `terraform apply` + post-apply `plan` drift check — **deferred to a later iteration**
    (sandbox account reserved); noted here so it is not forgotten.
 

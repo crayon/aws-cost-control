@@ -5,17 +5,11 @@
   // and the Markdown docs. Opening the workspace prompts to install these.
   //
   // NOTE ON SECURITY SCANNING (deliberately no extension):
-  // IaC security scanning is enforced as a real gate in CI (Checkov + TFLint,
-  // see .github/workflows/terraform-module.yml) and can be run locally via the
-  // Checkov/Trivy CLIs. We intentionally do NOT recommend an in-editor security
-  // scanner:
-  //   - the Bridgecrew "Checkov" extension is archived and now requires a
-  //     PrismaCloud API key;
-  //   - the Aqua "Trivy" extension is maintained but had a supply-chain
-  //     compromise on OpenVSX in Feb 2026.
-  // If you want in-editor scanning, add one deliberately and pin a verified
-  // version (e.g. "AquaSecurityOfficial.trivy-official" or the community
-  // "XargsUK.checkov-prismaless" fork) — it is convenience, not the gate.
+  // We intentionally do NOT recommend an in-editor security scanner — it is
+  // convenience, not a gate. The CI security-scan gate is currently being
+  // reconsidered: the previous tool was dropped by owner decision and a
+  // replacement is pending (tracked debt; see terraform-standards Unit 12). No
+  // editor extension is prescribed here regardless of that choice.
   "recommendations": [
     "hashicorp.terraform",
     "timonwong.shellcheck",
