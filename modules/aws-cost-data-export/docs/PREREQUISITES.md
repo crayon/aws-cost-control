@@ -1,0 +1,63 @@
+# Prerequisites
+
+Everything that must be in place **before** you deploy `aws-cost-data-export`. For an overview see [README.md](README.md); for the step-by-step run see [DEPLOYMENT.md](DEPLOYMENT.md).
+
+## Tooling
+
+- **Terraform** `>= 1.5.0` (pinned in `versions.tf`).
+- **AWS provider** — resolves within `~> 5.20` (`>= 5.20.0, < 6.0.0`). The `aws_bcmdataexports_export` resource has an **effective floor of v5.34.0**, so the resolved provider must be `>= 5.34.0`. Do not pin below it.
+- **random provider** `~> 3.6` (used for the bucket-name suffix).
+- **AWS CLI / credentials** for the **management account** with permission to create S3, IAM, and AWS Data Exports resources. Credentials are needed at `plan` time as well as `apply` time — the configuration reads `data.aws_caller_identity.current` (an STS `GetCallerIdentity` call), so a plan cannot complete without valid credentials.
+
+## Account context
+
+- The module **must run in the AWS Organization management (payer) account**. It is the sole deployment target; the module creates no member-account resources.
+- **Consolidated billing must be enabled** for the Organization so the management-account CUR 2.0 export covers all member accounts. Org-wide optimization data is surfaced through the `Ingestion_Role`'s org-level API reads from this same account.
+
+## Data Exports service-linked role (required for the COH export)
+
+Creating a `COST_OPTIMIZATION_RECOMMENDATIONS` export requires the Data Exports service-linked role **`AWSServiceRoleForBCMDataExports`** to already exist in the account.
+
+- **This module does not create the SLR** — creating a service-linked role is a one-time account bootstrap outside the module's exposure-and-access concern.
+- If the SLR is **absent, the apply fails loudly** — there is no silent fallback or no-op. Ensure the SLR exists before applying with `enable_coh_export = true`.
+- The SLR is normally created automatically the first time you create a Data Exports export in the console/API, or you can create it explicitly, for example:
+
+  ```bash
+  aws iam create-service-linked-role \
+    --aws-service-name bcm-data-exports.amazonaws.com
+  ```
+
+  (If it already exists, this call reports that and no action is needed.)
+
+## CUR 2.0 / Data Exports availability
+
+- AWS **Data Exports** and **CUR 2.0** must be available in the account. Exports are created in the `us-east-1` control plane regardless of the bucket region.
+- The **primary billing view** must exist. The CUR export sets `BILLING_VIEW_ARN = arn:{partition}:billing::{account_id}:billingview/primary`; this `billingview/primary` view is the default billing view and must be resolvable in the management account.
+
+## CCC-supplied trust inputs
+
+Obtain these from SoftwareOne before deploying and pass them as variables:
+
+- **`external_id`** — the per-customer ExternalId secret issued by SoftwareOne. Must be **at least 16 characters** (enforced by validation). It is a sensitive variable; deliver it out-of-band, never in plan output.
+- **`external_principal_account_id`** — the CCC `External_Principal` AWS account ID (12 digits).
+- **`external_principal_role_name`** — the CCC `External_Principal` IAM role name.
+
+These three combine into the `Ingestion_Role` trust policy (principal ARN + `sts:ExternalId` condition).
+
+## Two AWS provider configurations
+
+The module configures no provider internally and declares `configuration_aliases = [aws, aws.us_east_1]`. The caller **must** supply both:
+
+- **`aws`** (default) — the customer's bucket/IAM region.
+- **`aws.us_east_1`** — an alias pinned to `us-east-1` for the Data Exports control plane.
+
+The exact wiring is shown in [DEPLOYMENT.md](DEPLOYMENT.md#step-1--write-the-caller-configuration).
+
+## Optional: customer-managed KMS key
+
+Only if you intend to set `enable_kms_encryption = true`:
+
+- Provide a **customer-managed KMS key ARN** in `kms_key_arn`. It is required when KMS encryption is enabled (validation fails loudly if it is missing) and must be a valid KMS key ARN.
+- The key is used for SSE-KMS on the bucket and for the scoped KMS-decrypt statement on the `Ingestion_Role`, which is guarded by `kms:ViaService = s3.{bucket_region}.amazonaws.com`. Ensure the key policy permits the account to use it via S3.
+
+When `enable_kms_encryption = false` (default), the bucket uses SSE-S3 (AES256) and no KMS key is needed.

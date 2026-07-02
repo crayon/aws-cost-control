@@ -1,0 +1,153 @@
+# aws-cost-data-export
+
+Canonical documentation index for the `aws-cost-data-export` Terraform module (module version `2.0.0`).
+
+## Purpose
+
+`aws-cost-data-export` is a Terraform module a customer deploys **in their AWS Organization management (payer) account** to **expose** cost/usage and optimization-recommendation data so that SoftwareOne Cloud Cost Control ("CCC") can **pull** it. It provisions only an exposure-and-access layer — a hardened S3 export bucket, native AWS Data Exports, and a least-privilege cross-account IAM role — and creates **zero data-processing infrastructure** (no Lambda, Glue, EC2, ECS/EKS, or Step Functions). The exposed data supports two consumption modes through a single role: a **one-time snapshot** (CCC pulls a CUR 2.0 / COH snapshot from S3 to demonstrate value) and a **live subscription** (CCC assumes the role and pulls continuously via S3 and read APIs).
+
+## What gets deployed (at a glance)
+
+- **Hardened S3 export bucket** — `softwareone-ccc-cur-{customer_id}-{random_suffix}`, with all four public-access-block flags on, `BucketOwnerEnforced` ownership, SSE-S3 (or optional SSE-KMS), versioning, a retention lifecycle rule, and a bucket policy that denies non-TLS access and scopes service-principal writes to the export prefixes only (`s3.tf`).
+- **CUR 2.0 export** — `aws_bcmdataexports_export.cur` over the `COST_AND_USAGE_REPORT` table, written to the `cur2/` prefix (`exports.tf`).
+- **Optional Cost Optimization Hub export** — `aws_bcmdataexports_export.coh` over `COST_OPTIMIZATION_RECOMMENDATIONS`, written to the `coh/` prefix; created only when `enable_coh_export = true` (`exports.tf`).
+- **Least-privilege cross-account `Ingestion_Role`** — the role CCC assumes (with an ExternalId) to read the bucket and call scoped cost/optimization/organization read APIs (`iam.tf`).
+
+**Management-account-only, org-wide by consolidation.** Every resource targets the management account; the module creates **no CloudFormation StackSet and no member-account IAM role**. Org-wide coverage comes for free: the management-account consolidated CUR 2.0 export already contains billing for all member accounts, and the `Ingestion_Role`'s org-level API reads (Cost Explorer, Compute Optimizer, Cost Optimization Hub, Organizations) return organization-wide results from the management account alone.
+
+## Documentation map
+
+| Document | Read it for |
+| -------- | ----------- |
+| This README | Overview, parameter/output reference, schema-correction table, provider/least-privilege rationale, teardown, migration |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the pieces fit together — data flow, region topology, consumption modes, file/component map |
+| [PREREQUISITES.md](PREREQUISITES.md) | Everything required **before** you deploy |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Step-by-step execution guide (init → plan → apply → verify → teardown) |
+| [../tests/README.md](../tests/README.md) | Negative-path validation fixtures and the plan-JSON bucket checks (`tests/plan_checks.sh`) |
+
+## Parameter reference
+
+All inputs are declared in `variables.tf`. Security-critical inputs have **no default** and must be supplied explicitly.
+
+| Name | Type | Default | Required | Purpose |
+| ---- | ---- | ------- | -------- | ------- |
+| `customer_id` | string | — | yes | Lowercase customer identifier embedded in the bucket name and the `CustomerId` tag. Must match `^[a-z0-9-]+$`. |
+| `environment` | string | `Production` | no | Value of the `Environment` tag. One of `Production`, `Staging`, `Development`, `Test`. |
+| `owner` | string | — | yes | Team/individual recorded in the `Owner` tag. Must be non-empty. |
+| `external_principal_account_id` | string | — | yes | AWS account ID (12 digits) of the CCC principal allowed to assume the `Ingestion_Role`. |
+| `external_principal_role_name` | string | — | yes | IAM role name of the CCC principal; combined with the account ID to form the trust principal ARN. |
+| `external_id` | string (sensitive) | — | yes | Shared secret enforced via the `sts:ExternalId` trust condition. Minimum 16 characters. |
+| `ingestion_role_name` | string | `CCCIngestionRole` | no | Name of the management-account `Ingestion_Role`. |
+| `enable_csv_output` | bool | `false` | no | `true` delivers exports as gzip CSV (`TEXT_OR_CSV`/`GZIP`); `false` uses Parquet (`PARQUET`/`PARQUET`). |
+| `enable_coh_export` | bool | `true` | no | `true` provisions the Cost Optimization Hub export to `coh/`; `false` omits it from the plan entirely. |
+| `enable_kms_encryption` | bool | `false` | no | `true` encrypts the bucket with SSE-KMS using `kms_key_arn`; `false` uses SSE-S3 (AES256). Requires `kms_key_arn` when true. |
+| `kms_key_arn` | string | `null` | conditional | Customer-managed KMS key ARN for SSE-KMS and the scoped KMS-decrypt statement. Required only when `enable_kms_encryption = true`. |
+| `bucket_region` | string | — | yes | Region of the export bucket; used for the export `s3_region` and the `kms:ViaService` condition. Must match `^[a-z]{2}-[a-z]+-[0-9]$`. |
+| `retention_days` | number | `90` | no | Lifecycle expiration for exported objects. Valid range 30–730 inclusive. |
+| `enable_data_deletion` | bool | `false` | no | Drives bucket `force_destroy`. `false` protects a non-empty bucket from deletion; set `true` only to permit teardown of a non-empty bucket. |
+
+## Outputs reference
+
+All outputs are declared in `outputs.tf`; every output carries a `description`.
+
+| Name | Value | Sensitive |
+| ---- | ----- | --------- |
+| `management_account_id` | `data.aws_caller_identity.current.account_id` — the deployment target account | no |
+| `export_bucket_name` | `aws_s3_bucket.export.bucket` | no |
+| `export_prefixes` | `{ cur2 = "cur2", coh = "coh" }` — the per-export S3 prefixes | no |
+| `export_bucket_region` | `aws_s3_bucket.export.region` — the bucket's region (the export `s3_region`) | no |
+| `control_plane_region` | `"us-east-1"` — fixed Data Exports control-plane region | no |
+| `ingestion_role_arn` | `aws_iam_role.ingestion.arn` | no |
+| `external_id` | `var.external_id` | **yes** |
+| `template_version` | `local.module_version` (`2.0.0`) | no |
+| `encryption_type` | `SSE-KMS` when `enable_kms_encryption` is true, else `SSE-S3` | no |
+
+Hand the non-sensitive outputs to CCC for onboarding; deliver `external_id` out-of-band (see [DEPLOYMENT.md](DEPLOYMENT.md)).
+
+## Schema-correction table (for auditors)
+
+The export resource in this module was verified against the AWS provider schema. The legacy `modules/aws_cc` module used a **fabricated** resource name and shape; it is not the target and must not be copied.
+
+| Item | Fabricated (legacy) — WRONG | Verified correct |
+| ---- | --------------------------- | ---------------- |
+| Resource type | `aws_bcm_data_exports_export` | `aws_bcmdataexports_export` (no underscores in `bcmdataexports`) |
+| Top-level shape | `export_definition { report_type, dimensions, metrics, time_period, schedule }` | `export { name, description, data_query { … }, destination_configurations { … }, refresh_cadence { … } }` |
+| Column/data selection | `dimensions` + `metrics` lists | SQL `query_statement` against a named table + `table_configurations` |
+| Format/compression | `report_format`, `compression` at top level | `s3_output_configurations { format, compression, output_type, overwrite }` |
+| Destination | `output_settings { destination_type, s3_destination { bucket_arn, prefix } }` | `destination_configurations { s3_destination { s3_bucket, s3_prefix, s3_region, s3_output_configurations {…} } }` |
+| Cadence value | `schedule { frequency = "DAILY" }` | `refresh_cadence { frequency = "SYNCHRONOUS" }` (only `SYNCHRONOUS` is valid) |
+
+The one syntactic trap: `data_query.table_configurations` is a **map** attribute (assigned with `=`), while everything else nests as **blocks** (no `=`). `exports.tf` uses the correct form for each.
+
+## Provider floor and upgrade guidance
+
+Constraints live only in `versions.tf` (Terraform `>= 1.5.0`, AWS `~> 5.20`, random `~> 3.6`).
+
+- `~> 5.20` means `>= 5.20.0, < 6.0.0` and resolves to the latest available 5.x.
+- The `aws_bcmdataexports_export` resource was introduced in provider **v5.34.0**, so it has an **effective floor of v5.34.0** within the `~> 5.20` range. **Do not pin below v5.34.0** or the export resources fail to resolve.
+- Before any move to provider **v6.x** (a breaking major bump), **re-verify the `aws_bcmdataexports_export` schema** against the v6 docs; the schema shape above is verified only for the pinned 5.x line.
+
+## Least-privilege rationale (for security reviewers)
+
+The `Ingestion_Role` (`iam.tf`) grants exactly the scoped read access CCC needs and nothing more:
+
+- **S3** — `s3:GetObject`, `s3:ListBucket`, scoped to the bucket ARN plus the `cur2/*` and `coh/*` prefixes only (never the whole bucket keyspace).
+- **Cost Explorer** — `ce:Get*`, `ce:List*`, `ce:Describe*`.
+- **Compute Optimizer** — `compute-optimizer:Get*`, `compute-optimizer:Describe*`.
+- **Cost Optimization Hub** — `cost-optimization-hub:Get*`, `cost-optimization-hub:List*`.
+- **Organizations** — `organizations:List*`, `organizations:Describe*`.
+- **Data Exports** — `bcm-data-exports:Get*`, `bcm-data-exports:List*`.
+- **KMS (conditional)** — emitted **only** when `enable_kms_encryption = true`, scoped to the single `kms_key_arn` and guarded by `kms:ViaService = s3.{bucket_region}.amazonaws.com`. When KMS is off the statement does not exist (no `Resource = "*"` KMS fallback).
+
+Non-negotiables enforced in code:
+
+- **No `ReadOnlyAccess` and no `SecurityAudit`** managed policies are attached.
+- **No wildcard `Action = "*"` / `service:*` blanket grant** appears in any `Allow` statement. `Resource = "*"` is used only for services with no resource-level ARNs (CE, Compute Optimizer, COH, Organizations, Data Exports); S3 and KMS are tightly scoped.
+- **Trust is restricted** to the parameterized `External_Principal` ARN with an `sts:ExternalId` condition; the action is `sts:AssumeRole` only.
+- **No IAM user and no long-lived access key** are created — access is via role assumption only.
+
+## Offboarding and teardown
+
+- `terraform destroy` removes the `Ingestion_Role` and both exports.
+- The export bucket is **retained by default** because `force_destroy = var.enable_data_deletion` and `enable_data_deletion` defaults to `false`. A destroy against a non-empty bucket fails rather than silently deleting data.
+- To delete the bucket **and its data** on teardown, explicitly set `enable_data_deletion = true`, apply that change so `force_destroy = true` takes effect, then run `terraform destroy`.
+
+Order of operations for a full teardown that removes data:
+
+1. Set `enable_data_deletion = true`.
+2. `terraform apply` (updates the bucket's `force_destroy`).
+3. `terraform destroy` (removes role, exports, and the now-deletable bucket).
+
+Full step detail is in [DEPLOYMENT.md](DEPLOYMENT.md#teardown).
+
+## Migration from the old `modules/aws_cc` module
+
+The legacy module used the fabricated `aws_bcm_data_exports_export` resource name and a `dimensions`/`metrics` data-selection shape (see the schema-correction table above). This module fixes both and changes the caller contract in two ways:
+
+1. **You must pass two providers.** The module declares `configuration_aliases = [aws, aws.us_east_1]` and configures no provider internally, so the caller must supply both a default provider and a `us-east-1`-aliased provider:
+
+   ```hcl
+   provider "aws" {
+     region = var.customer_region        # owns the bucket + IAM
+   }
+
+   provider "aws" {
+     alias  = "use1"
+     region = "us-east-1"                 # owns the export control plane
+   }
+
+   module "cost_data_export" {
+     source = "./modules/aws-cost-data-export"
+
+     providers = {
+       aws           = aws
+       aws.us_east_1 = aws.use1           # <-- new: required alias
+     }
+
+     # … variables …
+   }
+   ```
+
+2. **Column selection is enumerated internally.** Data Exports SQL forbids `SELECT *`, so the module carries the full, verified CUR 2.0 column list in `locals.tf` and emits an explicit `SELECT … FROM COST_AND_USAGE_REPORT`. Callers no longer pass `dimensions`/`metrics`; the enumerated column set is owned by the module.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the region-topology reasoning behind the two-provider split.

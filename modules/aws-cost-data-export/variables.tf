@@ -1,0 +1,186 @@
+# -----------------------------------------------------------------------------
+# variables.tf — module input contract.
+#
+# One-concern-per-file (project-standards Unit 2 (Separation of Concerns)): this file declares EVERY
+# input variable from the design's "Variables Design" table. Per steering:
+#   - every variable carries a `description` (rule 6),
+#   - security-critical inputs have NO default and must be supplied explicitly
+#     (rule 9): customer_id, owner, external_principal_account_id,
+#     external_principal_role_name, external_id, bucket_region,
+#   - secrets are marked `sensitive = true` (rule 8): external_id.
+#
+# NOTE: validation blocks and cross-variable guards are intentionally NOT
+# declared here — task 2.2 owns all validation/cross-variable guards. This file
+# only declares type, default (where applicable), description, and the
+# sensitive flag.
+# -----------------------------------------------------------------------------
+
+# --- Identity & tagging ------------------------------------------------------
+
+variable "customer_id" {
+  type        = string
+  description = "Stable, lowercase customer identifier used in the export bucket name (softwareone-ccc-cur-{customer_id}-{suffix}) and the CustomerId standard tag. Security-critical: no default — must be supplied explicitly."
+
+  validation {
+    # Must be non-empty and contain ONLY lowercase letters, digits, and hyphens
+    # because it is embedded directly in the S3 bucket name (steering rule 31),
+    # which permits only lowercase alphanumerics and hyphens. The `+` quantifier
+    # also rejects the empty string.
+    condition     = can(regex("^[a-z0-9-]+$", var.customer_id))
+    error_message = "customer_id must be non-empty and contain only lowercase letters, digits, and hyphens (^[a-z0-9-]+$), because it is used verbatim in the S3 bucket name softwareone-ccc-cur-{customer_id}-{suffix}."
+  }
+}
+
+variable "environment" {
+  type        = string
+  default     = "Production"
+  description = "Deployment environment for the Environment standard tag. One of: Production, Staging, Development, Test. Defaults to Production."
+
+  validation {
+    # Constrain to a documented set of environment names so the Environment
+    # standard tag is consistent and queryable across deployments. Adjust this
+    # set deliberately if new environments are introduced.
+    condition     = contains(["Production", "Staging", "Development", "Test"], var.environment)
+    error_message = "environment must be one of: Production, Staging, Development, Test."
+  }
+}
+
+variable "owner" {
+  type        = string
+  description = "Team or individual that owns this deployment, recorded in the Owner standard tag. No default — must be supplied explicitly."
+
+  validation {
+    # The Owner tag must carry a real value for audit/ownership traceability;
+    # reject empty or whitespace-only input.
+    condition     = length(trimspace(var.owner)) > 0
+    error_message = "owner must be a non-empty string identifying the team or individual that owns this deployment."
+  }
+}
+
+# --- Cross-account trust (External_Principal + ExternalId) -------------------
+
+variable "external_principal_account_id" {
+  type        = string
+  description = "AWS account ID of the CCC External_Principal that is permitted to assume the Ingestion_Role. Used to build the trust principal ARN (no hardcoded account ID). Security-critical: no default."
+
+  validation {
+    # AWS account IDs are exactly 12 digits. Validating here prevents a
+    # malformed trust principal ARN from reaching the IAM role.
+    condition     = can(regex("^[0-9]{12}$", var.external_principal_account_id))
+    error_message = "external_principal_account_id must be a 12-digit AWS account ID (^[0-9]{12}$)."
+  }
+}
+
+variable "external_principal_role_name" {
+  type        = string
+  description = "IAM role name of the CCC External_Principal that assumes the Ingestion_Role; combined with external_principal_account_id to form the trust principal ARN. Security-critical: no default."
+
+  validation {
+    # IAM role names allow word chars plus + = , . @ - (AWS naming rules). The
+    # `+` quantifier rejects the empty string.
+    condition     = can(regex("^[\\w+=,.@-]+$", var.external_principal_role_name))
+    error_message = "external_principal_role_name must be a non-empty valid IAM role name (allowed characters: alphanumerics and + = , . @ - )."
+  }
+}
+
+variable "external_id" {
+  type        = string
+  sensitive   = true
+  description = "Shared secret enforced via the sts:ExternalId condition on the Ingestion_Role trust policy (confused-deputy protection). Minimum 16 characters. Sensitive: never logged or shown in plan output. No default."
+
+  validation {
+    # ExternalId must be at least 16 characters (Req 6.3, steering rule 26) so
+    # the confused-deputy guard is not trivially guessable.
+    condition     = length(var.external_id) >= 16
+    error_message = "external_id must be at least 16 characters long (confused-deputy protection, steering rule 26)."
+  }
+}
+
+variable "ingestion_role_name" {
+  type        = string
+  default     = "CCCIngestionRole"
+  description = "Name of the management-account Ingestion_Role that CCC assumes to read cost data. Defaults to CCCIngestionRole."
+
+  validation {
+    condition     = can(regex("^[\\w+=,.@-]+$", var.ingestion_role_name))
+    error_message = "ingestion_role_name must be a non-empty valid IAM role name (allowed characters: alphanumerics and + = , . @ - )."
+  }
+}
+
+# --- Export format & feature toggles -----------------------------------------
+
+variable "enable_csv_output" {
+  type        = bool
+  default     = false
+  description = "When true, exports are delivered as gzip-compressed CSV (TEXT_OR_CSV/GZIP); when false (default) Parquet is used (PARQUET/PARQUET), the recommended cost-efficient columnar format."
+}
+
+variable "enable_coh_export" {
+  type        = bool
+  default     = true
+  description = "When true (default), provisions the optional Cost Optimization Hub export (COST_OPTIMIZATION_RECOMMENDATIONS) to the coh/ prefix; when false the COH export is absent from the plan."
+}
+
+# --- Encryption --------------------------------------------------------------
+
+variable "enable_kms_encryption" {
+  type        = bool
+  default     = false
+  description = "When true, the export bucket uses SSE-KMS with the key in kms_key_arn; when false (default) SSE-S3 (AES256) is used. Enabling this requires kms_key_arn (enforced by task 2.2 validation)."
+}
+
+variable "kms_key_arn" {
+  type        = string
+  default     = null
+  description = "ARN of the customer-managed KMS key used for SSE-KMS bucket encryption and the scoped KMS-decrypt IAM statement. Required only when enable_kms_encryption is true; null otherwise."
+
+  validation {
+    # When provided, the value must be a syntactically valid KMS key ARN. null
+    # is allowed (the key is only required when KMS encryption is enabled, which
+    # is enforced by the cross-variable guard below).
+    condition     = var.kms_key_arn == null || can(regex("^arn:aws[a-zA-Z-]*:kms:", var.kms_key_arn))
+    error_message = "kms_key_arn must be null or a valid KMS key ARN beginning with arn:aws:kms: (or a partition variant such as arn:aws-us-gov:kms:)."
+  }
+
+  validation {
+    # Cross-variable guard (Req 7.3 / 16.1, steering rule 11): SSE-KMS cannot be
+    # configured without a key. Fail loudly at plan time rather than silently
+    # falling back to SSE-S3. TF >= 1.9 permits referencing other variables in
+    # validation conditions (environment runs v1.12.1).
+    condition     = !var.enable_kms_encryption || (var.kms_key_arn != null && length(trimspace(coalesce(var.kms_key_arn, ""))) > 0)
+    error_message = "kms_key_arn must be provided when enable_kms_encryption is true."
+  }
+}
+
+# --- Region & lifecycle ------------------------------------------------------
+
+variable "bucket_region" {
+  type        = string
+  description = "Region of the export S3 bucket. Used for the export s3_region argument and the kms:ViaService condition (s3.{bucket_region}.amazonaws.com). Security-critical: no default — must be supplied explicitly."
+
+  validation {
+    # Validate the standard AWS region shape (e.g., eu-west-1, us-east-1) so a
+    # malformed region cannot reach the kms:ViaService condition or s3_region.
+    condition     = can(regex("^[a-z]{2}-[a-z]+-[0-9]$", var.bucket_region))
+    error_message = "bucket_region must be a valid AWS region of the form ^[a-z]{2}-[a-z]+-[0-9]$ (e.g., us-east-1, eu-west-1)."
+  }
+}
+
+variable "retention_days" {
+  type        = number
+  default     = 90
+  description = "Number of days before exported objects are expired by the bucket lifecycle policy. Defaults to 90; valid range 30–730 (enforced by validation)."
+
+  validation {
+    # Bound the lifecycle expiration (Req 7.8, steering rule 30): at least 30
+    # days so recent data is retained, at most 730 days to cap storage cost.
+    condition     = var.retention_days >= 30 && var.retention_days <= 730
+    error_message = "retention_days must be between 30 and 730 inclusive."
+  }
+}
+
+variable "enable_data_deletion" {
+  type        = bool
+  default     = false
+  description = "Controls the bucket force_destroy setting. When false (default) the bucket is protected from deletion while it contains objects; set true only to permit teardown of a non-empty bucket."
+}

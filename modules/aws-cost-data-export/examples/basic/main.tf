@@ -1,0 +1,100 @@
+###############################################################################
+# examples/basic/main.tf — Minimal root-module caller for aws-cost-data-export.
+#
+# This is a runnable ROOT module: it configures the two AWS providers the module
+# requires and wires them through the `providers` map. Unlike the test harness,
+# it configures real providers (region-only; credentials come from the standard
+# AWS credential chain), so it validates standalone.
+#
+# Provider ownership split (see the module's providers.tf):
+#   - default `aws`     : owns the S3 export bucket + all IAM (management account)
+#   - `aws.use1` (alias): owns the AWS Data Exports control plane (us-east-1)
+#
+# This example passes ONLY the module's current (management-account-only) inputs.
+# There are NO member-account / StackSet variables — the module deploys solely in
+# the management/payer account.
+#
+# NOTE: `terraform plan`/`apply` read data.aws_caller_identity.current (an STS
+# GetCallerIdentity call), so they require valid management-account credentials.
+# `terraform init -backend=false` + `terraform validate` run offline.
+###############################################################################
+
+terraform {
+  # Providers are inherited via the module's own required_providers /
+  # configuration_aliases contract (declared in the module's versions.tf).
+  # A root module only needs to pin the Terraform core version here.
+  required_version = ">= 1.5.0"
+}
+
+# Default provider — owns the export bucket and IAM. Region is the customer's
+# bucket/IAM region. Credentials come from the ambient AWS credential chain.
+provider "aws" {
+  region = var.aws_region
+}
+
+# us-east-1 aliased provider — owns the Data Exports control plane. CUR 2.0 and
+# COH exports MUST be created in us-east-1 regardless of the bucket region.
+provider "aws" {
+  alias  = "use1"
+  region = "us-east-1"
+}
+
+module "cost_data_export" {
+  source = "../../"
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.use1
+  }
+
+  # Identity & tagging
+  customer_id = var.customer_id
+  owner       = var.owner
+
+  # Cross-account trust (values supplied by SoftwareOne)
+  external_principal_account_id = var.external_principal_account_id
+  external_principal_role_name  = var.external_principal_role_name
+  external_id                   = var.external_id
+
+  # Region of the export bucket
+  bucket_region = var.bucket_region
+
+  # Optional toggles left at module defaults (Parquet output, COH export on,
+  # SSE-S3 encryption, 90-day retention, bucket retained on destroy). Override
+  # here only if needed.
+}
+
+# --- Re-exposed module outputs -----------------------------------------------
+# The secret `external_id` is intentionally NOT re-output here. Deliver it to
+# CCC out-of-band; read it locally with `terraform output` on the module if
+# absolutely required.
+
+output "management_account_id" {
+  description = "Management/payer account ID where the deployment landed."
+  value       = module.cost_data_export.management_account_id
+}
+
+output "ingestion_role_arn" {
+  description = "ARN of the Ingestion_Role that CCC assumes (with the ExternalId) to read cost data."
+  value       = module.cost_data_export.ingestion_role_arn
+}
+
+output "export_bucket_name" {
+  description = "Name of the hardened S3 export bucket receiving the CUR 2.0 and COH exports."
+  value       = module.cost_data_export.export_bucket_name
+}
+
+output "export_prefixes" {
+  description = "Map of S3 key prefixes per export (cur2, coh)."
+  value       = module.cost_data_export.export_prefixes
+}
+
+output "export_bucket_region" {
+  description = "Region of the export S3 bucket."
+  value       = module.cost_data_export.export_bucket_region
+}
+
+output "encryption_type" {
+  description = "Server-side encryption mode applied to the export bucket (SSE-S3 or SSE-KMS)."
+  value       = module.cost_data_export.encryption_type
+}

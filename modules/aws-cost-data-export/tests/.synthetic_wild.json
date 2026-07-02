@@ -1,0 +1,289 @@
+{
+  "format_version": "1.2",
+  "planned_values": {
+    "root_module": {
+      "child_modules": [
+        {
+          "address": "module.cost_data_export",
+          "resources": [
+            {
+              "address": "module.cost_data_export.aws_s3_bucket.export",
+              "mode": "managed",
+              "type": "aws_s3_bucket",
+              "name": "export",
+              "values": {
+                "tags": {
+                  "Product": "CloudCostControl",
+                  "ManagedBy": "Terraform"
+                }
+              }
+            },
+            {
+              "address": "module.cost_data_export.aws_s3_bucket_public_access_block.export",
+              "mode": "managed",
+              "type": "aws_s3_bucket_public_access_block",
+              "name": "export",
+              "values": {
+                "block_public_acls": true,
+                "block_public_policy": true,
+                "ignore_public_acls": true,
+                "restrict_public_buckets": true
+              }
+            },
+            {
+              "address": "module.cost_data_export.aws_s3_bucket_ownership_controls.export",
+              "mode": "managed",
+              "type": "aws_s3_bucket_ownership_controls",
+              "name": "export",
+              "values": {
+                "rule": [
+                  {
+                    "object_ownership": "BucketOwnerEnforced"
+                  }
+                ]
+              }
+            },
+            {
+              "address": "module.cost_data_export.aws_s3_bucket_server_side_encryption_configuration.export",
+              "mode": "managed",
+              "type": "aws_s3_bucket_server_side_encryption_configuration",
+              "name": "export",
+              "values": {
+                "rule": [
+                  {
+                    "apply_server_side_encryption_by_default": [
+                      {
+                        "sse_algorithm": "AES256"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "address": "module.cost_data_export.aws_s3_bucket_lifecycle_configuration.export",
+              "mode": "managed",
+              "type": "aws_s3_bucket_lifecycle_configuration",
+              "name": "export",
+              "values": {
+                "rule": [
+                  {
+                    "expiration": [
+                      {
+                        "days": 90
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "address": "module.cost_data_export.aws_iam_role.ingestion",
+              "mode": "managed",
+              "type": "aws_iam_role",
+              "name": "ingestion",
+              "values": {
+                "tags": {
+                  "Product": "CloudCostControl"
+                },
+                "assume_role_policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"AllowCCCAssumeWithExternalId\",\"Effect\":\"Allow\",\"Action\":\"sts:AssumeRole\",\"Principal\":{\"AWS\":\"arn:aws:iam::084528496314:role/CCCExternalPrincipalRole\"},\"Condition\":{\"StringEquals\":{\"sts:ExternalId\":\"test-external-id-0123456789\"}}}]}"
+              }
+            },
+            {
+              "address": "module.cost_data_export.aws_iam_role_policy.ingestion",
+              "mode": "managed",
+              "type": "aws_iam_role_policy",
+              "name": "ingestion",
+              "values": {
+                "name": "CCCIngestionPolicy",
+                "policy": null
+              }
+            },
+            {
+              "address": "module.cost_data_export.aws_s3_bucket_policy.export",
+              "mode": "managed",
+              "type": "aws_s3_bucket_policy",
+              "name": "export",
+              "values": {
+                "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"AllowDataExportsWrite\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":[\"billing-reports.amazonaws.com\",\"bcm-data-exports.amazonaws.com\"]},\"Action\":\"s3:PutObject\",\"Resource\":[\"arn:aws:s3:::b/cur2/*\",\"arn:aws:s3:::b/coh/*\"],\"Condition\":{\"StringEquals\":{\"aws:SourceAccount\":\"084528496314\"},\"ArnLike\":{\"aws:SourceArn\":\"arn:aws:bcm-data-exports:us-east-1:084528496314:export/*\"}}},{\"Sid\":\"DenyNonTLS\",\"Effect\":\"Deny\",\"Principal\":\"*\",\"Action\":\"s3:*\",\"Resource\":[\"arn:aws:s3:::b\",\"arn:aws:s3:::b/*\"],\"Condition\":{\"Bool\":{\"aws:SecureTransport\":\"false\"}}}]}"
+              }
+            },
+            {
+              "address": "module.cost_data_export.aws_bcmdataexports_export.cur",
+              "mode": "managed",
+              "type": "aws_bcmdataexports_export",
+              "name": "cur",
+              "values": {
+                "tags": {
+                  "Product": "CloudCostControl"
+                },
+                "export": [
+                  {
+                    "destination_configurations": [
+                      {
+                        "s3_destination": [
+                          {
+                            "s3_output_configurations": [
+                              {
+                                "format": "PARQUET",
+                                "compression": "PARQUET",
+                                "output_type": "CUSTOM",
+                                "overwrite": "OVERWRITE_REPORT"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "address": "module.cost_data_export.aws_bcmdataexports_export.coh[0]",
+              "mode": "managed",
+              "type": "aws_bcmdataexports_export",
+              "name": "coh",
+              "values": {
+                "tags": {
+                  "Product": "CloudCostControl"
+                },
+                "export": [
+                  {
+                    "destination_configurations": [
+                      {
+                        "s3_destination": [
+                          {
+                            "s3_output_configurations": [
+                              {
+                                "format": "PARQUET",
+                                "compression": "PARQUET"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "address": "module.cost_data_export.random_string.bucket_suffix",
+              "mode": "managed",
+              "type": "random_string",
+              "name": "bucket_suffix",
+              "values": {
+                "length": 8
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "configuration": {
+    "root_module": {
+      "module_calls": {
+        "cost_data_export": {
+          "module": {
+            "resources": [
+              {
+                "address": "data.aws_iam_policy_document.ingestion_permissions",
+                "mode": "data",
+                "type": "aws_iam_policy_document",
+                "name": "ingestion_permissions",
+                "expressions": {
+                  "statement": [
+                    {
+                      "effect": {
+                        "constant_value": "Allow"
+                      },
+                      "actions": {
+                        "constant_value": [
+                          "s3:GetObject",
+                          "s3:ListBucket",
+                          "*"
+                        ]
+                      }
+                    },
+                    {
+                      "effect": {
+                        "constant_value": "Allow"
+                      },
+                      "actions": {
+                        "constant_value": [
+                          "ce:Get*",
+                          "ce:List*",
+                          "ce:Describe*"
+                        ]
+                      }
+                    },
+                    {
+                      "effect": {
+                        "constant_value": "Allow"
+                      },
+                      "actions": {
+                        "constant_value": [
+                          "compute-optimizer:Get*",
+                          "compute-optimizer:Describe*"
+                        ]
+                      }
+                    },
+                    {
+                      "effect": {
+                        "constant_value": "Allow"
+                      },
+                      "actions": {
+                        "constant_value": [
+                          "cost-optimization-hub:Get*",
+                          "cost-optimization-hub:List*"
+                        ]
+                      }
+                    },
+                    {
+                      "effect": {
+                        "constant_value": "Allow"
+                      },
+                      "actions": {
+                        "constant_value": [
+                          "organizations:List*",
+                          "organizations:Describe*"
+                        ]
+                      }
+                    },
+                    {
+                      "effect": {
+                        "constant_value": "Allow"
+                      },
+                      "actions": {
+                        "constant_value": [
+                          "bcm-data-exports:Get*",
+                          "bcm-data-exports:List*"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "address": "aws_bcmdataexports_export.cur",
+                "mode": "managed",
+                "type": "aws_bcmdataexports_export",
+                "name": "cur",
+                "provider_config_key": "cost_data_export:aws.us_east_1"
+              },
+              {
+                "address": "aws_bcmdataexports_export.coh",
+                "mode": "managed",
+                "type": "aws_bcmdataexports_export",
+                "name": "coh",
+                "provider_config_key": "cost_data_export:aws.us_east_1"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

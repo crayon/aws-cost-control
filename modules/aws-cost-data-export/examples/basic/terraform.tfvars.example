@@ -1,0 +1,32 @@
+# -----------------------------------------------------------------------------
+# terraform.tfvars.example — template of the inputs this example requires.
+#
+# HOW TO USE:
+#   1. Copy this file to terraform.tfvars (which is git-ignored):
+#          cp terraform.tfvars.example terraform.tfvars
+#   2. Replace every PLACEHOLDER below with your real values.
+#   3. NEVER commit terraform.tfvars — it carries the external_id secret.
+#
+# The values below are PLACEHOLDERS only. They are valid-shaped so a
+# `terraform validate` passes, but they are NOT real credentials.
+# -----------------------------------------------------------------------------
+
+# Region for the default provider (bucket + IAM).
+aws_region = "eu-west-1"
+
+# Lowercase customer identifier (letters, digits, hyphens).
+customer_id = "example-customer"
+
+# Owner tag value.
+owner = "team/finops"
+
+# CCC External_Principal — supplied by SoftwareOne. 12-digit account ID.
+external_principal_account_id = "000000000000"
+external_principal_role_name  = "CCCExternalPrincipalRole"
+
+# Shared secret for sts:ExternalId — supplied by SoftwareOne. MUST be >= 16 chars.
+# Replace with the real value; do not commit it.
+external_id = "REPLACE_WITH_REAL_EXTERNAL_ID_MIN_16_CHARS"
+
+# Region of the export bucket (usually the same as aws_region).
+bucket_region = "eu-west-1"

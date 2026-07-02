@@ -1,0 +1,79 @@
+# Basic example — `aws-cost-data-export`
+
+A minimal, runnable root-module caller for the `aws-cost-data-export` module. It
+wires the two required AWS providers and passes the management-account-only
+inputs.
+
+## What this deploys
+
+Calling the module with the defaults provisions, in the **management/payer
+account**:
+
+- a hardened S3 export bucket (`softwareone-ccc-cur-{customer_id}-{suffix}`) with
+  public-access block, TLS-only policy, SSE-S3 encryption, versioning, and a
+  90-day lifecycle;
+- the CUR 2.0 Data Export and the Cost Optimization Hub (COH) export, both
+  created in `us-east-1`;
+- the `CCCIngestionRole` (cross-account, ExternalId-protected) and its scoped
+  read policy.
+
+Optional toggles (`enable_csv_output`, `enable_coh_export`,
+`enable_kms_encryption` / `kms_key_arn`, `retention_days`,
+`enable_data_deletion`) are left at their module defaults. Set them in the module
+block in `main.tf` to change behaviour.
+
+## Providers
+
+Two providers are required and configured here:
+
+- default `aws` (`var.aws_region`) — owns the bucket and IAM;
+- `aws.use1` (`us-east-1`) — owns the Data Exports control plane.
+
+## Prerequisites
+
+- Terraform >= 1.5.0.
+- **Management-account credentials** available via the standard AWS credential
+  chain. `terraform plan`/`apply` read `data.aws_caller_identity.current` (an STS
+  `GetCallerIdentity` call), so they cannot complete without credentials.
+- The `external_id`, `external_principal_account_id`, and
+  `external_principal_role_name` values supplied by SoftwareOne.
+
+## How to run
+
+```bash
+# 1. Provide inputs
+cp terraform.tfvars.example terraform.tfvars
+# edit terraform.tfvars and fill in real values (keep external_id out of VCS)
+
+# 2. Initialize
+terraform init
+
+# 3. Review the plan (needs management-account credentials)
+terraform plan
+
+# 4. Apply
+terraform apply
+```
+
+## Offline validation (no credentials)
+
+```bash
+terraform init -backend=false
+terraform validate
+```
+
+`validate` also surfaces the module's variable-validation guards. A full
+`terraform plan` is deferred to a credentialed environment because it reads the
+caller identity.
+
+## Outputs
+
+- `management_account_id`
+- `ingestion_role_arn`
+- `export_bucket_name`
+- `export_prefixes`
+- `export_bucket_region`
+- `encryption_type`
+
+The `external_id` is intentionally **not** re-exposed here — deliver it to CCC
+out-of-band.
