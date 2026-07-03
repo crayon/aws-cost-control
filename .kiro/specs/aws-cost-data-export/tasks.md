@@ -279,6 +279,26 @@ below rather than property-test sub-tasks.
     - Remove any temporary plan/`.terraform`/`tfplan` artifacts created during verification
     - _Requirements: 15.5, 15.6_
 
+- [ ] 17. Credentialed sandbox verification (release gate — OUTSTANDING)
+  - Tasks 1–16 are complete and CI-green, but the full plan-JSON assertions (tasks 3.3 + 4.2 +
+    13.1 + 6.3) run only WITH AWS credentials. They are currently exercised OFFLINE against
+    synthetic plan JSON via the assertion self-test (`tests/plan_checks_selftest.sh`); they have NOT
+    been run against a real plan/apply. This task converts the DEFERRED assertions into verified PASS
+    and is the only substantive work outstanding before release sign-off.
+  - [ ] 17.1 Configure sandbox credentials for the gated CI job
+    - Provide `AWS_SANDBOX_ROLE_ARN` + `AWS_REGION` (OIDC) so the gated `plan-checks` CI job runs
+      `tests/plan_checks.sh` with real management-account credentials and exits 0 on all assertions
+      (currently the job reports `skipping`)
+    - _Requirements: 3.3, 4.2, 13.1, 6.3 (credentialed execution)_
+  - [ ] 17.2 Complete the sandbox apply checklist
+    - Execute `TESTING_CHECKLIST.md` §4 (sandbox apply) against the reserved sandbox account: apply,
+      verify the deployed bucket/policy/exports/role, capture outputs, then teardown (§5)
+    - _Requirements: TESTING_CHECKLIST §4–5_
+  - [ ] 17.3 Reconcile and attach evidence
+    - Attach the credentialed plan-checks output and the sandbox apply/teardown evidence; flip the
+      `TESTING_CHECKLIST.md` DEFERRED lines to PASS
+    - _Requirements: 15.5, 15.6_
+
 ## Notes
 
 - Tasks marked with `*` are optional (tests, verification helpers, and CI/plan-check scripting) and

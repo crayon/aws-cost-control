@@ -148,7 +148,15 @@ terraform output -raw external_id
 
 ## Validation and negative-path testing
 
-For static validation and plan-based checks beyond the steps above, use the module's test assets:
+If you are working from this repository, the quickest local check is the one-command gate at the **repository root**:
 
-- [`../tests/README.md`](../tests/README.md) — the negative-path validation fixtures (each `*.tfvars` must fail validation for one guard) and how to run them.
+```bash
+./verify.sh              # runs all applicable offline gates; add --verbose to stream output
+```
+
+`verify.sh` runs the deterministic offline gates — `terraform fmt -check`, `terraform validate` (via the test harness and `examples/basic`), the negative-path fixtures, the provider alias/region gate, and the offline assertion self-test — and conditionally adds the credentialed plan-JSON checks and `checkov` when those are available. It prints a single green/red result and skips not-applicable gates silently (a gate that needs AWS credentials is deferred offline, not failed).
+
+For the individual assets and finer-grained control:
+
+- [`../tests/README.md`](../tests/README.md) — the negative-path validation fixtures (each `*.tfvars` must fail validation for one guard), the plan-JSON assertions, and the offline assertion self-test (`plan_checks_selftest.sh`), with the offline-vs-credentials matrix.
 - [`../tests/plan_checks.sh`](../tests/plan_checks.sh) — plan-JSON assertions over the export bucket's planned state (hardening + bucket policy). It runs the full assertions when credentials are available and defers (without a false pass) when offline.
