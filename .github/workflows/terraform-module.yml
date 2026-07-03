@@ -29,14 +29,16 @@
 name: terraform-module
 
 on:
+  # No path filters, by design: these jobs are REQUIRED status checks on main,
+  # so they must ALWAYS report on a PR. If they were path-filtered, a PR that
+  # doesn't touch the module path (e.g. docs/steering/spec edits) would never
+  # trigger them and would deadlock on a permanently-pending required check.
+  # A few extra CI minutes on unrelated PRs is the accepted trade for
+  # deterministic required checks (project-standards Unit 9).
   push:
-    paths:
-      - "modules/aws-cost-data-export/**"
-      - ".github/workflows/terraform-module.yml"
+    branches: [main]
   pull_request:
-    paths:
-      - "modules/aws-cost-data-export/**"
-      - ".github/workflows/terraform-module.yml"
+    branches: [main]
   # Manual trigger enables the optional, credential-gated plan-checks job below.
   workflow_dispatch:
 
