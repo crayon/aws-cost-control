@@ -26,9 +26,10 @@
 #   3. terraform validate (examples/basic)
 #   4. tests/validate_negative.sh        (4 negative fixtures MUST fail)
 #   5. tests/check_provider_aliases.sh   (pre-apply alias/region gate)
+#   6. tests/plan_checks_selftest.sh     (offline assertion self-test; needs jq/python3)
 # CONDITIONAL gates (run only when their prerequisite exists; else skipped):
-#   6. tests/plan_checks.sh              (needs AWS creds; DEFERRED offline)
-#   7. checkov                           (Checkov CLI; run only if installed)
+#   7. tests/plan_checks.sh              (needs AWS creds; DEFERRED offline)
+#   8. checkov                           (Checkov CLI; run only if installed)
 #
 # USAGE
 #   ./verify.sh                  # minimal output
@@ -148,8 +149,17 @@ run_gate "negative-path fixtures (validate_negative.sh)" \
 run_gate "provider alias/region gate (check_provider_aliases.sh)" \
   bash "${TESTS_DIR}/check_provider_aliases.sh"
 
+# plan_checks assertion self-test — exercises the plan_checks.sh assertion
+# helpers (tasks 3.3/4.2/13.1/6.3) against the synthetic plan-JSON fixtures.
+# Fully offline, but needs a JSON engine (jq or python3); if neither is present
+# it is skipped silently (CI always has both), consistent with the checkov gate.
+if has_tool jq || has_tool python3; then
+  run_gate "plan-checks assertion self-test (plan_checks_selftest.sh)" \
+    bash "${TESTS_DIR}/plan_checks_selftest.sh"
+fi
+
 # =============================================================================
-# CONDITIONAL gate 6 — plan-JSON assertions. Needs AWS creds. The script exits:
+# CONDITIONAL gate 7 — plan-JSON assertions. Needs AWS creds. The script exits:
 #   0 = all assertions passed (creds present)   -> pass
 #   2 = DEFERRED (offline, no creds)             -> NOT APPLICABLE here, skip silently
 #   other = real failure                         -> issue
@@ -169,7 +179,7 @@ case "${plan_rc}" in
 esac
 
 # =============================================================================
-# CONDITIONAL gate 7 — security scan (Checkov CLI). Runs ONLY if `checkov` is
+# CONDITIONAL gate 8 — security scan (Checkov CLI). Runs ONLY if `checkov` is
 # installed; if absent it is skipped silently (CI enforces it). This is the
 # open-source Checkov CLI (no account/API key) — not the archived VS Code
 # extension. `--hard-fail-on HIGH,CRITICAL` blocks only high/critical findings.

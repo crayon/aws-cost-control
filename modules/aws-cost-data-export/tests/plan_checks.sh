@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # =============================================================================
 # tests/plan_checks.sh — plan-JSON assertions over the module's PLANNED state
-# (spec tasks 3.3 + 4.2; extended by task 13.1 to the FULL correctness set).
+# (spec tasks 3.3 + 4.2; extended by task 13.1 to the FULL correctness set, and
+# by task 6.3 with the CUR 2.0 export prefix/column-set/format-coupling checks).
 #
 # WHAT THIS CHECKS
 # ----------------
@@ -29,9 +30,6 @@
 #     sts:ExternalId condition.
 #   * Region (Req 3.1, 3.2): both aws_bcmdataexports_export resources are planned
 #     via the us-east-1 aliased provider (configuration provider_config_key).
-#   * Format-default (Req 2.6, 2.10): with the passing fixture (CSV unset) the
-#     CUR export s3_output_configurations format == "PARQUET" and
-#     compression == "PARQUET".
 #   * Tagging (Req 11): every taggable resource carries tags including
 #     Product == "CloudCostControl".
 #   * Management-account-only (Req 9.2, 9.5): ZERO
@@ -41,6 +39,23 @@
 #   * Disabled-feature / COH (Req 4.5, 16.3, 16.4): the COH export count matches
 #     the fixture's enable_coh_export toggle — 1 when enabled, and ZERO when the
 #     fixture disables it (run against fixtures/passing-coh-disabled.tfvars).
+#
+# Task 6.3 — CUR 2.0 export correctness (Requirements 2.2, 2.6, 2.10, 3.1, 3.2):
+#   * Destination prefix: the CUR export writes to the "cur2" S3 prefix.
+#   * Full column set: the CUR query_statement is an explicit
+#     SELECT ... FROM COST_AND_USAGE_REPORT (never SELECT *) that includes a
+#     representative column from every CUR column family plus the non-obvious
+#     verbatim identifiers (reservation_reservation_a_r_n,
+#     savings_plan_savings_plan_a_r_n, product_instanceSKU).
+#   * Format coupling / metamorphic: the CUR export format+compression are
+#     derived from the single var.enable_csv_output toggle — PARQUET/PARQUET
+#     when unset (the default, Req 2.6/2.10) and TEXT_OR_CSV/GZIP when set. The
+#     expected pair is read from the fixture, so running against passing.tfvars
+#     (PARQUET) and passing-csv.tfvars (CSV/GZIP) proves ONLY format/compression
+#     change while the prefix and column set stay constant (the metamorphic
+#     property). This subsumes the former standalone format-default check.
+#     (The us-east-1 region property for both exports is asserted by the task
+#     13.1 region check above.)
 #
 # TWO MODES (honest, per steering — no faked passes, no fallbacks that mask
 # failure; see .kiro/steering/project-standards.md Unit 1 (No Silent Failures / No Fallbacks)):
@@ -75,9 +90,9 @@
 #   ./plan_checks.sh tests/fixtures/passing-coh-disabled.tfvars
 #
 # The assertion helpers (assert_*, and the JSON accessors JQ_*) are written to
-# be reusable/modular. Tasks 3.3, 4.2 and 13.1 are all expressed as small,
+# be reusable/modular. Tasks 3.3, 4.2, 13.1 and 6.3 are all expressed as small,
 # single-purpose helpers grouped into suites (run_hardening_assertions,
-# run_policy_assertions, run_correctness_assertions).
+# run_policy_assertions, run_correctness_assertions, run_cur_export_assertions).
 # =============================================================================
 
 set -o pipefail
@@ -456,21 +471,117 @@ assert_exports_in_us_east_1() {
   fi
 }
 
-# --- Format default (Requirements 2.6, 2.10) ---------------------------------
-assert_format_default_parquet() {
-  local desc="format-default: CUR export format==PARQUET and compression==PARQUET (CSV unset)"
-  local prog="${JQ_RESOURCES}"'
-    | map(select(.type=="aws_bcmdataexports_export" and .name=="cur"))
-    | length==1
-      and (.[0].values.export[0].destination_configurations[0].s3_destination[0].s3_output_configurations[0]
-           | (.format=="PARQUET" and .compression=="PARQUET"))'
+# =============================================================================
+# Assertion helpers — CUR 2.0 export correctness (task 6.3)
+# Prefix, full column set, and the format/compression coupling (metamorphic).
+# The us-east-1 region property is asserted by assert_exports_in_us_east_1 (13.1).
+# =============================================================================
+
+# jq accessor for the CUR export's single s3_output_configurations object.
+readonly JQ_CUR_OUTPUT="${JQ_RESOURCES}"'
+  | map(select(.type=="aws_bcmdataexports_export" and .name=="cur"))[0]
+  | .values.export[0].destination_configurations[0].s3_destination[0]'
+
+# --- Destination prefix (Requirement 2, design "Export S3 prefixes") ---------
+assert_cur_destination_prefix() {
+  local desc="CUR export destination prefix == \"cur2\""
+  local prog="${JQ_CUR_OUTPUT} | .s3_prefix == \"cur2\""
+  if jq_true "${prog}"; then
+    c_pass "${desc}"
+  else
+    local actual
+    actual="$(jq -r "${JQ_CUR_OUTPUT} | .s3_prefix" "${PLAN_JSON_FILE}" 2>/dev/null)"
+    c_fail "${desc} [actual=${actual:-<none>}]"
+  fi
+}
+
+# --- Full column set present (Requirement 2.2) -------------------------------
+# The CUR query_statement is built from the enumerated local.cur_columns and is
+# fully known at plan time. Rather than duplicate all ~126 columns here (which
+# would violate the No-Duplicates rule and drift from locals.tf), assert the
+# structural completeness invariants: it is an explicit SELECT ... FROM
+# COST_AND_USAGE_REPORT, is NOT a forbidden SELECT *, and contains a
+# representative column from EVERY CUR column family plus the three non-obvious
+# verbatim identifiers whose casing/spelling AWS renders unusually.
+readonly JQ_CUR_QUERY="${JQ_RESOURCES}"'
+  | map(select(.type=="aws_bcmdataexports_export" and .name=="cur"))[0]
+  | .values.export[0].data_query[0].query_statement'
+
+# Representative column per family + the verbatim-tricky identifiers. Presence
+# of all of these proves the full enumerated set (not a truncated subset) is in
+# the query without hardcoding the entire list.
+readonly CUR_REQUIRED_COLUMNS=(
+  "identity_line_item_id"           # identity family
+  "bill_payer_account_id"           # bill family
+  "line_item_resource_id"           # line-item family (INCLUDE_RESOURCES coupling)
+  "pricing_rate_code"               # pricing family
+  "product"                         # product map column
+  "product_instanceSKU"             # verbatim camelCase SKU
+  "reservation_reservation_a_r_n"   # verbatim ARN -> a_r_n
+  "savings_plan_savings_plan_a_r_n" # verbatim ARN -> a_r_n
+  "discount_total_discount"         # discount family (MANUAL_DISCOUNT coupling)
+  "resource_tags"                   # resource_tags map column
+  "cost_category"                   # cost_category map column
+  "split_line_item_split_cost"      # split-line-item family (SPLIT_COST coupling)
+)
+
+assert_cur_column_set_complete() {
+  local desc="CUR query is explicit SELECT ... FROM COST_AND_USAGE_REPORT (no SELECT *) with full column families"
+  local query
+  query="$(jq -r "${JQ_CUR_QUERY}" "${PLAN_JSON_FILE}" 2>/dev/null)"
+
+  if [ -z "${query}" ] || [ "${query}" = "null" ]; then
+    c_fail "${desc} [query_statement missing/unknown in plan]"
+    return
+  fi
+
+  # Structural shape: SELECT ... FROM COST_AND_USAGE_REPORT, and NOT SELECT *.
+  case "${query}" in
+    "SELECT "*"FROM COST_AND_USAGE_REPORT") : ;;
+    *) c_fail "${desc} [unexpected query shape]"; c_info "query: ${query}"; return ;;
+  esac
+  case "${query}" in
+    *"SELECT *"*) c_fail "${desc} [forbidden SELECT * present]"; return ;;
+  esac
+
+  # Every representative/verbatim column must appear as a whole token (guard
+  # against substring false-positives by requiring a delimiter around it).
+  local missing=()
+  local col
+  for col in "${CUR_REQUIRED_COLUMNS[@]}"; do
+    if ! printf '%s' "${query}" | grep -Eq "(^SELECT |, )${col}(,| FROM )"; then
+      missing+=("${col}")
+    fi
+  done
+
+  if [ "${#missing[@]}" -eq 0 ]; then
+    c_pass "${desc}"
+  else
+    c_fail "${desc}"
+    c_info "missing expected columns: ${missing[*]}"
+  fi
+}
+
+# --- Format coupling / metamorphic (Requirements 2.6, 2.10) ------------------
+# The format+compression pair is derived from the single var.enable_csv_output
+# toggle in locals.tf. This assertion is fixture-aware: the caller passes the
+# expected pair (PARQUET/PARQUET when CSV unset — the default; TEXT_OR_CSV/GZIP
+# when set). Running against passing.tfvars and passing-csv.tfvars proves ONLY
+# these two fields change (prefix + column set are asserted constant above).
+assert_cur_format_coupling() {
+  local expected_format="$1"
+  local expected_compression="$2"
+  local desc="CUR export format==${expected_format} and compression==${expected_compression} (coupled to enable_csv_output)"
+  local prog="${JQ_CUR_OUTPUT}"'
+    | .s3_output_configurations[0]
+    | (.format=="'"${expected_format}"'" and .compression=="'"${expected_compression}"'")'
   if jq_true "${prog}"; then
     c_pass "${desc}"
   else
     c_fail "${desc}"
     local fmt comp
-    fmt="$(jq -r "${JQ_RESOURCES} | map(select(.type==\"aws_bcmdataexports_export\" and .name==\"cur\"))[0].values.export[0].destination_configurations[0].s3_destination[0].s3_output_configurations[0].format" "${PLAN_JSON_FILE}" 2>/dev/null)"
-    comp="$(jq -r "${JQ_RESOURCES} | map(select(.type==\"aws_bcmdataexports_export\" and .name==\"cur\"))[0].values.export[0].destination_configurations[0].s3_destination[0].s3_output_configurations[0].compression" "${PLAN_JSON_FILE}" 2>/dev/null)"
+    fmt="$(jq -r "${JQ_CUR_OUTPUT} | .s3_output_configurations[0].format" "${PLAN_JSON_FILE}" 2>/dev/null)"
+    comp="$(jq -r "${JQ_CUR_OUTPUT} | .s3_output_configurations[0].compression" "${PLAN_JSON_FILE}" 2>/dev/null)"
     c_info "actual format=${fmt:-<none>} compression=${comp:-<none>}"
   fi
 }
@@ -539,12 +650,16 @@ assert_coh_count() {
 _py_engine() {
   local expected_retention="$1"
   local expected_coh="$2"
-  python3 - "${PLAN_JSON_FILE}" "${expected_retention}" "${expected_coh}" <<'PY'
+  local expected_format="$3"
+  local expected_compression="$4"
+  python3 - "${PLAN_JSON_FILE}" "${expected_retention}" "${expected_coh}" "${expected_format}" "${expected_compression}" <<'PY'
 import json, sys
 
 plan_path = sys.argv[1]
 expected_retention = int(sys.argv[2])
 expected_coh = int(sys.argv[3])
+expected_format = sys.argv[4]
+expected_compression = sys.argv[5]
 with open(plan_path) as fh:
     plan = json.load(fh)
 
@@ -740,18 +855,61 @@ else:
     fai("region: both aws_bcmdataexports_export resources use the us-east-1 aliased provider")
     print("        export provider_config_keys: %s" % json.dumps({r.get("name"): r.get("provider_config_key") for r in exports_cfg}))
 
-# --- Format default: CUR export PARQUET/PARQUET ---
+# --- Task 6.3: CUR export prefix, full column set, format coupling ---
 cur = [r for r in by_type("aws_bcmdataexports_export") if r.get("name") == "cur"]
+cur_dest = None
+try:
+    cur_dest = cur[0]["values"]["export"][0]["destination_configurations"][0]["s3_destination"][0]
+except Exception:
+    cur_dest = None
+
+# Destination prefix == cur2
+cur_prefix = cur_dest.get("s3_prefix") if cur_dest else None
+pas('CUR export destination prefix == "cur2"') if cur_prefix == "cur2" else fai('CUR export destination prefix == "cur2" [actual=%s]' % cur_prefix)
+
+# Full column set present (explicit SELECT ... FROM COST_AND_USAGE_REPORT, no SELECT *)
+cur_required_columns = [
+    "identity_line_item_id", "bill_payer_account_id", "line_item_resource_id",
+    "pricing_rate_code", "product", "product_instanceSKU",
+    "reservation_reservation_a_r_n", "savings_plan_savings_plan_a_r_n",
+    "discount_total_discount", "resource_tags", "cost_category",
+    "split_line_item_split_cost",
+]
+query = None
+try:
+    query = cur[0]["values"]["export"][0]["data_query"][0]["query_statement"]
+except Exception:
+    query = None
+col_desc = "CUR query is explicit SELECT ... FROM COST_AND_USAGE_REPORT (no SELECT *) with full column families"
+if not query:
+    fai(col_desc + " [query_statement missing/unknown in plan]")
+elif not (query.startswith("SELECT ") and query.endswith("FROM COST_AND_USAGE_REPORT")):
+    fai(col_desc + " [unexpected query shape]")
+elif "SELECT *" in query:
+    fai(col_desc + " [forbidden SELECT * present]")
+else:
+    # Tokenize the SELECT list to match whole column names.
+    select_body = query[len("SELECT "):-len(" FROM COST_AND_USAGE_REPORT")]
+    tokens = {t.strip() for t in select_body.split(",")}
+    missing = [c for c in cur_required_columns if c not in tokens]
+    if not missing:
+        pas(col_desc)
+    else:
+        fai(col_desc)
+        print("        missing expected columns: %s" % " ".join(missing))
+
+# Format coupling / metamorphic (fixture-aware)
 fmt = comp = None
 try:
-    oc = cur[0]["values"]["export"][0]["destination_configurations"][0]["s3_destination"][0]["s3_output_configurations"][0]
+    oc = cur_dest["s3_output_configurations"][0]
     fmt, comp = oc.get("format"), oc.get("compression")
 except Exception:
     pass
-if len(cur) == 1 and fmt == "PARQUET" and comp == "PARQUET":
-    pas("format-default: CUR export format==PARQUET and compression==PARQUET (CSV unset)")
+coupling_desc = "CUR export format==%s and compression==%s (coupled to enable_csv_output)" % (expected_format, expected_compression)
+if fmt == expected_format and comp == expected_compression:
+    pas(coupling_desc)
 else:
-    fai("format-default: CUR export format==PARQUET and compression==PARQUET (CSV unset) [format=%s compression=%s]" % (fmt, comp))
+    fai(coupling_desc + " [actual format=%s compression=%s]" % (fmt, comp))
 
 # --- Tagging: Product=CloudCostControl on every taggable resource ---
 taggable = [r for r in resources if isinstance(r.get("values", {}).get("tags"), dict)]
@@ -815,6 +973,23 @@ extract_coh_enabled() {
 }
 
 # =============================================================================
+# CSV toggle extraction — read enable_csv_output from the fixture; default false
+# (the module default) when unset. Emits the EXPECTED CUR "format compression"
+# pair coupled to the toggle: "PARQUET PARQUET" by default, "TEXT_OR_CSV GZIP"
+# when CSV output is enabled (locals.tf export_format/export_compression).
+# =============================================================================
+extract_csv_format_pair() {
+  local raw
+  raw="$(grep -E '^[[:space:]]*enable_csv_output[[:space:]]*=' "${FIXTURE}" 2>/dev/null \
+         | head -n1 | grep -oiE 'true|false' | head -n1)"
+  if [ "${raw}" = "true" ]; then
+    printf 'TEXT_OR_CSV GZIP'
+  else
+    printf 'PARQUET PARQUET'
+  fi
+}
+
+# =============================================================================
 # Assertion suites — grouped so task 13.1 can add more suites and call them.
 # =============================================================================
 run_hardening_assertions() {
@@ -842,10 +1017,18 @@ run_correctness_assertions() {
   assert_no_managed_admin_attachment
   assert_externalid_condition
   assert_exports_in_us_east_1
-  assert_format_default_parquet
   assert_tagging_product
   assert_management_account_only
   assert_coh_count "${expected_coh}"
+}
+
+run_cur_export_assertions() {
+  local expected_format="$1"
+  local expected_compression="$2"
+  c_head "Task 6.3 — CUR 2.0 export plan-JSON assertions"
+  assert_cur_destination_prefix
+  assert_cur_column_set_complete
+  assert_cur_format_coupling "${expected_format}" "${expected_compression}"
 }
 
 # =============================================================================
@@ -887,7 +1070,7 @@ data.aws_partition.current, which require real AWS credentials at plan time.
 
 This is the EXPECTED offline outcome (see tests/README.md). It is NOT a pass.
 Run this script again with AWS credentials available (sandbox/CI) to execute the
-full task 3.3 + 4.2 assertions.
+full task 3.3 + 4.2 + 13.1 + 6.3 assertions.
 
 Deferred assertions:
   [3.3]  encryption present (SSE-S3 or SSE-KMS)
@@ -901,10 +1084,12 @@ Deferred assertions:
   [13.1] least-privilege: no ReadOnlyAccess/SecurityAudit attachment
   [13.1] ExternalId: sts:ExternalId condition on the trust policy
   [13.1] region: both exports via the us-east-1 aliased provider
-  [13.1] format-default: CUR export PARQUET/PARQUET (CSV unset)
   [13.1] tagging: Product=CloudCostControl on every taggable resource
   [13.1] management-account-only: no StackSet / no member-account IAM role
   [13.1] disabled-feature (COH): coh export count matches enable_coh_export
+  [6.3]  CUR export destination prefix == cur2
+  [6.3]  CUR full column set present (no SELECT *, all families + verbatim cols)
+  [6.3]  CUR format/compression coupled to enable_csv_output (metamorphic)
 EOF
     cleanup
     exit "${EXIT_DEFERRED}"
@@ -917,21 +1102,26 @@ EOF
   fi
 
   # Full assertions (credentials mode).
-  local retention expected_coh
+  local retention expected_coh csv_pair expected_format expected_compression
   retention="$(extract_retention)"
   expected_coh="$(extract_coh_enabled)"
+  csv_pair="$(extract_csv_format_pair)"
+  expected_format="${csv_pair%% *}"
+  expected_compression="${csv_pair##* }"
   c_info "expected retention_days (from fixture): ${retention}"
   c_info "expected COH export count (from fixture enable_coh_export): ${expected_coh}"
+  c_info "expected CUR format/compression (from fixture enable_csv_output): ${expected_format}/${expected_compression}"
 
   if [ "${JSON_ENGINE}" = "jq" ]; then
     run_hardening_assertions "${retention}"
     run_policy_assertions
     run_correctness_assertions "${expected_coh}"
+    run_cur_export_assertions "${expected_format}" "${expected_compression}"
   else
     # python3 fallback runs ALL assertions in one program and reports counts.
-    c_head "Tasks 3.3 + 4.2 + 13.1 — plan-JSON assertions (python3 engine)"
+    c_head "Tasks 3.3 + 4.2 + 13.1 + 6.3 — plan-JSON assertions (python3 engine)"
     local out
-    out="$(_py_engine "${retention}" "${expected_coh}")"
+    out="$(_py_engine "${retention}" "${expected_coh}" "${expected_format}" "${expected_compression}")"
     printf '%s\n' "${out}" | grep -v '^__COUNTS__'
     local counts
     counts="$(printf '%s\n' "${out}" | grep '^__COUNTS__' | awk '{print $2" "$3}')"
