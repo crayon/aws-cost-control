@@ -21,6 +21,9 @@
 #   static          (task 15.1) fmt, init+validate (harness + example), Checkov CLI scan
 #   negative-path   (task 15.2) tests/validate_negative.sh — 4 fixtures MUST fail validation
 #   alias-region    (task 15.3) tests/check_provider_aliases.sh — pre-apply alias/region gate
+#   selftest        (offline)   tests/plan_checks_selftest.sh — exercises the plan_checks.sh
+#                               assertion helpers (3.3/4.2/13.1/6.3) against synthetic plan JSON;
+#                               needs NO AWS credentials, so it runs in the blocking PR path.
 #   plan-checks     (optional)  tests/plan_checks.sh — full plan-JSON assertions; needs AWS
 #                               credentials, so it is GATED (manual/secret-guarded), never
 #                               run in the credential-less PR job and never faked.
@@ -154,6 +157,37 @@ jobs:
         run: bash "${MODULE_DIR}/tests/check_provider_aliases.sh"
 
   # ---------------------------------------------------------------------------
+  # OFFLINE — plan-checks assertion self-test (tests/plan_checks_selftest.sh).
+  #
+  # plan_checks.sh runs its full assertions only WITH AWS credentials, so its
+  # logic would otherwise never be exercised in the credential-less PR path.
+  # This self-test sources the assertion helpers and runs every suite (tasks
+  # 3.3 + 4.2 + 13.1 + 6.3) against the committed synthetic `terraform show
+  # -json` fixtures — proving the checks PASS on good plans and correctly FAIL
+  # on a deliberately-violating plan, in BOTH the jq and python3 engines. It
+  # needs no AWS credentials and no terraform, so it is a blocking PR gate.
+  # (ubuntu-latest ships jq; python3 is pinned via setup-python for a
+  # deterministic toolchain — project-standards Unit 2.)
+  # ---------------------------------------------------------------------------
+  selftest:
+    name: "offline plan-checks assertion self-test"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4 # pinned: major tag
+
+      - name: Set up Python
+        uses: actions/setup-python@v5 # pinned: major tag
+        with:
+          python-version: "3.12"
+
+      # Requires exit 0: the runner returns 0 only when every assertion behaves
+      # as expected across both engines; any mismatch -> 1 (project-standards
+      # Unit 1: no silent failures).
+      - name: Run plan_checks_selftest.sh (offline assertion self-test)
+        run: bash "${MODULE_DIR}/tests/plan_checks_selftest.sh"
+
+  # ---------------------------------------------------------------------------
   # OPTIONAL — full plan-JSON correctness checks (tests/plan_checks.sh).
   #
   # plan_checks.sh needs REAL AWS credentials at plan time (the module's bucket
@@ -207,7 +241,7 @@ jobs:
           aws-region: ${{ secrets.AWS_REGION }}
 
       # Requires exit 0: with credentials, plan_checks.sh runs the FULL task
-      # 3.3 + 4.2 + 13.1 assertion suite and exits 0 only when all pass.
+      # 3.3 + 4.2 + 13.1 + 6.3 assertion suite and exits 0 only when all pass.
       - name: Run plan_checks.sh (full plan-JSON assertions)
         if: ${{ steps.guard.outputs.run == 'true' }}
         run: bash "${MODULE_DIR}/tests/plan_checks.sh"

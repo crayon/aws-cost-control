@@ -25,6 +25,8 @@ Canonical documentation index for the `aws-cost-data-export` Terraform module (m
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Step-by-step execution guide (init → plan → apply → verify → teardown) |
 | [../tests/README.md](../tests/README.md) | Negative-path validation fixtures and the plan-JSON bucket checks (`tests/plan_checks.sh`) |
 
+> **Local verification:** from the repository root, `./verify.sh` runs all applicable offline gates (fmt, validate, negative-path fixtures, provider alias/region, and the offline assertion self-test), and conditionally the credentialed plan-JSON checks and `checkov` when available — a single green/red result. See [../tests/README.md](../tests/README.md) for the individual suites and the offline-vs-credentials matrix.
+
 ## Parameter reference
 
 All inputs are declared in `variables.tf`. Security-critical inputs have **no default** and must be supplied explicitly.

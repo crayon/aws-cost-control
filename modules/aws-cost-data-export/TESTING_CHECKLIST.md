@@ -75,6 +75,11 @@ Invariants asserted (credentials mode):
       (confused-deputy protection).
 - [ ] Service-principal write is scoped to the export prefixes only (`cur2/*`, `coh/*`), never the
       whole bucket.
+- [ ] CUR export destination prefix is `cur2`.
+- [ ] CUR `query_statement` is an explicit `SELECT … FROM COST_AND_USAGE_REPORT` (never `SELECT *`)
+      covering every column family plus the verbatim identifiers.
+- [ ] CUR `format`/`compression` are coupled to `enable_csv_output`: `PARQUET`/`PARQUET` by default,
+      `TEXT_OR_CSV`/`GZIP` when CSV output is enabled (run against `fixtures/passing-csv.tfvars`).
 
 ## 4. Sandbox apply checklist (DEFERRED — requires the reserved sandbox account)
 
