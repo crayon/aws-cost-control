@@ -1,7 +1,7 @@
 # Module tests
 
 This directory holds the test assets for the `aws-cost-data-export` module. There
-are three complementary suites:
+are four complementary suites:
 
 1. **Negative-path validation fixtures** (task 2.3) — `*.tfvars` files that are
    **expected to FAIL** `terraform` variable validation, one guard each. They
@@ -12,10 +12,17 @@ are three complementary suites:
    fails with its **own targeted** `error_message`. Runs **fully offline** (no
    AWS credentials) because variable validation fires before any AWS API call.
 3. **Plan-based correctness checks** (`plan_checks.sh`, tasks 3.3 + 4.2 +
-   **13.1**) — assertions over the module's **planned state** (bucket hardening,
-   bucket policy, and the full correctness-property set), parsed from
+   **13.1** + **6.3**) — assertions over the module's **planned state** (bucket
+   hardening, bucket policy, the full correctness-property set, and the CUR 2.0
+   export prefix/column-set/format coupling), parsed from
    `terraform show -json`. Runs the full assertions only **with credentials**
    (sandbox/CI); offline it reports `DEFERRED` (exit `2`) and never a false pass.
+4. **Assertion self-test** (`plan_checks_selftest.sh`) — sources the
+   `plan_checks.sh` helpers and runs every suite against the committed synthetic
+   `terraform show -json` fixtures (`.synthetic_*.json`). Runs **fully offline**
+   (no AWS credentials, no terraform) in both the `jq` and `python3` engines, so
+   the assertion logic itself is exercised on every PR rather than deferred to a
+   credentialed run.
 
 All of these are permanent test assets, not temporary scratch files.
 
@@ -24,7 +31,8 @@ All of these are permanent test assets, not temporary scratch files.
 | Script | Needs AWS credentials? | Offline behavior |
 | ------ | ---------------------- | ---------------- |
 | `validate_negative.sh` (task 13.2) | **No** — validation fires before any AWS call | **Must PASS offline** (exit `0` when all four fixtures fail as expected) |
-| `plan_checks.sh` (tasks 3.3 + 4.2 + 13.1) | **Yes** — the bucket policy reads `aws_caller_identity`/`aws_partition` at plan time | Reports `DEFERRED` (exit `2`); full assertions run only in sandbox/CI |
+| `plan_checks.sh` (tasks 3.3 + 4.2 + 13.1 + 6.3) | **Yes** — the bucket policy reads `aws_caller_identity`/`aws_partition` at plan time | Reports `DEFERRED` (exit `2`); full assertions run only in sandbox/CI |
+| `plan_checks_selftest.sh` | **No** — runs the helpers against synthetic plan JSON | **Must PASS offline** (exit `0`; both `jq` and `python3` engines) |
 
 ## Negative-path validation fixtures
 
@@ -39,14 +47,16 @@ invalid configuration.
 tests/
 ├── README.md              ← this file
 ├── plan_checks.sh         ← plan-JSON assertions over the planned state
-│                            (tasks 3.3 + 4.2 + 13.1); needs credentials
+│                            (tasks 3.3 + 4.2 + 13.1 + 6.3); needs credentials
+├── plan_checks_selftest.sh ← sources plan_checks.sh and runs every suite against
+│                            the .synthetic_*.json fixtures; OFFLINE (no creds)
 ├── validate_negative.sh   ← runs every negative fixture through plan and asserts
 │                            each fails with its targeted error (task 13.2); OFFLINE
-├── .synthetic_plan.json   ← offline self-test fixture: a known-good plan JSON
-│                            (COH enabled) for exercising the assertion helpers
-├── .synthetic_nocoh.json  ← offline self-test fixture: known-good plan JSON with
+├── .synthetic_plan.json   ← self-test fixture: a known-good plan JSON
+│                            (COH enabled) — every assertion must PASS
+├── .synthetic_nocoh.json  ← self-test fixture: known-good plan JSON with
 │                            COH disabled (asserts coh export count == 0)
-├── .synthetic_wild.json   ← offline self-test fixture: a DELIBERATELY-violating
+├── .synthetic_wild.json   ← self-test fixture: a DELIBERATELY-violating
 │                            plan (wildcard Allow action) to prove the least-
 │                            privilege assertion catches it (no trivial pass)
 ├── harness/               ← tiny reusable root module that wires both providers
@@ -57,17 +67,60 @@ tests/
     ├── passing.tfvars                 ← POSITIVE baseline for plan_checks.sh (COH on)
     ├── passing-coh-disabled.tfvars    ← POSITIVE baseline with enable_coh_export=false
     │                                    (disabled-feature invariant: zero COH exports)
+    ├── passing-csv.tfvars              ← POSITIVE baseline with enable_csv_output=true
+    │                                    (CUR metamorphic: format flips to CSV/GZIP only)
     ├── kms-without-key.tfvars         → kms_key_arn required when KMS enabled
     ├── retention-out-of-range.tfvars  → retention_days must be 30–730
     ├── externalid-too-short.tfvars    → external_id must be ≥ 16 chars
     └── bad-account-id.tfvars          → external_principal_account_id 12 digits
 ```
 
-The `.synthetic_*.json` files are captured/synthesized `terraform show -json`
-outputs used to exercise the `plan_checks.sh` assertion helpers **offline**
-(both the `jq` and `python3` engines), since a live plan needs credentials. They
-let CI verify the assertion logic itself — including that a violating plan is
-correctly rejected — without a sandbox account.
+The `.synthetic_*.json` files are synthesized `terraform show -json` outputs
+consumed by `plan_checks_selftest.sh` to exercise the `plan_checks.sh` assertion
+helpers **offline** (both the `jq` and `python3` engines), since a live plan
+needs credentials. They let CI verify the assertion logic itself — including
+that a violating plan is correctly rejected — without a sandbox account. The CUR
+`query_statement` in these fixtures is generated from the module's own
+`local.cur_columns` / `local.coh_columns`, so it stays faithful to the real
+export schema.
+
+## Assertion self-test — `plan_checks_selftest.sh`
+
+`plan_checks.sh` runs its full assertions only **with AWS credentials** (the
+bucket policy reads `data.aws_caller_identity.current` /
+`data.aws_partition.current` at plan time), so offline it can only report
+`DEFERRED`. That would leave the assertion **logic** — the `jq` programs and the
+`python3` mirror — unexercised on credential-less PRs.
+
+`plan_checks_selftest.sh` closes that gap. It **sources** `plan_checks.sh`
+(whose bottom guard prevents `main()` from running on source) to reuse the exact
+helpers, then runs every suite (tasks 3.3 + 4.2 + 13.1 + 6.3) against the
+committed `.synthetic_*.json` fixtures and asserts:
+
+- `.synthetic_plan.json` (COH enabled) → **every** assertion PASSES (0 FAIL).
+- `.synthetic_nocoh.json` (COH disabled) → every assertion PASSES, including the
+  disabled-feature invariant (zero COH exports).
+- `.synthetic_wild.json` (a deliberate wildcard `*` Allow action) → **exactly**
+  the least-privilege assertion FAILS and everything else passes — proving the
+  checks are not trivial passes.
+
+Both engines are exercised when present. It needs **no AWS credentials and no
+terraform**, so it runs in the blocking PR path (CI job `selftest`) and as an
+always-run gate in `verify.sh`. It does **not** replace the credentialed
+`plan_checks.sh` run, which remains the source of truth for the live plan.
+
+```bash
+# From anywhere:
+bash modules/aws-cost-data-export/tests/plan_checks_selftest.sh
+```
+
+Exit-code contract:
+
+| Code | Meaning |
+| ---- | ------- |
+| `0` | every self-test expectation held (all available engines) |
+| `1` | a helper passed when it should have failed, or vice-versa (offender printed) |
+| `3` | setup error (missing `plan_checks.sh`, no `jq`/`python3`, or a missing fixture) |
 
 ## Why a harness is required
 
@@ -147,7 +200,7 @@ The fixture → expected-error mapping lives in the script's `FIXTURES` array an
 is kept in lockstep with the guard `error_message` strings in `variables.tf`
 (task 2.2). If a guard message changes, update the array too (no silent drift).
 
-## Plan-based correctness checks — `plan_checks.sh` (tasks 3.3 + 4.2 + 13.1)
+## Plan-based correctness checks — `plan_checks.sh` (tasks 3.3 + 4.2 + 13.1 + 6.3)
 
 `plan_checks.sh` asserts over the module's **planned state** using
 `terraform show -json`. Unlike the negative fixtures (which fail *validation*),
@@ -181,9 +234,6 @@ per-feature checks 7.2 and 8.3):
   an `sts:ExternalId` condition.
 - **Region** (Req 3.1, 3.2) — both `aws_bcmdataexports_export` resources are
   planned via the `us-east-1` aliased provider (`provider_config_key`).
-- **Format-default** (Req 2.6, 2.10) — with the passing fixture (CSV unset), the
-  CUR export `s3_output_configurations` `format == "PARQUET"` and
-  `compression == "PARQUET"`.
 - **Tagging** (Req 11) — every taggable resource carries tags with
   `Product == "CloudCostControl"`.
 - **Management-account-only** (Req 9.2, 9.5) — ZERO
@@ -192,6 +242,38 @@ per-feature checks 7.2 and 8.3):
 - **Disabled-feature / COH** (Req 4.5, 16.3, 16.4) — the `coh` export count
   matches the fixture's `enable_coh_export` toggle: `1` when enabled, and `0`
   when run against `fixtures/passing-coh-disabled.tfvars`.
+
+**Task 6.3 — CUR 2.0 export correctness** (Requirements 2.2, 2.6, 2.10, 3.1,
+3.2; run via the `run_cur_export_assertions` suite):
+
+- **Destination prefix** — the CUR export writes to the `cur2` S3 prefix.
+- **Full column set** — the CUR `query_statement` is an explicit
+  `SELECT … FROM COST_AND_USAGE_REPORT` (never a forbidden `SELECT *`) that
+  contains a representative column from every CUR column family plus the
+  non-obvious verbatim identifiers (`reservation_reservation_a_r_n`,
+  `savings_plan_savings_plan_a_r_n`, `product_instanceSKU`). This proves the
+  full enumerated set is present without duplicating all ~126 columns from
+  `locals.tf`.
+- **Format coupling / metamorphic** (Req 2.6, 2.10) — the CUR export
+  `format`+`compression` are derived from the single `var.enable_csv_output`
+  toggle: `PARQUET`/`PARQUET` when unset (the default) and `TEXT_OR_CSV`/`GZIP`
+  when set. The expected pair is read from the fixture, so running against
+  `passing.tfvars` (Parquet) and `passing-csv.tfvars` (CSV/GZIP) demonstrates
+  that **only** `format`/`compression` change while the prefix and column set
+  stay constant. (The us-east-1 region property is covered by the task 13.1
+  region check above.) This subsumes the former standalone format-default check.
+
+### The csv fixture
+
+`fixtures/passing-csv.tfvars` is identical to `passing.tfvars` except
+`enable_csv_output = true`. The script reads the toggle from whichever fixture
+it is given and asserts the matching CUR `format`/`compression` pair, so the
+metamorphic invariant is directly runnable:
+
+```bash
+modules/aws-cost-data-export/tests/plan_checks.sh \
+  modules/aws-cost-data-export/tests/fixtures/passing-csv.tfvars
+```
 
 ### The coh-disabled fixture
 
@@ -208,8 +290,9 @@ modules/aws-cost-data-export/tests/plan_checks.sh \
 Each assertion prints `PASS` / `FAIL`; the script exits non-zero on any `FAIL`.
 The assertion helpers are grouped into reusable suites
 (`run_hardening_assertions`, `run_policy_assertions`,
-`run_correctness_assertions`) and are **mirrored in both the `jq` and `python3`
-engines** so either parser covers the identical set of checks.
+`run_correctness_assertions`, `run_cur_export_assertions`) and are **mirrored in
+both the `jq` and `python3` engines** so either parser covers the identical set
+of checks.
 
 ### JSON parser
 
@@ -232,7 +315,7 @@ Accordingly the script runs in one of two modes automatically:
 
 | Mode | When | What runs | Exit code |
 | ---- | ---- | --------- | --------- |
-| **Credentials** (sandbox/CI) | `terraform plan` completes | `init` → `validate` → `plan -out` → `show -json` → **all** task 3.3 + 4.2 + 13.1 assertions | `0` all pass · `1` any assertion fails |
+| **Credentials** (sandbox/CI) | `terraform plan` completes | `init` → `validate` → `plan -out` → `show -json` → **all** task 3.3 + 4.2 + 13.1 + 6.3 assertions | `0` all pass · `1` any assertion fails |
 | **Offline** (no credentials) | `plan` fails reading the credential-only data sources | `init` → `validate` (must pass) → reports the plan-JSON assertions are **DEFERRED** to sandbox/CI | `2` (DEFERRED — *not* a pass, *not* a fail) |
 
 The script distinguishes the **known, expected** offline blocker (a failure

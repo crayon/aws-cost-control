@@ -119,7 +119,7 @@ below rather than property-test sub-tasks.
   - Run `terraform fmt -check`, `terraform validate`, `terraform plan` on a passing fixture; run
     `checkov` and confirm no high-severity S3 findings.
 
-- [ ] 6. CUR 2.0 export
+- [x] 6. CUR 2.0 export
   - [x] 6.1 Add CUR locals (column enumeration, query, format coupling, prefixes)
     - In `locals.tf`: fully enumerate `cur_columns` (identity_*, bill_*, line_item_*, product_*,
       pricing_*, reservation_*, savings_plan_*, discount_*, resource_tags, cost_category,
@@ -141,7 +141,7 @@ below rather than property-test sub-tasks.
     - `refresh_cadence { frequency = "SYNCHRONOUS" }`; apply `local.common_tags`
     - _Requirements: 2.1, 2.3, 2.4, 2.5, 2.7, 2.8, 3.1, 3.3_
 
-  - [ ]* 6.3 Write plan checks for the CUR export
+  - [x]* 6.3 Write plan checks for the CUR export
     - Plan-JSON assertions: export planned in `us-east-1`; format defaults to Parquet when CSV
       unset and only format/compression change when set (metamorphic); full column set present;
       destination prefix `cur2`
