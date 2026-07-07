@@ -37,14 +37,21 @@ Location: [`.kiro/specs/aws-cost-data-export/`](../.kiro/specs/aws-cost-data-exp
 | design.md | Technical design, verified provider schema, traceability |
 | tasks.md | Implementation plan and status |
 
-## Project standards (steering)
+## Project standards (Tier 1)
 
-Location: [`.kiro/steering/`](../.kiro/steering/)
+This module is built to **Tier 1** quality standards, enforcing:
 
-| Document | Purpose |
-|----------|---------|
-| project-standards.md | Non-negotiables, engineering doctrine (Units 1–11) |
-| terraform-standards.md | Terraform coding, security, and AWS-specific rules |
+- **No fallbacks** — missing configuration or failed dependencies fail loudly, never silently
+- **No silent failures** — every error emits structured logs with full context
+- **Least privilege** — scoped IAM actions, no wildcard `*` in Allow, no managed `ReadOnlyAccess`/`SecurityAudit`
+- **Deterministic builds** — pinned provider versions, reproducible across environments
+- **Separation of concerns** — one concern per file, explicit dependencies via Terraform graph
+- **Verification gates** — `fmt`, `validate`, clean `plan`, and `checkov` required before commit
+
+These constraints are encoded in the module's design (see [requirements.md](../.kiro/specs/aws-cost-data-export/requirements.md), 
+[design.md](../.kiro/specs/aws-cost-data-export/design.md)) and validated via the test suite 
+([TESTING_CHECKLIST.md](../modules/aws-cost-data-export/TESTING_CHECKLIST.md)). The specification documents
+trace every implementation decision back to a binding requirement and architectural rationale.
 
 ## Start here
 
