@@ -12,6 +12,28 @@ variable "aws_region" {
   description = "Region for the default AWS provider (owns the export bucket and IAM). This is the customer's bucket/IAM region."
 }
 
+variable "target_account_id" {
+  type        = string
+  description = "12-digit ID of the management/payer account this deployment is allowed to touch. Both providers set allowed_account_ids to this value, so a plan/apply with credentials for any other account fails before any change."
+
+  # Example-owned input (not a module input), so the shape guard lives here.
+  validation {
+    condition     = can(regex("^[0-9]{12}$", var.target_account_id))
+    error_message = "target_account_id must be a 12-digit AWS account ID (^[0-9]{12}$)."
+  }
+}
+
+variable "environment" {
+  type        = string
+  description = "Environment standard tag passed to the module (Production, Staging, Development, Test). Required here so a test deploy is never silently tagged with the module default of Production."
+}
+
+variable "enable_data_deletion" {
+  type        = bool
+  default     = false
+  description = "Passed to the module's enable_data_deletion (bucket force_destroy). Keep false unless you intend terraform destroy to delete the bucket and its data."
+}
+
 variable "customer_id" {
   type        = string
   description = "Stable, lowercase customer identifier embedded in the export bucket name and the CustomerId tag."
@@ -36,6 +58,12 @@ variable "external_id" {
   type        = string
   sensitive   = true
   description = "Shared secret enforced via sts:ExternalId on the Ingestion_Role trust policy (min 16 chars). Supplied by SoftwareOne. Keep out of version control."
+}
+
+variable "ingestion_role_name" {
+  type        = string
+  default     = "CCCIngestionRole"
+  description = "Name of the management-account Ingestion_Role that CCC assumes. Must match the role ARN the CCC ingestion calls sts:AssumeRole on. Defaults to the module default, CCCIngestionRole."
 }
 
 variable "bucket_region" {

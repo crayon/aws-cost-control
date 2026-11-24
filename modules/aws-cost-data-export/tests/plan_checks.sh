@@ -16,8 +16,8 @@
 #   * an explicit TLS Deny statement (aws:SecureTransport = false) is present
 #   * the service-principal write statement carries BOTH aws:SourceAccount
 #     (StringEquals) AND aws:SourceArn (ArnLike) — confused-deputy protection
-#   * the write grant is scoped to the export prefixes ONLY (cur2/*, coh/*),
-#     never the whole bucket
+#   * the write grant is s3:PutObject on the bucket's objects (bucket/*) ONLY;
+#     Data Exports rejects prefix-scoped grants at CreateExport
 #
 # Task 13.1 — the remaining correctness properties from design.md
 # ("Mapping requirements' correctness properties → plan-based / static checks"),
@@ -46,7 +46,7 @@
 #     SELECT ... FROM COST_AND_USAGE_REPORT (never SELECT *) that includes a
 #     representative column from every CUR column family plus the non-obvious
 #     verbatim identifiers (reservation_reservation_a_r_n,
-#     savings_plan_savings_plan_a_r_n, product_instanceSKU).
+#     savings_plan_savings_plan_a_r_n, product_instancesku).
 #   * Format coupling / metamorphic: the CUR export format+compression are
 #     derived from the single var.enable_csv_output toggle — PARQUET/PARQUET
 #     when unset (the default, Req 2.6/2.10) and TEXT_OR_CSV/GZIP when set. The
@@ -351,11 +351,12 @@ assert_write_confused_deputy_conditions() {
 }
 
 assert_write_scoped_to_prefixes() {
-  local desc="service-principal write scoped to export prefixes only (cur2/*, coh/*), not whole bucket"
-  # For every Allow statement that has a Service principal, EVERY resource entry
-  # must reference an export prefix path (contains /cur2/ or /coh/). If any
-  # resource is the bare bucket ARN (no prefix), it will NOT match and the
-  # assertion fails — which is exactly the "not whole bucket" guarantee.
+  local desc="service-principal write scoped to bucket objects only (bucket/*), PutObject only"
+  # Data Exports rejects prefix-scoped grants at CreateExport (verified against
+  # the live API 2026-11-24), so the tightest accepted scope is the bucket's
+  # objects. For every Allow statement with a Service principal: the action set
+  # is exactly s3:PutObject and EVERY resource is an object ARN ending in "/*"
+  # (never the bare bucket ARN and never another bucket-level grant).
   local prog="${JQ_POLICY}"'
     | [ .Statement[]
         | select(.Effect=="Allow")
@@ -364,9 +365,9 @@ assert_write_scoped_to_prefixes() {
     | ($writes | length) >= 1
       and ($writes
            | all(
-               (.Resource | if type=="array" then . else [.] end)
-               | (length >= 1)
-                 and all(.[]; test("/(cur2|coh)/"))
+               ((.Action | if type=="array" then . else [.] end) == ["s3:PutObject"])
+               and ((.Resource | if type=="array" then . else [.] end)
+                    | (length >= 1) and all(.[]; test("^arn:[^:]+:s3:::[^/]+/\\*$")))
              ))'
   if jq_true "${prog}"; then
     c_pass "${desc}"
@@ -516,7 +517,7 @@ readonly CUR_REQUIRED_COLUMNS=(
   "line_item_resource_id"           # line-item family (INCLUDE_RESOURCES coupling)
   "pricing_rate_code"               # pricing family
   "product"                         # product map column
-  "product_instanceSKU"             # verbatim camelCase SKU
+  "product_instancesku"             # lowercase per live schema
   "reservation_reservation_a_r_n"   # verbatim ARN -> a_r_n
   "savings_plan_savings_plan_a_r_n" # verbatim ARN -> a_r_n
   "discount_total_discount"         # discount family (MANUAL_DISCOUNT coupling)
@@ -771,18 +772,19 @@ else:
             cd = True
     pas("service-principal write carries BOTH aws:SourceAccount AND aws:SourceArn") if cd else fai("service-principal write carries BOTH aws:SourceAccount AND aws:SourceArn")
 
-    # scoped to prefixes only
+    # scoped to bucket objects only (Data Exports rejects prefix scoping)
     import re
-    prefix_re = re.compile(r"/(cur2|coh)/")
+    obj_re = re.compile(r"^arn:[^:]+:s3:::[^/]+/\*$")
     scoped = len(writes) >= 1 and all(
+        as_list(s.get("Action", [])) == ["s3:PutObject"] and
         len(as_list(s.get("Resource", []))) >= 1 and
-        all(isinstance(r, str) and prefix_re.search(r) for r in as_list(s.get("Resource", [])))
+        all(isinstance(r, str) and obj_re.search(r) for r in as_list(s.get("Resource", [])))
         for s in writes
     )
     if scoped:
-        pas("service-principal write scoped to export prefixes only (cur2/*, coh/*), not whole bucket")
+        pas("service-principal write scoped to bucket objects only (bucket/*), PutObject only")
     else:
-        fai("service-principal write scoped to export prefixes only (cur2/*, coh/*), not whole bucket")
+        fai("service-principal write scoped to bucket objects only (bucket/*), PutObject only")
         for s in writes:
             print("        granted write resources: %s" % json.dumps(s.get("Resource")))
 
@@ -870,7 +872,7 @@ pas('CUR export destination prefix == "cur2"') if cur_prefix == "cur2" else fai(
 # Full column set present (explicit SELECT ... FROM COST_AND_USAGE_REPORT, no SELECT *)
 cur_required_columns = [
     "identity_line_item_id", "bill_payer_account_id", "line_item_resource_id",
-    "pricing_rate_code", "product", "product_instanceSKU",
+    "pricing_rate_code", "product", "product_instancesku",
     "reservation_reservation_a_r_n", "savings_plan_savings_plan_a_r_n",
     "discount_total_discount", "resource_tags", "cost_category",
     "split_line_item_split_cost",
@@ -1079,7 +1081,7 @@ Deferred assertions:
   [3.3]  lifecycle expiration == retention_days
   [4.2]  TLS deny present
   [4.2]  service-principal write carries SourceAccount AND SourceArn
-  [4.2]  write scoped to export prefixes only (cur2/*, coh/*)
+  [4.2]  write is s3:PutObject on bucket/* only
   [13.1] least-privilege: no wildcard Allow action
   [13.1] least-privilege: no ReadOnlyAccess/SecurityAudit attachment
   [13.1] ExternalId: sts:ExternalId condition on the trust policy

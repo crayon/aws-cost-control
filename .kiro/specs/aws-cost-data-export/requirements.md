@@ -134,8 +134,8 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 
 #### Acceptance Criteria
 
-1. THE Module SHALL attach a bucket policy that grants write access only to the `billing-reports.amazonaws.com` and `bcm-data-exports.amazonaws.com` service principals.
-2. THE Module SHALL scope the service-principal write grant to the export prefix(es) within the Export_Bucket.
+1. THE Module SHALL attach a bucket policy that grants write access only to the `bcm-data-exports.amazonaws.com` service principal (the only principal AWS documents for Data Exports delivery; `billing-reports.amazonaws.com` is not a valid principal and S3 rejects it as MalformedPolicy).
+2. THE Module SHALL scope the service-principal write grant to `s3:PutObject` on the Export_Bucket's objects (`bucket/*`). Prefix scoping is not possible: Data Exports `CreateExport` rejects a prefix-scoped grant (verified 2026-11-24).
 3. THE Module SHALL include an `aws:SourceAccount` condition equal to the Management_Account ID on the service-principal write grant.
 4. THE Module SHALL include an `aws:SourceArn` condition matching the export ARN pattern on the service-principal write grant.
 

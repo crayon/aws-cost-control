@@ -102,8 +102,8 @@ below rather than property-test sub-tasks.
 - [x] 4. Bucket policy and confused-deputy protection
   - [x] 4.1 Build the bucket policy document and attach it
     - In `s3.tf`, add `data.aws_caller_identity.current` and an `aws_iam_policy_document` producing:
-      (1) service-principal write Allow for `billing-reports.amazonaws.com` and
-      `bcm-data-exports.amazonaws.com`, scoped to `cur2/*` and `coh/*`, with
+      (1) service-principal write Allow for `bcm-data-exports.amazonaws.com`
+      (corrected: `billing-reports.amazonaws.com` is not a valid principal), scoped to `bucket/*` (Data Exports rejects prefix scoping), with
       `aws:SourceAccount` = account id and `aws:SourceArn` ArnLike on the export ARN pattern;
       (2) TLS `Deny` on `aws:SecureTransport = false` for principal `*`
     - Attach via `aws_s3_bucket_policy.export`
@@ -111,7 +111,7 @@ below rather than property-test sub-tasks.
 
   - [x]* 4.2 Write plan checks for the bucket policy
     - Plan-JSON assertions: TLS deny present; service-principal write statement carries both
-      `SourceAccount` and `SourceArn`; write scoped to export prefixes only
+      `SourceAccount` and `SourceArn`; write is `s3:PutObject` on `bucket/*` only
     - _Requirements: 7.4, 8.1, 8.2, 8.3, 8.4_
 
 - [x] 5. Checkpoint - bucket and policy verified

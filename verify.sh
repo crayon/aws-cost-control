@@ -24,7 +24,7 @@
 #   1. terraform fmt -check -recursive
 #   2. terraform validate (via tests/harness — module can't validate standalone)
 #   3. terraform validate (examples/basic)
-#   4. tests/validate_negative.sh        (4 negative fixtures MUST fail)
+#   4. tests/validate_negative.sh        (all negative fixtures MUST fail)
 #   5. tests/check_provider_aliases.sh   (pre-apply alias/region gate)
 #   6. tests/plan_checks_selftest.sh     (offline assertion self-test; needs jq/python3)
 # CONDITIONAL gates (run only when their prerequisite exists; else skipped):

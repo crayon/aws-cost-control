@@ -8,7 +8,7 @@ Canonical documentation index for the `aws-cost-data-export` Terraform module (m
 
 ## What gets deployed (at a glance)
 
-- **Hardened S3 export bucket** — `softwareone-ccc-cur-{customer_id}-{random_suffix}`, with all four public-access-block flags on, `BucketOwnerEnforced` ownership, SSE-S3 (or optional SSE-KMS), versioning, a retention lifecycle rule, and a bucket policy that denies non-TLS access and scopes service-principal writes to the export prefixes only (`s3.tf`).
+- **Hardened S3 export bucket** — `softwareone-ccc-cur-{customer_id}-{random_suffix}`, with all four public-access-block flags on, `BucketOwnerEnforced` ownership, SSE-S3 (or optional SSE-KMS), versioning, a retention lifecycle rule, and a bucket policy that denies non-TLS access and limits service-principal writes to `s3:PutObject` on the bucket's objects for this account's own exports (`s3.tf`).
 - **CUR 2.0 export** — `aws_bcmdataexports_export.cur` over the `COST_AND_USAGE_REPORT` table, written to the `cur2/` prefix (`exports.tf`).
 - **Optional Cost Optimization Hub export** — `aws_bcmdataexports_export.coh` over `COST_OPTIMIZATION_RECOMMENDATIONS`, written to the `coh/` prefix; created only when `enable_coh_export = true` (`exports.tf`).
 - **Least-privilege cross-account `Ingestion_Role`** — the role CCC assumes (with an ExternalId) to read the bucket and call scoped cost/optimization/organization read APIs (`iam.tf`).

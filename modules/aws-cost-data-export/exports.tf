@@ -49,7 +49,7 @@
 #   us-east-1 regardless of where the bucket lives (steering rule 5,
 #   Requirements 3.1, 3.3). The bucket's own region flows into s3_region below.
 # - depends_on the bucket policy: the export's service principals
-#   (billing-reports / bcm-data-exports) must be authorised to write to the
+#   (bcm-data-exports.amazonaws.com) must be authorised to write to the
 #   bucket BEFORE the first synchronous refresh runs, otherwise the initial
 #   delivery fails. Terraform cannot infer this ordering from an attribute
 #   reference (the export does not reference the policy), so an explicit
@@ -140,7 +140,7 @@ resource "aws_bcmdataexports_export" "cur" {
 #   Data Exports control plane lives ONLY in us-east-1 regardless of bucket
 #   region (steering rule 5, Requirements 3.1/3.3/4.1).
 # - depends_on the bucket policy: identical reasoning to the CUR export — the
-#   service principals (billing-reports / bcm-data-exports) must be authorised
+#   service principal (bcm-data-exports.amazonaws.com) must be authorised
 #   to write BEFORE the first synchronous refresh, and the export carries no
 #   attribute reference to the policy for Terraform to infer the ordering
 #   (steering rule 17).

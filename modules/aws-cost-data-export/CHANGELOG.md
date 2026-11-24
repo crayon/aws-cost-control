@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version string is owned
 by `local.module_version` in `locals.tf` (the single source of truth); entries here MUST match it.
 
+## [Unreleased]
+
+### Fixed (found by the first real apply against a test management account)
+- Bucket policy principal `billing-reports.amazonaws.com` does not exist (S3 `MalformedPolicy`).
+  Data Exports documents only `bcm-data-exports.amazonaws.com`.
+- Column casing: the Data Exports API rejects `product_instanceSKU` and `recommendation_ID`;
+  the live `get-table` schema uses `product_instancesku` and `recommendation_id`.
+- Bucket policy write grant is now `s3:PutObject` on `bucket/*`. `CreateExport` rejects the previous
+  `cur2/*` / `coh/*` scoping, and also `bucket/*` combined with a Deny outside those prefixes
+  ("S3 bucket permission validation failed"). Verified with probe exports against the live API.
+- `tests/validate_negative.sh` now clears ambient `TF_VAR_*` so a shell value cannot mask a
+  fixture's guard.
+
+### Known debt
+- The cross-variable `kms_key_arn` validation needs Terraform >= 1.9, but
+  `versions.tf` declares `>= 1.5.0`.
+
 ## [2.0.0] - 2026-07-01
 
 Initial clean, Terraform-only, **management-account-only** build of the exposure-and-access layer a

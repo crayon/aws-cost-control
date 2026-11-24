@@ -155,11 +155,19 @@ data "aws_partition" "current" {}
 # -----------------------------------------------------------------------------
 # aws_iam_policy_document.bucket_policy — the bucket policy with two statements:
 #
-#   1. AllowDataExportsWrite — grants the AWS Data Exports service principals
-#      (billing-reports.amazonaws.com AND bcm-data-exports.amazonaws.com) the
-#      single action s3:PutObject, scoped to the CUR 2.0 (cur2/*) and Cost
-#      Optimization Hub (coh/*) prefixes ONLY — never the whole bucket
-#      (Requirements 8.1, 8.2; least privilege). Confused-deputy protection
+#   1. AllowDataExportsWrite — grants the AWS Data Exports service principal
+#      (bcm-data-exports.amazonaws.com, the only principal AWS documents for
+#      Data Exports delivery:
+#      https://docs.aws.amazon.com/cur/latest/userguide/dataexports-s3-bucket.html)
+#      the single action s3:PutObject on the bucket's objects (bucket/*).
+#      Prefix scoping (cur2/*, coh/*) is NOT possible: CreateExport validates
+#      the policy and rejects a prefix-scoped grant, and also rejects bucket/*
+#      combined with a Deny outside the prefixes ("S3 bucket permission
+#      validation failed"; verified against the live API, 2026-11-24). The
+#      validation writes `aws-programmatic-access-test-object` at the bucket
+#      ROOT, which is why any prefix restriction fails. The
+#      bucket is dedicated to these exports, and the conditions below limit
+#      writes to this account's own exports. Confused-deputy protection
 #      (steering rule 25) requires BOTH conditions on the write grant:
 #        - aws:SourceAccount = this account (8.3), and
 #        - aws:SourceArn ArnLike the bcm-data-exports export ARN pattern in
@@ -176,15 +184,14 @@ data "aws_iam_policy_document" "bucket_policy" {
 
     principals {
       type        = "Service"
-      identifiers = ["billing-reports.amazonaws.com", "bcm-data-exports.amazonaws.com"]
+      identifiers = ["bcm-data-exports.amazonaws.com"]
     }
 
     actions = ["s3:PutObject"]
 
-    resources = [
-      "${aws_s3_bucket.export.arn}/${local.cur_prefix}/*",
-      "${aws_s3_bucket.export.arn}/${local.coh_prefix}/*",
-    ]
+    # Objects only (never the bucket ARN itself). See header: Data Exports
+    # rejects any narrower scope at CreateExport time.
+    resources = ["${aws_s3_bucket.export.arn}/*"]
 
     condition {
       test     = "StringEquals"

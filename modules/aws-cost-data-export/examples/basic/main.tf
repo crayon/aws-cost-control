@@ -28,15 +28,21 @@ terraform {
 
 # Default provider — owns the export bucket and IAM. Region is the customer's
 # bucket/IAM region. Credentials come from the ambient AWS credential chain.
+# allowed_account_ids makes the provider fail fast (before any API write) if the
+# ambient credentials resolve to any account other than the intended target
+# (project-standards Unit 5: never point a configuration at the wrong target).
 provider "aws" {
-  region = var.aws_region
+  region              = var.aws_region
+  allowed_account_ids = [var.target_account_id]
 }
 
 # us-east-1 aliased provider — owns the Data Exports control plane. CUR 2.0 and
 # COH exports MUST be created in us-east-1 regardless of the bucket region.
+# Same account guard as the default provider.
 provider "aws" {
-  alias  = "use1"
-  region = "us-east-1"
+  alias               = "use1"
+  region              = "us-east-1"
+  allowed_account_ids = [var.target_account_id]
 }
 
 module "cost_data_export" {
@@ -49,6 +55,7 @@ module "cost_data_export" {
 
   # Identity & tagging
   customer_id = var.customer_id
+  environment = var.environment
   owner       = var.owner
 
   # Cross-account trust (values supplied by SoftwareOne)
@@ -56,12 +63,18 @@ module "cost_data_export" {
   external_principal_role_name  = var.external_principal_role_name
   external_id                   = var.external_id
 
+  # Name of the management-account role CCC assumes (module default CCCIngestionRole).
+  ingestion_role_name = var.ingestion_role_name
+
   # Region of the export bucket
   bucket_region = var.bucket_region
 
-  # Optional toggles left at module defaults (Parquet output, COH export on,
-  # SSE-S3 encryption, 90-day retention, bucket retained on destroy). Override
-  # here only if needed.
+  # Teardown control — false (default) retains a non-empty bucket on destroy.
+  enable_data_deletion = var.enable_data_deletion
+
+  # Remaining optional toggles left at module defaults (Parquet output, COH
+  # export on, SSE-S3 encryption, 90-day retention). Override here only if
+  # needed.
 }
 
 # --- Re-exposed module outputs -----------------------------------------------

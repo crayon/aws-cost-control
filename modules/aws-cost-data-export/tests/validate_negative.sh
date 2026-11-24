@@ -33,10 +33,19 @@
 #
 # USAGE
 #   ./validate_negative.sh
-#   (no arguments; iterates the four fixtures below)
+#   (no arguments; iterates the negative fixtures listed below)
 # =============================================================================
 
 set -o pipefail
+
+# ---- hermetic inputs --------------------------------------------------------
+# Fixtures must be the ONLY source of variable values. An ambient TF_VAR_* in
+# the caller's shell (e.g. TF_VAR_external_id from a real deployment) would
+# silently fill an input a fixture deliberately omits and mask its guard.
+for _tf_var in $(env | sed -n 's/^\(TF_VAR_[A-Za-z0-9_]*\)=.*/\1/p'); do
+  unset "${_tf_var}"
+done
+unset _tf_var
 
 # ---- exit-code constants ----------------------------------------------------
 readonly EXIT_OK=0
