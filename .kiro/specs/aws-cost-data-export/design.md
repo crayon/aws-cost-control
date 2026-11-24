@@ -85,7 +85,7 @@ flowchart TB
     end
 
     %% Export delivery (AWS service principals write to S3)
-    CUR -- "billing-reports / bcm-data-exports\nwrite (SourceAccount + SourceArn)" --> BUCKET
+    CUR -- "bcm-data-exports\nwrite (SourceAccount + SourceArn)" --> BUCKET
     COH -- "service-principal write\n(SourceAccount + SourceArn)" --> BUCKET
 
     %% Consumption mode (a): one-time S3 snapshot
@@ -360,8 +360,8 @@ Notes on least-privilege compliance:
 ### Bucket policy — confused-deputy protection (Requirement 8)
 A single `aws_iam_policy_document` produces the bucket policy with two statements:
 
-1. **Service-principal write grant** — `Effect = Allow`, `Action = s3:PutObject`, principals
-   `billing-reports.amazonaws.com` **and** `bcm-data-exports.amazonaws.com`, `Resource` scoped to
+1. **Service-principal write grant** — `Effect = Allow`, `Action = s3:PutObject`, principal
+   `bcm-data-exports.amazonaws.com` (only), `Resource` scoped to
    `cur2/*` and `coh/*` (Requirements 8.1, 8.2), with:
    - `StringEquals { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }` (8.3)
    - `ArnLike { "aws:SourceArn" = "arn:${partition}:bcm-data-exports:us-east-1:${account_id}:export/*" }` (8.4)

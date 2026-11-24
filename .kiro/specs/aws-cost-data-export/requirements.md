@@ -134,8 +134,8 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 
 #### Acceptance Criteria
 
-1. THE Module SHALL attach a bucket policy that grants write access only to the `billing-reports.amazonaws.com` and `bcm-data-exports.amazonaws.com` service principals.
-2. THE Module SHALL scope the service-principal write grant to the export prefix(es) within the Export_Bucket.
+1. THE Module SHALL attach a bucket policy that grants write access only to the `bcm-data-exports.amazonaws.com` service principal (the only principal AWS documents for Data Exports delivery; `billing-reports.amazonaws.com` is not a valid principal and S3 rejects it as MalformedPolicy).
+2. THE Module SHALL scope the service-principal write grant to `s3:PutObject` on the Export_Bucket's objects (`bucket/*`). Prefix scoping is not possible: Data Exports `CreateExport` rejects a prefix-scoped grant (verified 2026-11-24).
 3. THE Module SHALL include an `aws:SourceAccount` condition equal to the Management_Account ID on the service-principal write grant.
 4. THE Module SHALL include an `aws:SourceArn` condition matching the export ARN pattern on the service-principal write grant.
 
@@ -231,6 +231,17 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 2. THE Module SHALL NOT silently substitute a default when a security-critical input is missing. *(Negative form required: no-fallback philosophy from steering.)*
 3. THE Module SHALL model optional features using `count` or `for_each` so that a disabled feature produces no resources rather than a broken resource.
 4. WHERE a feature is disabled by configuration, THE Module SHALL exclude its resources from the plan entirely.
+
+### Requirement 17: Optional Legacy CUR Report
+
+**User Story:** As SoftwareOne, I want an opt-in legacy CUR report next to CUR 2.0, so that the CCC consumer, which only reads the legacy format today, can ingest the data.
+
+#### Acceptance Criteria
+
+1. WHEN `enable_legacy_cur_export` is true, THE Module SHALL create one `aws_cur_report_definition` in us-east-1 that delivers to the `cur/` prefix of the Export_Bucket (DAILY, RESOURCES and SPLIT_COST_ALLOCATION_DATA, OVERWRITE_REPORT, closed reports refreshed).
+2. WHEN `enable_legacy_cur_export` is true, THE Module SHALL add the AWS-documented `billingreports.amazonaws.com` grants (GetBucketAcl/GetBucketPolicy on the bucket, PutObject on `bucket/*`) with `aws:SourceAccount` and `aws:SourceArn` = `arn:aws:cur:us-east-1:{account}:definition/*`, and SHALL grant the Ingestion_Role read on `cur/*`.
+3. WHEN `enable_legacy_cur_export` is false, THE Module SHALL create no legacy CUR resource, bucket grant, or read path.
+4. THE Module SHALL accept `legacy_cur_format` values `textORcsv` (GZIP) and `Parquet` only.
 
 ## Correctness Properties (for later property-based / plan-based validation)
 

@@ -8,7 +8,7 @@ Canonical documentation index for the `aws-cost-data-export` Terraform module (m
 
 ## What gets deployed (at a glance)
 
-- **Hardened S3 export bucket** — `softwareone-ccc-cur-{customer_id}-{random_suffix}`, with all four public-access-block flags on, `BucketOwnerEnforced` ownership, SSE-S3 (or optional SSE-KMS), versioning, a retention lifecycle rule, and a bucket policy that denies non-TLS access and scopes service-principal writes to the export prefixes only (`s3.tf`).
+- **Hardened S3 export bucket** — `softwareone-ccc-cur-{customer_id}-{random_suffix}`, with all four public-access-block flags on, `BucketOwnerEnforced` ownership, SSE-S3 (or optional SSE-KMS), versioning, a retention lifecycle rule, and a bucket policy that denies non-TLS access and limits service-principal writes to `s3:PutObject` on the bucket's objects for this account's own exports (`s3.tf`).
 - **CUR 2.0 export** — `aws_bcmdataexports_export.cur` over the `COST_AND_USAGE_REPORT` table, written to the `cur2/` prefix (`exports.tf`).
 - **Optional Cost Optimization Hub export** — `aws_bcmdataexports_export.coh` over `COST_OPTIMIZATION_RECOMMENDATIONS`, written to the `coh/` prefix; created only when `enable_coh_export = true` (`exports.tf`).
 - **Least-privilege cross-account `Ingestion_Role`** — the role CCC assumes (with an ExternalId) to read the bucket and call scoped cost/optimization/organization read APIs (`iam.tf`).
@@ -38,10 +38,13 @@ All inputs are declared in `variables.tf`. Security-critical inputs have **no de
 | `owner` | string | — | yes | Team/individual recorded in the `Owner` tag. Must be non-empty. |
 | `external_principal_account_id` | string | — | yes | AWS account ID (12 digits) of the CCC principal allowed to assume the `Ingestion_Role`. |
 | `external_principal_role_name` | string | — | yes | IAM role name of the CCC principal; combined with the account ID to form the trust principal ARN. |
-| `external_id` | string (sensitive) | — | yes | Shared secret enforced via the `sts:ExternalId` trust condition. Minimum 16 characters. |
+| `require_external_id` | bool | `true` | no | `true` adds the `sts:ExternalId` trust condition. `false` is an approved exception (see CHANGELOG, Unreleased) for while CCC cannot send an ExternalId: the trust pins the principal role ARN with no condition. |
+| `external_id` | string (sensitive) | `null` | conditional | Shared secret enforced via the `sts:ExternalId` trust condition. Minimum 16 characters. Required when `require_external_id = true`; must be unset when `false`. |
 | `ingestion_role_name` | string | `CCCIngestionRole` | no | Name of the management-account `Ingestion_Role`. |
 | `enable_csv_output` | bool | `false` | no | `true` delivers exports as gzip CSV (`TEXT_OR_CSV`/`GZIP`); `false` uses Parquet (`PARQUET`/`PARQUET`). |
 | `enable_coh_export` | bool | `true` | no | `true` provisions the Cost Optimization Hub export to `coh/`; `false` omits it from the plan entirely. |
+| `enable_legacy_cur_export` | bool | `false` | no | `true` also delivers a legacy Cost and Usage Report (`aws_cur_report_definition`) to `cur/` for consumers that cannot read CUR 2.0 yet. Adds the `billingreports.amazonaws.com` bucket grants and `cur/*` read access only when enabled. |
+| `legacy_cur_format` | string | `textORcsv` | no | Legacy CUR format: `textORcsv` (gzip CSV) or `Parquet`. Used only when `enable_legacy_cur_export = true`. |
 | `enable_kms_encryption` | bool | `false` | no | `true` encrypts the bucket with SSE-KMS using `kms_key_arn`; `false` uses SSE-S3 (AES256). Requires `kms_key_arn` when true. |
 | `kms_key_arn` | string | `null` | conditional | Customer-managed KMS key ARN for SSE-KMS and the scoped KMS-decrypt statement. Required only when `enable_kms_encryption = true`. |
 | `bucket_region` | string | — | yes | Region of the export bucket; used for the export `s3_region` and the `kms:ViaService` condition. Must match `^[a-z]{2}-[a-z]+-[0-9]$`. |
@@ -56,11 +59,13 @@ All outputs are declared in `outputs.tf`; every output carries a `description`.
 | ---- | ----- | --------- |
 | `management_account_id` | `data.aws_caller_identity.current.account_id` — the deployment target account | no |
 | `export_bucket_name` | `aws_s3_bucket.export.bucket` | no |
-| `export_prefixes` | `{ cur2 = "cur2", coh = "coh" }` — the per-export S3 prefixes | no |
+| `export_prefixes` | `{ cur2 = "cur2", coh = "coh" }`, plus `cur_legacy = "cur"` when the legacy CUR is enabled | no |
+| `legacy_cur_report_name` | `ccc-cur-legacy-{customer_id}` when enabled, else `null` | no |
 | `export_bucket_region` | `aws_s3_bucket.export.region` — the bucket's region (the export `s3_region`) | no |
 | `control_plane_region` | `"us-east-1"` — fixed Data Exports control-plane region | no |
 | `ingestion_role_arn` | `aws_iam_role.ingestion.arn` | no |
-| `external_id` | `var.external_id` | **yes** |
+| `external_id` | `var.external_id` (`null` when not enforced) | **yes** |
+| `external_id_enforced` | `var.require_external_id` — tells CCC whether to send the ExternalId | no |
 | `template_version` | `local.module_version` (`2.0.0`) | no |
 | `encryption_type` | `SSE-KMS` when `enable_kms_encryption` is true, else `SSE-S3` | no |
 
@@ -105,7 +110,7 @@ Non-negotiables enforced in code:
 
 - **No `ReadOnlyAccess` and no `SecurityAudit`** managed policies are attached.
 - **No wildcard `Action = "*"` / `service:*` blanket grant** appears in any `Allow` statement. `Resource = "*"` is used only for services with no resource-level ARNs (CE, Compute Optimizer, COH, Organizations, Data Exports); S3 and KMS are tightly scoped.
-- **Trust is restricted** to the parameterized `External_Principal` ARN with an `sts:ExternalId` condition; the action is `sts:AssumeRole` only.
+- **Trust is restricted** to the parameterized `External_Principal` ARN with an `sts:ExternalId` condition; the action is `sts:AssumeRole` only. Under the approved `require_external_id = false` exception the ExternalId condition is omitted, and CCC must verify customer ownership of the account ID at onboarding.
 - **No IAM user and no long-lived access key** are created — access is via role assumption only.
 
 ## Offboarding and teardown

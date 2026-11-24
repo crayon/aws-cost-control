@@ -27,7 +27,7 @@ flowchart TB
         ROLE["Ingestion_Role\ntrust: External_Principal + ExternalId\nscoped read: S3 + ce + compute-optimizer\n+ cost-optimization-hub + organizations\n+ bcm-data-exports (+ kms via service)"]
     end
 
-    CUR -- "billing-reports / bcm-data-exports\nwrite (SourceAccount + SourceArn)" --> BUCKET
+    CUR -- "bcm-data-exports\nwrite (SourceAccount + SourceArn)" --> BUCKET
     COH -- "service-principal write\n(SourceAccount + SourceArn)" --> BUCKET
 
     EXT -- "AssumeRole + ExternalId" --> ROLE
@@ -59,6 +59,9 @@ s3://softwareone-ccc-cur-{customer_id}-{suffix}/
 │   └── ccc-cur2-{customer_id}/
 │       ├── metadata/           # manifest + schema
 │       └── data/               # Parquet (or CSV.gz) partitions
+├── cur/                        # Legacy CUR root (when enable_legacy_cur_export = true)
+│   └── ccc-cur-legacy-{customer_id}/
+│       └── {yyyymmdd}-{yyyymmdd}/  # per billing period: Manifest.json + .csv.gz (or .parquet)
 └── coh/                        # Cost Optimization Hub export root (when enabled)
     └── ccc-coh-{customer_id}/
         ├── metadata/
@@ -69,7 +72,7 @@ The exports use `overwrite = OVERWRITE_REPORT`, so each billing period has a sin
 
 ## Data-flow write path
 
-The exports are created with `depends_on = [aws_s3_bucket_policy.export]` because the AWS service principals (`billing-reports.amazonaws.com` and `bcm-data-exports.amazonaws.com`) must be authorized to write to the bucket **before** the first synchronous refresh runs. Terraform cannot infer this ordering from an attribute reference (the export does not reference the policy), so the dependency is explicit. The bucket policy scopes those writes to `cur2/*` and `coh/*` only and enforces `aws:SourceAccount` + `aws:SourceArn` (confused-deputy protection).
+The exports are created with `depends_on = [aws_s3_bucket_policy.export]` because the AWS Data Exports service principal (`bcm-data-exports.amazonaws.com`, the only principal AWS documents for Data Exports delivery) must be authorized to write to the bucket **before** the first synchronous refresh runs. Terraform cannot infer this ordering from an attribute reference (the export does not reference the policy), so the dependency is explicit. The bucket policy limits those writes to `s3:PutObject` on the bucket's objects (Data Exports rejects prefix-scoped grants) and enforces `aws:SourceAccount` + `aws:SourceArn` (confused-deputy protection).
 
 ## File / component map
 

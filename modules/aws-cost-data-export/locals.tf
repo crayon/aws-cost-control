@@ -39,8 +39,25 @@ locals {
   # Export S3 prefixes — distinct roots for each native AWS Data Export so the
   # CUR 2.0 and Cost Optimization Hub datasets never collide in the bucket.
   # ---------------------------------------------------------------------------
-  cur_prefix = "cur2" # CUR 2.0 export root (Requirement 2)
-  coh_prefix = "coh"  # Cost Optimization Hub export root (Requirement 4.2)
+  cur_prefix        = "cur2" # CUR 2.0 export root (Requirement 2)
+  coh_prefix        = "coh"  # Cost Optimization Hub export root (Requirement 4.2)
+  legacy_cur_prefix = "cur"  # Legacy CUR report root (optional, Requirement 17)
+
+  # ---------------------------------------------------------------------------
+  # Legacy CUR (aws_cur_report_definition) — optional, Requirement 17.
+  # Compression is coupled to the format: the legacy CUR API only accepts
+  # textORcsv with GZIP (or ZIP) and Parquet with Parquet. GZIP is the standard
+  # pairing for CSV.
+  # ---------------------------------------------------------------------------
+  legacy_cur_report_name = "ccc-cur-legacy-${var.customer_id}"
+  legacy_cur_compression = var.legacy_cur_format == "Parquet" ? "Parquet" : "GZIP"
+
+  # Object prefixes the Ingestion_Role may read: always the Data Exports roots,
+  # plus the legacy CUR root only when that export is enabled.
+  readable_prefixes = concat(
+    [local.cur_prefix, local.coh_prefix],
+    var.enable_legacy_cur_export ? [local.legacy_cur_prefix] : [],
+  )
 
   # ---------------------------------------------------------------------------
   # bucket_name — the globally-unique export bucket name (steering rule 31):
@@ -84,8 +101,12 @@ locals {
   #   * `reservation_reservation_a_r_n` and `savings_plan_savings_plan_a_r_n`
   #     — AWS renders the "ARN" acronym as `a_r_n` for the reservation/savings
   #     plan families (contrast: the capacity-reservation family uses `arn`).
-  #   * `product_instanceSKU` keeps camelCase `SKU` exactly as AWS documents it;
-  #     it is NOT snake_cased. Reproduced verbatim.
+  #   * `product_instancesku` is all lowercase. The docs render it as
+  #     `product_instanceSKU`, but the Data Exports API rejects that casing
+  #     (ValidationException: not a subset of COST_AND_USAGE_REPORT). Verified
+  #     against the live schema: `aws bcm-data-exports get-table`.
+  #   * The live schema is the source of truth for every name in this list;
+  #     re-check with `get-table` whenever columns change.
   #   * `product` / `discount` / `resource_tags` / `cost_category` are MAP/struct
   #     columns. Selecting the map column returns all of its key-value pairs; the
   #     module selects the whole map (not `map.key` dot-projections) so the export
@@ -170,7 +191,7 @@ locals {
     "product_from_location",
     "product_from_location_type",
     "product_from_region_code",
-    "product_instanceSKU", # camelCase SKU is intentional (verbatim from AWS docs)
+    "product_instancesku", # lowercase per live get-table schema (docs show instanceSKU; API rejects it)
     "product_instance_family",
     "product_instance_type",
     "product_location",
@@ -314,13 +335,10 @@ locals {
   #
   # VERIFICATION NOTES — non-obvious identifiers confirmed verbatim against the
   # column dictionary (do NOT "normalize" these or the export apply fails):
-  #   * `recommendation_ID` keeps the UPPERCASE `ID` suffix EXACTLY as AWS
-  #     renders it in the column dictionary. This is the one identifier whose
-  #     casing is unusual (every other column is lower snake_case). It is
-  #     reproduced verbatim from the authoritative source. FLAGGED AS THE ONLY
-  #     CASING-UNCERTAIN COLUMN: AWS documents it as `recommendation_ID`; if a
-  #     future apply rejects it, the sole candidate correction is lower-casing
-  #     to `recommendation_id`. No other column is uncertain.
+  #   * `recommendation_id` is all lowercase. The docs render it as
+  #     `recommendation_ID`, but the Data Exports API rejects that casing
+  #     (ValidationException: not a subset of COST_OPTIMIZATION_RECOMMENDATIONS).
+  #     Verified against the live schema: `aws bcm-data-exports get-table`.
   #   * `tags` is a map column (map<string,string>); selecting it returns all of
   #     its key-value pairs (same pattern as CUR's `resource_tags`).
   #   * `current_resource_details` / `recommended_resource_details` are JSON
@@ -342,7 +360,7 @@ locals {
     "estimated_savings_percentage_before_discount",
     "implementation_effort",
     "last_refresh_timestamp",
-    "recommendation_ID", # uppercase ID is intentional (verbatim from AWS docs); only casing-uncertain column
+    "recommendation_id", # lowercase per live get-table schema (docs show recommendation_ID; API rejects it)
     "recommendation_lookback_period_in_days",
     "recommendation_source",
     "recommended_resource_details",

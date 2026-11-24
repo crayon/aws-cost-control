@@ -43,6 +43,9 @@ terraform plan -input=false -var-file=../fixtures/<fixture>.tfvars
 - [ ] **`externalid-too-short.tfvars`** → `external_id must be at least 16 characters long …`
 - [ ] **`bad-account-id.tfvars`** → `external_principal_account_id must be a 12-digit AWS account
       ID …`
+- [ ] **`externalid-missing.tfvars`** → `external_id must be at least 16 characters long …`
+- [ ] **`externalid-set-while-disabled.tfvars`** → `external_id must not be set when require_external_id is false …`
+- [ ] **`legacy-cur-bad-format.tfvars`** → `legacy_cur_format must be one of: textORcsv, Parquet.`
 
 ## 3. Plan-based checks — `tests/plan_checks.sh`
 
@@ -73,8 +76,8 @@ Invariants asserted (credentials mode):
 - [ ] Explicit TLS `Deny` on `aws:SecureTransport = false` is present.
 - [ ] Service-principal write statement carries **both** `aws:SourceAccount` and `aws:SourceArn`
       (confused-deputy protection).
-- [ ] Service-principal write is scoped to the export prefixes only (`cur2/*`, `coh/*`), never the
-      whole bucket.
+- [ ] Service-principal write is `s3:PutObject` on the bucket's objects (`bucket/*`) only. Data
+      Exports rejects a prefix-scoped grant, so `cur2/*` / `coh/*` scoping is not possible.
 - [ ] CUR export destination prefix is `cur2`.
 - [ ] CUR `query_statement` is an explicit `SELECT … FROM COST_AND_USAGE_REPORT` (never `SELECT *`)
       covering every column family plus the verbatim identifiers.

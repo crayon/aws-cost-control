@@ -10,7 +10,7 @@
 #     retention_days.
 #   - bucket policy      (task 4.2): TLS deny present; the service-principal
 #     write statement carries BOTH aws:SourceAccount and aws:SourceArn; write
-#     scoped to the export prefixes (cur2/*, coh/*) only.
+#     is s3:PutObject on bucket/* only.
 #
 # Deliberate simplifications (keep the planned graph minimal and credential-
 # light where possible):
@@ -45,6 +45,5 @@ bucket_region  = "eu-west-1"
 retention_days = 90
 
 # --- Feature toggles ---------------------------------------------------------
-# COH export enabled so the coh/ prefix participates in the bucket policy scope
-# assertions (write scoped to cur2/* AND coh/*).
+# COH export enabled so both exports participate in the plan assertions.
 enable_coh_export = true

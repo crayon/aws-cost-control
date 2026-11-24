@@ -33,10 +33,19 @@
 #
 # USAGE
 #   ./validate_negative.sh
-#   (no arguments; iterates the four fixtures below)
+#   (no arguments; iterates the negative fixtures listed below)
 # =============================================================================
 
 set -o pipefail
+
+# ---- hermetic inputs --------------------------------------------------------
+# Fixtures must be the ONLY source of variable values. An ambient TF_VAR_* in
+# the caller's shell (e.g. TF_VAR_external_id from a real deployment) would
+# silently fill an input a fixture deliberately omits and mask its guard.
+for _tf_var in $(env | sed -n 's/^\(TF_VAR_[A-Za-z0-9_]*\)=.*/\1/p'); do
+  unset "${_tf_var}"
+done
+unset _tf_var
 
 # ---- exit-code constants ----------------------------------------------------
 readonly EXIT_OK=0
@@ -58,6 +67,9 @@ FIXTURES=(
   "retention-out-of-range.tfvars|retention_days must be between 30 and 730 inclusive."
   "externalid-too-short.tfvars|external_id must be at least 16 characters long"
   "bad-account-id.tfvars|external_principal_account_id must be a 12-digit AWS account ID"
+  "externalid-missing.tfvars|external_id must be at least 16 characters long"
+  "externalid-set-while-disabled.tfvars|external_id must not be set when require_external_id is false"
+  "legacy-cur-bad-format.tfvars|legacy_cur_format must be one of: textORcsv, Parquet."
 )
 
 # Wrong-reason markers: if a plan fails but the output matches one of these

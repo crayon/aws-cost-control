@@ -11,6 +11,16 @@
 # `terraform validate` passes, but they are NOT real credentials.
 # -----------------------------------------------------------------------------
 
+# Management/payer account this deployment may touch. Both providers refuse to
+# run against any other account (allowed_account_ids).
+target_account_id = "000000000000"
+
+# Environment tag: Production, Staging, Development, or Test.
+environment = "Test"
+
+# Set true ONLY if terraform destroy should delete the bucket and its data.
+enable_data_deletion = false
+
 # Region for the default provider (bucket + IAM).
 aws_region = "eu-west-1"
 
@@ -23,6 +33,13 @@ owner = "team/finops"
 # CCC External_Principal — supplied by SoftwareOne. 12-digit account ID.
 external_principal_account_id = "000000000000"
 external_principal_role_name  = "CCCExternalPrincipalRole"
+
+# Management-account role name CCC assumes (module default CCCIngestionRole).
+ingestion_role_name = "CCCIngestionRole"
+
+# Keep true. false is an approved exception only while CCC cannot send an
+# ExternalId; in that case remove the external_id line below.
+require_external_id = true
 
 # Shared secret for sts:ExternalId — supplied by SoftwareOne. MUST be >= 16 chars.
 # Replace with the real value; do not commit it.

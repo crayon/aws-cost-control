@@ -30,7 +30,7 @@ All of these are permanent test assets, not temporary scratch files.
 
 | Script | Needs AWS credentials? | Offline behavior |
 | ------ | ---------------------- | ---------------- |
-| `validate_negative.sh` (task 13.2) | **No** — validation fires before any AWS call | **Must PASS offline** (exit `0` when all four fixtures fail as expected) |
+| `validate_negative.sh` (task 13.2) | **No** — validation fires before any AWS call | **Must PASS offline** (exit `0` when all negative fixtures fail as expected) |
 | `plan_checks.sh` (tasks 3.3 + 4.2 + 13.1 + 6.3) | **Yes** — the bucket policy reads `aws_caller_identity`/`aws_partition` at plan time | Reports `DEFERRED` (exit `2`); full assertions run only in sandbox/CI |
 | `plan_checks_selftest.sh` | **No** — runs the helpers against synthetic plan JSON | **Must PASS offline** (exit `0`; both `jq` and `python3` engines) |
 
@@ -168,7 +168,7 @@ valid values, so that **exactly one** guard trips.
 
 ### Automated runner — `validate_negative.sh` (task 13.2)
 
-Rather than running the four `terraform plan` commands by hand, `validate_negative.sh`
+Rather than running each fixture's `terraform plan` by hand, `validate_negative.sh`
 automates the whole negative-path suite:
 
 - `terraform init -backend=false` on the harness (once), then for each fixture
@@ -187,7 +187,7 @@ Exit-code contract:
 
 | Code | Meaning |
 | ---- | ------- |
-| `0` | `EXIT_OK` — ALL four fixtures failed as expected (each with its own error) |
+| `0` | `EXIT_OK` — ALL negative fixtures failed as expected (each with its own error) |
 | `1` | `EXIT_FAIL` — a fixture unexpectedly succeeded, or failed for the wrong reason |
 | `3` | `EXIT_SETUP` — tooling/setup error (missing `terraform`, `init` failed) |
 
@@ -220,8 +220,8 @@ inspects the planned resource graph. It covers three tasks:
 - the service-principal write statement carries **both** `aws:SourceAccount`
   (`StringEquals`) **and** `aws:SourceArn` (`ArnLike`) — confused-deputy
   protection
-- the write grant is scoped to the export prefixes **only** (`cur2/*`, `coh/*`),
-  never the whole bucket
+- the write grant is `s3:PutObject` on the bucket's objects (`bucket/*`) **only**;
+  Data Exports rejects prefix-scoped grants at `CreateExport`
 
 **Task 13.1 — full correctness-property set** (design "Mapping requirements'
 correctness properties → plan-based / static checks"; consolidates the optional
@@ -251,7 +251,7 @@ per-feature checks 7.2 and 8.3):
   `SELECT … FROM COST_AND_USAGE_REPORT` (never a forbidden `SELECT *`) that
   contains a representative column from every CUR column family plus the
   non-obvious verbatim identifiers (`reservation_reservation_a_r_n`,
-  `savings_plan_savings_plan_a_r_n`, `product_instanceSKU`). This proves the
+  `savings_plan_savings_plan_a_r_n`, `product_instancesku`). This proves the
   full enumerated set is present without duplicating all ~126 columns from
   `locals.tf`.
 - **Format coupling / metamorphic** (Req 2.6, 2.10) — the CUR export

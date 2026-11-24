@@ -29,12 +29,15 @@ module "cost_data_export" {
   # Cross-account trust
   external_principal_account_id = var.external_principal_account_id
   external_principal_role_name  = var.external_principal_role_name
+  require_external_id           = var.require_external_id
   external_id                   = var.external_id
   ingestion_role_name           = var.ingestion_role_name
 
   # Export format & feature toggles
-  enable_csv_output = var.enable_csv_output
-  enable_coh_export = var.enable_coh_export
+  enable_csv_output        = var.enable_csv_output
+  enable_coh_export        = var.enable_coh_export
+  enable_legacy_cur_export = var.enable_legacy_cur_export
+  legacy_cur_format        = var.legacy_cur_format
 
   # Encryption
   enable_kms_encryption = var.enable_kms_encryption

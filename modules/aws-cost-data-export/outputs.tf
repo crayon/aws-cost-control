@@ -34,11 +34,19 @@ output "export_bucket_name" {
 }
 
 output "export_prefixes" {
-  description = "Map of the distinct S3 key prefixes for each native AWS Data Export: `cur2` for the CUR 2.0 export root and `coh` for the Cost Optimization Hub export root. CCC uses these to locate each dataset within the export bucket. (Requirement 12.2)"
-  value = {
-    cur2 = local.cur_prefix
-    coh  = local.coh_prefix
-  }
+  description = "Map of the distinct S3 key prefixes per dataset: `cur2` for the CUR 2.0 export root, `coh` for the Cost Optimization Hub export root, and `cur_legacy` for the legacy CUR root when enable_legacy_cur_export is true. CCC uses these to locate each dataset within the export bucket. (Requirement 12.2)"
+  value = merge(
+    {
+      cur2 = local.cur_prefix
+      coh  = local.coh_prefix
+    },
+    var.enable_legacy_cur_export ? { cur_legacy = local.legacy_cur_prefix } : {},
+  )
+}
+
+output "legacy_cur_report_name" {
+  description = "Name of the legacy CUR report (files land under cur/<report_name>/), or null when enable_legacy_cur_export is false. (Requirement 17)"
+  value       = var.enable_legacy_cur_export ? aws_cur_report_definition.legacy[0].report_name : null
 }
 
 # --- Region topology ---------------------------------------------------------
@@ -56,14 +64,19 @@ output "control_plane_region" {
 # --- Cross-account access ----------------------------------------------------
 
 output "ingestion_role_arn" {
-  description = "ARN of the management-account Ingestion_Role that CCC assumes (with the ExternalId) to read the export bucket and call the scoped cost/optimization/organization read APIs. (Requirement 12.4)"
+  description = "ARN of the management-account Ingestion_Role that CCC assumes (with the ExternalId when external_id_enforced is true) to read the export bucket and call the scoped cost/optimization/organization read APIs. (Requirement 12.4)"
   value       = aws_iam_role.ingestion.arn
 }
 
 output "external_id" {
-  description = "Shared secret enforced via the sts:ExternalId condition on the Ingestion_Role trust policy. Marked sensitive so it is never rendered in plan/CLI output. (Requirement 12.6)"
+  description = "Shared secret enforced via the sts:ExternalId condition on the Ingestion_Role trust policy; null when require_external_id is false. Marked sensitive so it is never rendered in plan/CLI output. (Requirement 12.6)"
   value       = var.external_id
   sensitive   = true
+}
+
+output "external_id_enforced" {
+  description = "Whether the Ingestion_Role trust policy requires sts:ExternalId. CCC uses this to know whether to send the ExternalId on AssumeRole. false only under the approved require_external_id exception."
+  value       = var.require_external_id
 }
 
 # --- Metadata ----------------------------------------------------------------

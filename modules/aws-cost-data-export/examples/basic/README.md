@@ -17,10 +17,12 @@ account**:
 - the `CCCIngestionRole` (cross-account, ExternalId-protected) and its scoped
   read policy.
 
-Optional toggles (`enable_csv_output`, `enable_coh_export`,
-`enable_kms_encryption` / `kms_key_arn`, `retention_days`,
-`enable_data_deletion`) are left at their module defaults. Set them in the module
-block in `main.tf` to change behaviour.
+The example requires `environment` (so a test deploy is never tagged with the
+module default of `Production`) and exposes `enable_data_deletion` (default
+`false`) for teardown. The remaining optional toggles (`enable_csv_output`,
+`enable_coh_export`, `enable_kms_encryption` / `kms_key_arn`, `retention_days`)
+are left at their module defaults. Set them in the module block in `main.tf` to
+change behaviour.
 
 ## Providers
 
@@ -28,6 +30,10 @@ Two providers are required and configured here:
 
 - default `aws` (`var.aws_region`) — owns the bucket and IAM;
 - `aws.use1` (`us-east-1`) — owns the Data Exports control plane.
+
+Both set `allowed_account_ids = [var.target_account_id]`, so a plan or apply
+fails before making any change if the ambient credentials resolve to a
+different account.
 
 ## Prerequisites
 

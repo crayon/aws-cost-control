@@ -6,6 +6,43 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version string is owned
 by `local.module_version` in `locals.tf` (the single source of truth); entries here MUST match it.
 
+## [Unreleased]
+
+### Added
+- Optional legacy CUR report (`enable_legacy_cur_export`, default `false`; `legacy_cur_format`
+  `textORcsv` or `Parquet`) via `aws_cur_report_definition` in us-east-1, delivered to `cur/` in the
+  same bucket: DAILY, RESOURCES + SPLIT_COST_ALLOCATION_DATA, OVERWRITE_REPORT, closed months
+  refreshed. When enabled, the bucket policy adds the AWS-documented `billingreports.amazonaws.com`
+  grants and the `Ingestion_Role` can also read `cur/*`. New output `legacy_cur_report_name`.
+- `require_external_id` (default `true`) and the `external_id_enforced` output. With `false`, the
+  `Ingestion_Role` trust policy omits the `sts:ExternalId` condition and `external_id` must be
+  unset. Two negative fixtures cover the new guards (`externalid-missing`,
+  `externalid-set-while-disabled`).
+
+### Fixed (found by the first real apply against a test management account)
+- Bucket policy principal `billing-reports.amazonaws.com` does not exist (S3 `MalformedPolicy`).
+  Data Exports documents only `bcm-data-exports.amazonaws.com`.
+- Column casing: the Data Exports API rejects `product_instanceSKU` and `recommendation_ID`;
+  the live `get-table` schema uses `product_instancesku` and `recommendation_id`.
+- Bucket policy write grant is now `s3:PutObject` on `bucket/*`. `CreateExport` rejects the previous
+  `cur2/*` / `coh/*` scoping, and also `bucket/*` combined with a Deny outside those prefixes
+  ("S3 bucket permission validation failed"). Verified with probe exports against the live API.
+- `tests/validate_negative.sh` now clears ambient `TF_VAR_*` so a shell value cannot mask a
+  fixture's guard.
+
+### Known debt
+- Legacy CUR exists only because the CCC consumer cannot read CUR 2.0 yet. Exit: once CCC reads
+  CUR 2.0, set `enable_legacy_cur_export = false` (removes the report, its bucket grants and the
+  `cur/*` read path), then remove the option.
+- **Approved exception to steering rule 26** (2026-11-24, approved by Michael Filipsen,
+  SoftwareOne): `require_external_id = false` while the CCC ingestion cannot send an ExternalId.
+  ExternalId support is on the CCC roadmap. Risk: without the ExternalId, CCC must verify
+  customer ownership of each management account ID at onboarding (confused-deputy). Exit: once
+  CCC sends ExternalId, set `require_external_id = true` per customer, re-apply (in-place role
+  update), then remove the toggle. Marked `TODO(debt)` in `iam.tf`.
+- Cross-variable validations (`kms_key_arn`, `external_id`) need Terraform >= 1.9, but
+  `versions.tf` declares `>= 1.5.0`.
+
 ## [2.0.0] - 2026-07-01
 
 Initial clean, Terraform-only, **management-account-only** build of the exposure-and-access layer a
