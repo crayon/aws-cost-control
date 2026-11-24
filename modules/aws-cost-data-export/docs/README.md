@@ -43,6 +43,8 @@ All inputs are declared in `variables.tf`. Security-critical inputs have **no de
 | `ingestion_role_name` | string | `CCCIngestionRole` | no | Name of the management-account `Ingestion_Role`. |
 | `enable_csv_output` | bool | `false` | no | `true` delivers exports as gzip CSV (`TEXT_OR_CSV`/`GZIP`); `false` uses Parquet (`PARQUET`/`PARQUET`). |
 | `enable_coh_export` | bool | `true` | no | `true` provisions the Cost Optimization Hub export to `coh/`; `false` omits it from the plan entirely. |
+| `enable_legacy_cur_export` | bool | `false` | no | `true` also delivers a legacy Cost and Usage Report (`aws_cur_report_definition`) to `cur/` for consumers that cannot read CUR 2.0 yet. Adds the `billingreports.amazonaws.com` bucket grants and `cur/*` read access only when enabled. |
+| `legacy_cur_format` | string | `textORcsv` | no | Legacy CUR format: `textORcsv` (gzip CSV) or `Parquet`. Used only when `enable_legacy_cur_export = true`. |
 | `enable_kms_encryption` | bool | `false` | no | `true` encrypts the bucket with SSE-KMS using `kms_key_arn`; `false` uses SSE-S3 (AES256). Requires `kms_key_arn` when true. |
 | `kms_key_arn` | string | `null` | conditional | Customer-managed KMS key ARN for SSE-KMS and the scoped KMS-decrypt statement. Required only when `enable_kms_encryption = true`. |
 | `bucket_region` | string | — | yes | Region of the export bucket; used for the export `s3_region` and the `kms:ViaService` condition. Must match `^[a-z]{2}-[a-z]+-[0-9]$`. |
@@ -57,7 +59,8 @@ All outputs are declared in `outputs.tf`; every output carries a `description`.
 | ---- | ----- | --------- |
 | `management_account_id` | `data.aws_caller_identity.current.account_id` — the deployment target account | no |
 | `export_bucket_name` | `aws_s3_bucket.export.bucket` | no |
-| `export_prefixes` | `{ cur2 = "cur2", coh = "coh" }` — the per-export S3 prefixes | no |
+| `export_prefixes` | `{ cur2 = "cur2", coh = "coh" }`, plus `cur_legacy = "cur"` when the legacy CUR is enabled | no |
+| `legacy_cur_report_name` | `ccc-cur-legacy-{customer_id}` when enabled, else `null` | no |
 | `export_bucket_region` | `aws_s3_bucket.export.region` — the bucket's region (the export `s3_region`) | no |
 | `control_plane_region` | `"us-east-1"` — fixed Data Exports control-plane region | no |
 | `ingestion_role_arn` | `aws_iam_role.ingestion.arn` | no |

@@ -9,6 +9,11 @@ by `local.module_version` in `locals.tf` (the single source of truth); entries h
 ## [Unreleased]
 
 ### Added
+- Optional legacy CUR report (`enable_legacy_cur_export`, default `false`; `legacy_cur_format`
+  `textORcsv` or `Parquet`) via `aws_cur_report_definition` in us-east-1, delivered to `cur/` in the
+  same bucket: DAILY, RESOURCES + SPLIT_COST_ALLOCATION_DATA, OVERWRITE_REPORT, closed months
+  refreshed. When enabled, the bucket policy adds the AWS-documented `billingreports.amazonaws.com`
+  grants and the `Ingestion_Role` can also read `cur/*`. New output `legacy_cur_report_name`.
 - `require_external_id` (default `true`) and the `external_id_enforced` output. With `false`, the
   `Ingestion_Role` trust policy omits the `sts:ExternalId` condition and `external_id` must be
   unset. Two negative fixtures cover the new guards (`externalid-missing`,
@@ -26,6 +31,9 @@ by `local.module_version` in `locals.tf` (the single source of truth); entries h
   fixture's guard.
 
 ### Known debt
+- Legacy CUR exists only because the CCC consumer cannot read CUR 2.0 yet. Exit: once CCC reads
+  CUR 2.0, set `enable_legacy_cur_export = false` (removes the report, its bucket grants and the
+  `cur/*` read path), then remove the option.
 - **Approved exception to steering rule 26** (2026-11-24, approved by Michael Filipsen,
   SoftwareOne): `require_external_id = false` while the CCC ingestion cannot send an ExternalId.
   ExternalId support is on the CCC roadmap. Risk: without the ExternalId, CCC must verify

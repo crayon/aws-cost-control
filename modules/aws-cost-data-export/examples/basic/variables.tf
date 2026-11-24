@@ -54,6 +54,24 @@ variable "external_principal_role_name" {
   description = "IAM role name of the CCC External_Principal that assumes the Ingestion_Role. Supplied by SoftwareOne."
 }
 
+variable "enable_coh_export" {
+  type        = bool
+  default     = true
+  description = "Passed to the module's enable_coh_export. Requires Cost Optimization Hub to be enrolled in the account."
+}
+
+variable "enable_legacy_cur_export" {
+  type        = bool
+  default     = false
+  description = "Passed to the module's enable_legacy_cur_export: also deliver a legacy CUR report to cur/."
+}
+
+variable "legacy_cur_format" {
+  type        = string
+  default     = "textORcsv"
+  description = "Passed to the module's legacy_cur_format: textORcsv (gzip CSV) or Parquet."
+}
+
 variable "require_external_id" {
   type        = bool
   default     = true

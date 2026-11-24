@@ -34,11 +34,19 @@ output "export_bucket_name" {
 }
 
 output "export_prefixes" {
-  description = "Map of the distinct S3 key prefixes for each native AWS Data Export: `cur2` for the CUR 2.0 export root and `coh` for the Cost Optimization Hub export root. CCC uses these to locate each dataset within the export bucket. (Requirement 12.2)"
-  value = {
-    cur2 = local.cur_prefix
-    coh  = local.coh_prefix
-  }
+  description = "Map of the distinct S3 key prefixes per dataset: `cur2` for the CUR 2.0 export root, `coh` for the Cost Optimization Hub export root, and `cur_legacy` for the legacy CUR root when enable_legacy_cur_export is true. CCC uses these to locate each dataset within the export bucket. (Requirement 12.2)"
+  value = merge(
+    {
+      cur2 = local.cur_prefix
+      coh  = local.coh_prefix
+    },
+    var.enable_legacy_cur_export ? { cur_legacy = local.legacy_cur_prefix } : {},
+  )
+}
+
+output "legacy_cur_report_name" {
+  description = "Name of the legacy CUR report (files land under cur/<report_name>/), or null when enable_legacy_cur_export is false. (Requirement 17)"
+  value       = var.enable_legacy_cur_export ? aws_cur_report_definition.legacy[0].report_name : null
 }
 
 # --- Region topology ---------------------------------------------------------

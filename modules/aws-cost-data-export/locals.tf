@@ -39,8 +39,25 @@ locals {
   # Export S3 prefixes — distinct roots for each native AWS Data Export so the
   # CUR 2.0 and Cost Optimization Hub datasets never collide in the bucket.
   # ---------------------------------------------------------------------------
-  cur_prefix = "cur2" # CUR 2.0 export root (Requirement 2)
-  coh_prefix = "coh"  # Cost Optimization Hub export root (Requirement 4.2)
+  cur_prefix        = "cur2" # CUR 2.0 export root (Requirement 2)
+  coh_prefix        = "coh"  # Cost Optimization Hub export root (Requirement 4.2)
+  legacy_cur_prefix = "cur"  # Legacy CUR report root (optional, Requirement 17)
+
+  # ---------------------------------------------------------------------------
+  # Legacy CUR (aws_cur_report_definition) — optional, Requirement 17.
+  # Compression is coupled to the format: the legacy CUR API only accepts
+  # textORcsv with GZIP (or ZIP) and Parquet with Parquet. GZIP is the standard
+  # pairing for CSV.
+  # ---------------------------------------------------------------------------
+  legacy_cur_report_name = "ccc-cur-legacy-${var.customer_id}"
+  legacy_cur_compression = var.legacy_cur_format == "Parquet" ? "Parquet" : "GZIP"
+
+  # Object prefixes the Ingestion_Role may read: always the Data Exports roots,
+  # plus the legacy CUR root only when that export is enabled.
+  readable_prefixes = concat(
+    [local.cur_prefix, local.coh_prefix],
+    var.enable_legacy_cur_export ? [local.legacy_cur_prefix] : [],
+  )
 
   # ---------------------------------------------------------------------------
   # bucket_name — the globally-unique export bucket name (steering rule 31):

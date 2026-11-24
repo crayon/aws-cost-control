@@ -73,6 +73,12 @@ module "cost_data_export" {
   # Teardown control — false (default) retains a non-empty bucket on destroy.
   enable_data_deletion = var.enable_data_deletion
 
+  enable_coh_export = var.enable_coh_export
+
+  # Optional legacy CUR report for consumers that cannot read CUR 2.0 yet.
+  enable_legacy_cur_export = var.enable_legacy_cur_export
+  legacy_cur_format        = var.legacy_cur_format
+
   # Remaining optional toggles left at module defaults (Parquet output, COH
   # export on, SSE-S3 encryption, 90-day retention). Override here only if
   # needed.
@@ -106,6 +112,11 @@ output "export_prefixes" {
 output "export_bucket_region" {
   description = "Region of the export S3 bucket."
   value       = module.cost_data_export.export_bucket_region
+}
+
+output "legacy_cur_report_name" {
+  description = "Name of the legacy CUR report (files under cur/<report_name>/), or null when disabled."
+  value       = module.cost_data_export.legacy_cur_report_name
 }
 
 output "encryption_type" {

@@ -59,6 +59,9 @@ s3://softwareone-ccc-cur-{customer_id}-{suffix}/
 │   └── ccc-cur2-{customer_id}/
 │       ├── metadata/           # manifest + schema
 │       └── data/               # Parquet (or CSV.gz) partitions
+├── cur/                        # Legacy CUR root (when enable_legacy_cur_export = true)
+│   └── ccc-cur-legacy-{customer_id}/
+│       └── {yyyymmdd}-{yyyymmdd}/  # per billing period: Manifest.json + .csv.gz (or .parquet)
 └── coh/                        # Cost Optimization Hub export root (when enabled)
     └── ccc-coh-{customer_id}/
         ├── metadata/

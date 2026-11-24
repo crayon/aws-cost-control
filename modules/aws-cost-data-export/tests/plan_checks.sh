@@ -362,12 +362,17 @@ assert_write_scoped_to_prefixes() {
         | select(.Effect=="Allow")
         | select((.Principal|type)=="object")
         | select(.Principal.Service != null) ] as $writes
-    | ($writes | length) >= 1
+    | def acts: (.Action | if type=="array" then . else [.] end);
+      def res:  (.Resource | if type=="array" then . else [.] end);
+    ($writes | length) >= 1
       and ($writes
            | all(
-               ((.Action | if type=="array" then . else [.] end) == ["s3:PutObject"])
-               and ((.Resource | if type=="array" then . else [.] end)
-                    | (length >= 1) and all(.[]; test("^arn:[^:]+:s3:::[^/]+/\\*$")))
+               # Either a write grant: PutObject only, on object ARNs only …
+               ((acts == ["s3:PutObject"])
+                and (res | (length >= 1) and all(.[]; test("^arn:[^:]+:s3:::[^/]+/\\*$"))))
+               # … or the legacy CUR ownership check: read-only, bucket ARN only.
+               or ((acts | sort) == ["s3:GetBucketAcl", "s3:GetBucketPolicy"]
+                   and (res | (length >= 1) and all(.[]; test("^arn:[^:]+:s3:::[^/]+$"))))
              ))'
   if jq_true "${prog}"; then
     c_pass "${desc}"
@@ -775,12 +780,18 @@ else:
     # scoped to bucket objects only (Data Exports rejects prefix scoping)
     import re
     obj_re = re.compile(r"^arn:[^:]+:s3:::[^/]+/\*$")
-    scoped = len(writes) >= 1 and all(
-        as_list(s.get("Action", [])) == ["s3:PutObject"] and
-        len(as_list(s.get("Resource", []))) >= 1 and
-        all(isinstance(r, str) and obj_re.search(r) for r in as_list(s.get("Resource", [])))
-        for s in writes
-    )
+    bucket_re = re.compile(r"^arn:[^:]+:s3:::[^/]+$")
+    def ok(s):
+        acts = as_list(s.get("Action", [])); res = as_list(s.get("Resource", []))
+        if not res or not all(isinstance(r, str) for r in res):
+            return False
+        if acts == ["s3:PutObject"]:
+            return all(obj_re.search(r) for r in res)
+        # legacy CUR ownership check: read-only, bucket ARN only
+        if sorted(acts) == ["s3:GetBucketAcl", "s3:GetBucketPolicy"]:
+            return all(bucket_re.search(r) for r in res)
+        return False
+    scoped = len(writes) >= 1 and all(ok(s) for s in writes)
     if scoped:
         pas("service-principal write scoped to bucket objects only (bucket/*), PutObject only")
     else:

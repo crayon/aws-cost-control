@@ -137,6 +137,23 @@ variable "enable_coh_export" {
   description = "When true (default), provisions the optional Cost Optimization Hub export (COST_OPTIMIZATION_RECOMMENDATIONS) to the coh/ prefix; when false the COH export is absent from the plan."
 }
 
+variable "enable_legacy_cur_export" {
+  type        = bool
+  default     = false
+  description = "When true, also provisions a legacy Cost and Usage Report (aws_cur_report_definition) to the cur/ prefix, for consumers that cannot read CUR 2.0 yet. When false (default) no legacy CUR resource, bucket-policy grant, or read path exists."
+}
+
+variable "legacy_cur_format" {
+  type        = string
+  default     = "textORcsv"
+  description = "Format of the legacy CUR report: textORcsv (gzip-compressed CSV, default) or Parquet. Only used when enable_legacy_cur_export is true."
+
+  validation {
+    condition     = contains(["textORcsv", "Parquet"], var.legacy_cur_format)
+    error_message = "legacy_cur_format must be one of: textORcsv, Parquet."
+  }
+}
+
 # --- Encryption --------------------------------------------------------------
 
 variable "enable_kms_encryption" {

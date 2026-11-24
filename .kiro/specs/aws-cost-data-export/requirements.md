@@ -232,6 +232,17 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 3. THE Module SHALL model optional features using `count` or `for_each` so that a disabled feature produces no resources rather than a broken resource.
 4. WHERE a feature is disabled by configuration, THE Module SHALL exclude its resources from the plan entirely.
 
+### Requirement 17: Optional Legacy CUR Report
+
+**User Story:** As SoftwareOne, I want an opt-in legacy CUR report next to CUR 2.0, so that the CCC consumer, which only reads the legacy format today, can ingest the data.
+
+#### Acceptance Criteria
+
+1. WHEN `enable_legacy_cur_export` is true, THE Module SHALL create one `aws_cur_report_definition` in us-east-1 that delivers to the `cur/` prefix of the Export_Bucket (DAILY, RESOURCES and SPLIT_COST_ALLOCATION_DATA, OVERWRITE_REPORT, closed reports refreshed).
+2. WHEN `enable_legacy_cur_export` is true, THE Module SHALL add the AWS-documented `billingreports.amazonaws.com` grants (GetBucketAcl/GetBucketPolicy on the bucket, PutObject on `bucket/*`) with `aws:SourceAccount` and `aws:SourceArn` = `arn:aws:cur:us-east-1:{account}:definition/*`, and SHALL grant the Ingestion_Role read on `cur/*`.
+3. WHEN `enable_legacy_cur_export` is false, THE Module SHALL create no legacy CUR resource, bucket grant, or read path.
+4. THE Module SHALL accept `legacy_cur_format` values `textORcsv` (GZIP) and `Parquet` only.
+
 ## Correctness Properties (for later property-based / plan-based validation)
 
 These properties express invariants intended for `terraform plan`-based and property-based validation in later phases.

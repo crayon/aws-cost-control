@@ -107,7 +107,8 @@ data "aws_iam_policy_document" "ingestion_permissions" {
   # --- S3 read: bucket listing + object reads scoped to the export prefixes ---
   # Requirement 5.1 / 13.1 (one-time snapshot pull) and 13.2 (live pull). Reads
   # are limited to the bucket itself (for ListBucket) and the cur2/* and coh/*
-  # object prefixes ONLY — never other keys.
+  # object prefixes, plus cur/* only when the legacy CUR export is enabled
+  # (local.readable_prefixes) — never other keys.
   statement {
     sid    = "ReadExportBucket"
     effect = "Allow"
@@ -117,11 +118,10 @@ data "aws_iam_policy_document" "ingestion_permissions" {
       "s3:ListBucket",
     ]
 
-    resources = [
-      aws_s3_bucket.export.arn,
-      "${aws_s3_bucket.export.arn}/${local.cur_prefix}/*",
-      "${aws_s3_bucket.export.arn}/${local.coh_prefix}/*",
-    ]
+    resources = concat(
+      [aws_s3_bucket.export.arn],
+      [for p in local.readable_prefixes : "${aws_s3_bucket.export.arn}/${p}/*"],
+    )
   }
 
   # --- Cost Explorer read (Requirement 5.2) ---------------------------------

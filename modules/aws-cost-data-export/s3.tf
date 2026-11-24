@@ -206,6 +206,71 @@ data "aws_iam_policy_document" "bucket_policy" {
     }
   }
 
+  # Legacy CUR delivery (Requirement 17) — emitted only when
+  # var.enable_legacy_cur_export is true; otherwise ZERO statements exist.
+  # Mirrors the AWS-documented legacy CUR bucket policy
+  # (https://docs.aws.amazon.com/cur/latest/userguide/cur-s3.html): the
+  # billingreports.amazonaws.com principal checks bucket ownership
+  # (GetBucketAcl/GetBucketPolicy on the bucket) and writes objects (PutObject
+  # on bucket/*), both limited to this account's own report definitions.
+  dynamic "statement" {
+    for_each = var.enable_legacy_cur_export ? [1] : []
+
+    content {
+      sid    = "AllowLegacyCurBucketCheck"
+      effect = "Allow"
+
+      principals {
+        type        = "Service"
+        identifiers = ["billingreports.amazonaws.com"]
+      }
+
+      actions   = ["s3:GetBucketAcl", "s3:GetBucketPolicy"]
+      resources = [aws_s3_bucket.export.arn]
+
+      condition {
+        test     = "StringEquals"
+        variable = "aws:SourceAccount"
+        values   = [data.aws_caller_identity.current.account_id]
+      }
+
+      condition {
+        test     = "ArnLike"
+        variable = "aws:SourceArn"
+        values   = ["arn:${data.aws_partition.current.partition}:cur:us-east-1:${data.aws_caller_identity.current.account_id}:definition/*"]
+      }
+    }
+  }
+
+  dynamic "statement" {
+    for_each = var.enable_legacy_cur_export ? [1] : []
+
+    content {
+      sid    = "AllowLegacyCurWrite"
+      effect = "Allow"
+
+      principals {
+        type        = "Service"
+        identifiers = ["billingreports.amazonaws.com"]
+      }
+
+      actions   = ["s3:PutObject"]
+      resources = ["${aws_s3_bucket.export.arn}/*"]
+
+      condition {
+        test     = "StringEquals"
+        variable = "aws:SourceAccount"
+        values   = [data.aws_caller_identity.current.account_id]
+      }
+
+      condition {
+        test     = "ArnLike"
+        variable = "aws:SourceArn"
+        values   = ["arn:${data.aws_partition.current.partition}:cur:us-east-1:${data.aws_caller_identity.current.account_id}:definition/*"]
+      }
+    }
+  }
+
   statement {
     sid    = "DenyNonTLS"
     effect = "Deny"

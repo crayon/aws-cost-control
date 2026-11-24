@@ -219,3 +219,41 @@ resource "aws_bcmdataexports_export" "coh" {
 
   tags = local.common_tags
 }
+
+# -----------------------------------------------------------------------------
+# aws_cur_report_definition.legacy — OPTIONAL legacy Cost and Usage Report
+# (Requirement 17), for consumers that only read the legacy CUR format today.
+#
+# - count: absent unless var.enable_legacy_cur_export (steering rule 18).
+# - provider = aws.us_east_1: the legacy CUR API (cur:PutReportDefinition) is
+#   only served from us-east-1; s3_region is the bucket's region.
+# - Legacy CUR cannot be created through the Data Exports API, so this is the
+#   only resource for it. It is used ONLY for this opt-in legacy export; CUR 2.0
+#   stays on aws_bcmdataexports_export.
+# - Settings: DAILY, resource IDs + split cost allocation data (matching the
+#   CUR 2.0 export), OVERWRITE_REPORT, closed months refreshed when AWS
+#   applies late credits/refunds. No Athena/Redshift/QuickSight artifacts.
+# - depends_on the bucket policy: billingreports.amazonaws.com must be able to
+#   check bucket ownership (GetBucketAcl/GetBucketPolicy) before AWS accepts the
+#   report definition, and there is no attribute reference to infer it from.
+# -----------------------------------------------------------------------------
+resource "aws_cur_report_definition" "legacy" {
+  count = var.enable_legacy_cur_export ? 1 : 0
+
+  provider   = aws.us_east_1
+  depends_on = [aws_s3_bucket_policy.export]
+
+  report_name                = local.legacy_cur_report_name
+  time_unit                  = "DAILY"
+  format                     = var.legacy_cur_format
+  compression                = local.legacy_cur_compression
+  additional_schema_elements = ["RESOURCES", "SPLIT_COST_ALLOCATION_DATA"]
+  additional_artifacts       = []
+  s3_bucket                  = aws_s3_bucket.export.bucket
+  s3_prefix                  = local.legacy_cur_prefix
+  s3_region                  = aws_s3_bucket.export.region
+  refresh_closed_reports     = true
+  report_versioning          = "OVERWRITE_REPORT"
+
+  tags = local.common_tags
+}

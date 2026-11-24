@@ -45,6 +45,7 @@ terraform plan -input=false -var-file=../fixtures/<fixture>.tfvars
       ID …`
 - [ ] **`externalid-missing.tfvars`** → `external_id must be at least 16 characters long …`
 - [ ] **`externalid-set-while-disabled.tfvars`** → `external_id must not be set when require_external_id is false …`
+- [ ] **`legacy-cur-bad-format.tfvars`** → `legacy_cur_format must be one of: textORcsv, Parquet.`
 
 ## 3. Plan-based checks — `tests/plan_checks.sh`
 

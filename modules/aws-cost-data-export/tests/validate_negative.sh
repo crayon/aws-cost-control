@@ -69,6 +69,7 @@ FIXTURES=(
   "bad-account-id.tfvars|external_principal_account_id must be a 12-digit AWS account ID"
   "externalid-missing.tfvars|external_id must be at least 16 characters long"
   "externalid-set-while-disabled.tfvars|external_id must not be set when require_external_id is false"
+  "legacy-cur-bad-format.tfvars|legacy_cur_format must be one of: textORcsv, Parquet."
 )
 
 # Wrong-reason markers: if a plan fails but the output matches one of these
