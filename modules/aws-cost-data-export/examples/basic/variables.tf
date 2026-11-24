@@ -54,10 +54,17 @@ variable "external_principal_role_name" {
   description = "IAM role name of the CCC External_Principal that assumes the Ingestion_Role. Supplied by SoftwareOne."
 }
 
+variable "require_external_id" {
+  type        = bool
+  default     = true
+  description = "Passed to the module's require_external_id. Keep true; set false only under the approved exception while CCC cannot send an ExternalId."
+}
+
 variable "external_id" {
   type        = string
+  default     = null
   sensitive   = true
-  description = "Shared secret enforced via sts:ExternalId on the Ingestion_Role trust policy (min 16 chars). Supplied by SoftwareOne. Keep out of version control."
+  description = "Shared secret enforced via sts:ExternalId on the Ingestion_Role trust policy (min 16 chars). Required when require_external_id is true; leave unset when false. Keep out of version control."
 }
 
 variable "ingestion_role_name" {

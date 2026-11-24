@@ -66,6 +66,8 @@ output "onboarding" {
 
 Supply `external_id` as a sensitive variable (for example `TF_VAR_external_id`, or a `*.tfvars` file kept out of version control). It must be at least 16 characters.
 
+While CCC cannot send an ExternalId (approved exception, see CHANGELOG, Unreleased), set `require_external_id = false` and leave `external_id` unset; the module rejects a value it would not enforce. The `external_id_enforced` output tells CCC which mode a deployment uses.
+
 ## Step 2 — Initialize
 
 ```bash
@@ -134,7 +136,7 @@ terraform output -raw external_id
     --external-id "<the ExternalId>"
   ```
 
-  An assume without the correct ExternalId must be denied.
+  An assume without the correct ExternalId must be denied. With `require_external_id = false`, omit `--external-id`; the call must succeed only from the configured External_Principal role.
 
 ## Teardown
 

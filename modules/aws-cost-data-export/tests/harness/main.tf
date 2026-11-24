@@ -29,6 +29,7 @@ module "cost_data_export" {
   # Cross-account trust
   external_principal_account_id = var.external_principal_account_id
   external_principal_role_name  = var.external_principal_role_name
+  require_external_id           = var.require_external_id
   external_id                   = var.external_id
   ingestion_role_name           = var.ingestion_role_name
 

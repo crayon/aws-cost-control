@@ -56,14 +56,19 @@ output "control_plane_region" {
 # --- Cross-account access ----------------------------------------------------
 
 output "ingestion_role_arn" {
-  description = "ARN of the management-account Ingestion_Role that CCC assumes (with the ExternalId) to read the export bucket and call the scoped cost/optimization/organization read APIs. (Requirement 12.4)"
+  description = "ARN of the management-account Ingestion_Role that CCC assumes (with the ExternalId when external_id_enforced is true) to read the export bucket and call the scoped cost/optimization/organization read APIs. (Requirement 12.4)"
   value       = aws_iam_role.ingestion.arn
 }
 
 output "external_id" {
-  description = "Shared secret enforced via the sts:ExternalId condition on the Ingestion_Role trust policy. Marked sensitive so it is never rendered in plan/CLI output. (Requirement 12.6)"
+  description = "Shared secret enforced via the sts:ExternalId condition on the Ingestion_Role trust policy; null when require_external_id is false. Marked sensitive so it is never rendered in plan/CLI output. (Requirement 12.6)"
   value       = var.external_id
   sensitive   = true
+}
+
+output "external_id_enforced" {
+  description = "Whether the Ingestion_Role trust policy requires sts:ExternalId. CCC uses this to know whether to send the ExternalId on AssumeRole. false only under the approved require_external_id exception."
+  value       = var.require_external_id
 }
 
 # --- Metadata ----------------------------------------------------------------

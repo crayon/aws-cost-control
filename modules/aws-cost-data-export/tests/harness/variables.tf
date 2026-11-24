@@ -46,10 +46,17 @@ variable "external_principal_role_name" {
   description = "Pass-through: External_Principal role name (no module default)."
 }
 
+variable "require_external_id" {
+  type        = bool
+  default     = true
+  description = "Pass-through: whether the trust policy requires sts:ExternalId (mirrors module default true)."
+}
+
 variable "external_id" {
   type        = string
+  default     = null
   sensitive   = true
-  description = "Pass-through: sts:ExternalId shared secret (no module default)."
+  description = "Pass-through: sts:ExternalId shared secret (mirrors module default null)."
 }
 
 variable "ingestion_role_name" {

@@ -37,6 +37,10 @@ external_principal_role_name  = "CCCExternalPrincipalRole"
 # Management-account role name CCC assumes (module default CCCIngestionRole).
 ingestion_role_name = "CCCIngestionRole"
 
+# Keep true. false is an approved exception only while CCC cannot send an
+# ExternalId; in that case remove the external_id line below.
+require_external_id = true
+
 # Shared secret for sts:ExternalId — supplied by SoftwareOne. MUST be >= 16 chars.
 # Replace with the real value; do not commit it.
 external_id = "REPLACE_WITH_REAL_EXTERNAL_ID_MIN_16_CHARS"

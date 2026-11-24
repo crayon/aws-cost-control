@@ -83,16 +83,32 @@ variable "external_principal_role_name" {
   }
 }
 
+variable "require_external_id" {
+  type        = bool
+  default     = true
+  description = "When true (default), the Ingestion_Role trust policy requires sts:ExternalId = external_id. Set false ONLY while the CCC ingestion cannot send an ExternalId: the trust then pins the External_Principal role ARN with no condition. Approved exception to steering rule 26 (see CHANGELOG, Unreleased)."
+}
+
 variable "external_id" {
   type        = string
+  default     = null
   sensitive   = true
-  description = "Shared secret enforced via the sts:ExternalId condition on the Ingestion_Role trust policy (confused-deputy protection). Minimum 16 characters. Sensitive: never logged or shown in plan output. No default."
+  description = "Shared secret enforced via the sts:ExternalId condition on the Ingestion_Role trust policy (confused-deputy protection). Minimum 16 characters. Required when require_external_id is true; must be null when it is false. Sensitive: never logged or shown in plan output."
 
   validation {
     # ExternalId must be at least 16 characters (Req 6.3, steering rule 26) so
-    # the confused-deputy guard is not trivially guessable.
-    condition     = length(var.external_id) >= 16
-    error_message = "external_id must be at least 16 characters long (confused-deputy protection, steering rule 26)."
+    # the confused-deputy guard is not trivially guessable. Null-safe without
+    # relying on && short-circuit (same pattern as the kms_key_arn guard).
+    condition     = !var.require_external_id || length(var.external_id != null ? var.external_id : "") >= 16
+    error_message = "external_id must be at least 16 characters long (confused-deputy protection, steering rule 26) while require_external_id is true."
+  }
+
+  validation {
+    # Reject a value that would not be enforced: with require_external_id =
+    # false the trust policy carries no ExternalId condition, so accepting one
+    # would give a false sense of protection (steering rule 12).
+    condition     = var.require_external_id || var.external_id == null
+    error_message = "external_id must not be set when require_external_id is false, because the trust policy would not enforce it."
   }
 }
 

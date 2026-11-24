@@ -38,7 +38,8 @@ All inputs are declared in `variables.tf`. Security-critical inputs have **no de
 | `owner` | string | — | yes | Team/individual recorded in the `Owner` tag. Must be non-empty. |
 | `external_principal_account_id` | string | — | yes | AWS account ID (12 digits) of the CCC principal allowed to assume the `Ingestion_Role`. |
 | `external_principal_role_name` | string | — | yes | IAM role name of the CCC principal; combined with the account ID to form the trust principal ARN. |
-| `external_id` | string (sensitive) | — | yes | Shared secret enforced via the `sts:ExternalId` trust condition. Minimum 16 characters. |
+| `require_external_id` | bool | `true` | no | `true` adds the `sts:ExternalId` trust condition. `false` is an approved exception (see CHANGELOG, Unreleased) for while CCC cannot send an ExternalId: the trust pins the principal role ARN with no condition. |
+| `external_id` | string (sensitive) | `null` | conditional | Shared secret enforced via the `sts:ExternalId` trust condition. Minimum 16 characters. Required when `require_external_id = true`; must be unset when `false`. |
 | `ingestion_role_name` | string | `CCCIngestionRole` | no | Name of the management-account `Ingestion_Role`. |
 | `enable_csv_output` | bool | `false` | no | `true` delivers exports as gzip CSV (`TEXT_OR_CSV`/`GZIP`); `false` uses Parquet (`PARQUET`/`PARQUET`). |
 | `enable_coh_export` | bool | `true` | no | `true` provisions the Cost Optimization Hub export to `coh/`; `false` omits it from the plan entirely. |
@@ -60,7 +61,8 @@ All outputs are declared in `outputs.tf`; every output carries a `description`.
 | `export_bucket_region` | `aws_s3_bucket.export.region` — the bucket's region (the export `s3_region`) | no |
 | `control_plane_region` | `"us-east-1"` — fixed Data Exports control-plane region | no |
 | `ingestion_role_arn` | `aws_iam_role.ingestion.arn` | no |
-| `external_id` | `var.external_id` | **yes** |
+| `external_id` | `var.external_id` (`null` when not enforced) | **yes** |
+| `external_id_enforced` | `var.require_external_id` — tells CCC whether to send the ExternalId | no |
 | `template_version` | `local.module_version` (`2.0.0`) | no |
 | `encryption_type` | `SSE-KMS` when `enable_kms_encryption` is true, else `SSE-S3` | no |
 
@@ -105,7 +107,7 @@ Non-negotiables enforced in code:
 
 - **No `ReadOnlyAccess` and no `SecurityAudit`** managed policies are attached.
 - **No wildcard `Action = "*"` / `service:*` blanket grant** appears in any `Allow` statement. `Resource = "*"` is used only for services with no resource-level ARNs (CE, Compute Optimizer, COH, Organizations, Data Exports); S3 and KMS are tightly scoped.
-- **Trust is restricted** to the parameterized `External_Principal` ARN with an `sts:ExternalId` condition; the action is `sts:AssumeRole` only.
+- **Trust is restricted** to the parameterized `External_Principal` ARN with an `sts:ExternalId` condition; the action is `sts:AssumeRole` only. Under the approved `require_external_id = false` exception the ExternalId condition is omitted, and CCC must verify customer ownership of the account ID at onboarding.
 - **No IAM user and no long-lived access key** are created — access is via role assumption only.
 
 ## Offboarding and teardown

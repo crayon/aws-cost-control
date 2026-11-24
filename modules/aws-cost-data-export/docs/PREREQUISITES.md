@@ -38,7 +38,7 @@ Creating a `COST_OPTIMIZATION_RECOMMENDATIONS` export requires the Data Exports 
 
 Obtain these from SoftwareOne before deploying and pass them as variables:
 
-- **`external_id`** — the per-customer ExternalId secret issued by SoftwareOne. Must be **at least 16 characters** (enforced by validation). It is a sensitive variable; deliver it out-of-band, never in plan output.
+- **`external_id`** — the per-customer ExternalId secret issued by SoftwareOne. Must be **at least 16 characters** (enforced by validation). It is a sensitive variable; deliver it out-of-band, never in plan output. Not used while `require_external_id = false` (approved exception until CCC sends ExternalId; see CHANGELOG, Unreleased).
 - **`external_principal_account_id`** — the CCC `External_Principal` AWS account ID (12 digits).
 - **`external_principal_role_name`** — the CCC `External_Principal` IAM role name.
 

@@ -61,6 +61,7 @@ module "cost_data_export" {
   # Cross-account trust (values supplied by SoftwareOne)
   external_principal_account_id = var.external_principal_account_id
   external_principal_role_name  = var.external_principal_role_name
+  require_external_id           = var.require_external_id
   external_id                   = var.external_id
 
   # Name of the management-account role CCC assumes (module default CCCIngestionRole).

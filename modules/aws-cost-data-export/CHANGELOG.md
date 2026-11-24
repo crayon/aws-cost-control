@@ -8,6 +8,12 @@ by `local.module_version` in `locals.tf` (the single source of truth); entries h
 
 ## [Unreleased]
 
+### Added
+- `require_external_id` (default `true`) and the `external_id_enforced` output. With `false`, the
+  `Ingestion_Role` trust policy omits the `sts:ExternalId` condition and `external_id` must be
+  unset. Two negative fixtures cover the new guards (`externalid-missing`,
+  `externalid-set-while-disabled`).
+
 ### Fixed (found by the first real apply against a test management account)
 - Bucket policy principal `billing-reports.amazonaws.com` does not exist (S3 `MalformedPolicy`).
   Data Exports documents only `bcm-data-exports.amazonaws.com`.
@@ -20,7 +26,13 @@ by `local.module_version` in `locals.tf` (the single source of truth); entries h
   fixture's guard.
 
 ### Known debt
-- The cross-variable `kms_key_arn` validation needs Terraform >= 1.9, but
+- **Approved exception to steering rule 26** (2026-11-24, approved by Michael Filipsen,
+  SoftwareOne): `require_external_id = false` while the CCC ingestion cannot send an ExternalId.
+  ExternalId support is on the CCC roadmap. Risk: without the ExternalId, CCC must verify
+  customer ownership of each management account ID at onboarding (confused-deputy). Exit: once
+  CCC sends ExternalId, set `require_external_id = true` per customer, re-apply (in-place role
+  update), then remove the toggle. Marked `TODO(debt)` in `iam.tf`.
+- Cross-variable validations (`kms_key_arn`, `external_id`) need Terraform >= 1.9, but
   `versions.tf` declares `>= 1.5.0`.
 
 ## [2.0.0] - 2026-07-01
