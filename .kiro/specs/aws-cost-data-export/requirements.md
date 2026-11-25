@@ -89,14 +89,15 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 #### Acceptance Criteria
 
 1. THE Module SHALL grant the Ingestion_Role S3 read access (`s3:GetObject`, `s3:ListBucket`) scoped to the Export_Bucket and its export prefixes only.
-2. THE Module SHALL grant the Ingestion_Role the Cost Explorer read actions `ce:Get*`, `ce:List*`, and `ce:Describe*`.
+2. THE Module SHALL grant the Ingestion_Role exactly the Cost Explorer read actions the CCC ingestion calls: `ce:GetCostForecast`, `ce:GetReservationPurchaseRecommendation`, `ce:GetRightsizingRecommendation`, `ce:GetSavingsPlansPurchaseRecommendation`.
 3. THE Module SHALL grant the Ingestion_Role the Compute Optimizer read actions `compute-optimizer:Get*` and `compute-optimizer:Describe*`.
 4. THE Module SHALL grant the Ingestion_Role the Cost Optimization Hub read actions `cost-optimization-hub:Get*` and `cost-optimization-hub:List*`.
-5. THE Module SHALL grant the Ingestion_Role the Organizations read actions `organizations:List*` and `organizations:Describe*`.
+5. THE Module SHALL grant the Ingestion_Role the Organizations read action `organizations:ListAccounts` only.
 6. THE Module SHALL grant the Ingestion_Role the Data Exports read actions `bcm-data-exports:Get*` and `bcm-data-exports:List*` so that exports and manifests can be enumerated.
 7. THE Module SHALL NOT attach the `ReadOnlyAccess` or `SecurityAudit` AWS managed policies to the Ingestion_Role. *(Negative form required: explicit prohibition from steering.)*
 8. THE Module SHALL NOT include wildcard actions in any Allow statement of the Ingestion_Role policy.
 9. WHERE KMS encryption is enabled on the Export_Bucket, THE Module SHALL grant the Ingestion_Role KMS decrypt access scoped by a `kms:ViaService` condition matching `s3.{Control_Plane_Region or bucket region}.amazonaws.com`.
+10. THE Module SHALL grant the Ingestion_Role the carbon emissions read actions `sustainability:GetEstimatedCarbonEmissions` and `sustainability:GetEstimatedCarbonEmissionsDimensionValues`.
 
 ### Requirement 6: External Puller Identity and Trust
 

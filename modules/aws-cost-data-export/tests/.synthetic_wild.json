@@ -225,9 +225,10 @@
                       },
                       "actions": {
                         "constant_value": [
-                          "ce:Get*",
-                          "ce:List*",
-                          "ce:Describe*"
+                          "ce:GetCostForecast",
+                          "ce:GetReservationPurchaseRecommendation",
+                          "ce:GetRightsizingRecommendation",
+                          "ce:GetSavingsPlansPurchaseRecommendation"
                         ]
                       }
                     },
@@ -259,8 +260,7 @@
                       },
                       "actions": {
                         "constant_value": [
-                          "organizations:List*",
-                          "organizations:Describe*"
+                          "organizations:ListAccounts"
                         ]
                       }
                     },
