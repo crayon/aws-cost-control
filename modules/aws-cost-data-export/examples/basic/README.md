@@ -19,10 +19,12 @@ account**:
 
 The example requires `environment` (so a test deploy is never tagged with the
 module default of `Production`) and exposes `enable_data_deletion` (default
-`false`) for teardown. The remaining optional toggles (`enable_csv_output`,
-`enable_coh_export`, `enable_kms_encryption` / `kms_key_arn`, `retention_days`)
-are left at their module defaults. Set them in the module block in `main.tf` to
-change behaviour.
+`false`) for teardown. Every other module input is passed through with the
+module's default (`enable_csv_output`, `enable_coh_export`,
+`enable_legacy_cur_export` / `legacy_cur_format`, `retention_days`,
+`enable_kms_encryption` / `kms_key_arn`, `ingestion_role_name`,
+`require_external_id` / `external_id`), so every setting is changed in
+`terraform.tfvars`, not in `main.tf`. The module validates the values.
 
 ## Providers
 
