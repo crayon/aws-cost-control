@@ -171,8 +171,9 @@ below rather than property-test sub-tasks.
 
   - [x] 8.2 Create the scoped permissions policy
     - Build permissions via `aws_iam_policy_document` with statements: S3 read scoped to bucket +
-      `cur2/*`/`coh/*`; `ce:Get*/List*/Describe*`; `compute-optimizer:Get*/Describe*`;
-      `cost-optimization-hub:Get*/List*`; `organizations:List*/Describe*`;
+      `cur2/*`/`coh/*`; the four CE actions CCC calls (2026-11-25: narrowed from `ce:Get*/List*/Describe*`);
+      `sustainability:GetEstimatedCarbonEmissions*`; `compute-optimizer:Get*/Describe*`;
+      `cost-optimization-hub:Get*/List*`; `organizations:ListAccounts`;
       `bcm-data-exports:Get*/List*`; conditional KMS-decrypt statement (only when
       `enable_kms_encryption`) scoped to `var.kms_key_arn` with `kms:ViaService` =
       `s3.{bucket_region}.amazonaws.com`

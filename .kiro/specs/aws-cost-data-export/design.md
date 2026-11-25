@@ -321,10 +321,11 @@ applied to every taggable resource (bucket, role, exports).
 | Sid | Actions | Resource scope | Req |
 |-----|---------|----------------|-----|
 | `ReadExportBucket` | `s3:GetObject`, `s3:ListBucket` | bucket ARN + `cur2/*`, `coh/*` only | 5.1 |
-| `CostExplorerRead` | `ce:Get*`, `ce:List*`, `ce:Describe*` | `*` (CE has no resource-level ARNs) | 5.2 |
+| `CostExplorerRead` | `ce:GetCostForecast`, `ce:GetReservationPurchaseRecommendation`, `ce:GetRightsizingRecommendation`, `ce:GetSavingsPlansPurchaseRecommendation` | `*` (CE has no resource-level ARNs) | 5.2 |
+| `SustainabilityRead` | `sustainability:GetEstimatedCarbonEmissions`, `sustainability:GetEstimatedCarbonEmissionsDimensionValues` | `*` (no resource-level ARNs) | 5.10 |
 | `ComputeOptimizerRead` | `compute-optimizer:Get*`, `compute-optimizer:Describe*` | `*` | 4.4, 5.3 |
 | `CostOptimizationHubRead` | `cost-optimization-hub:Get*`, `cost-optimization-hub:List*` | `*` | 4.3, 5.4 |
-| `OrganizationsRead` | `organizations:List*`, `organizations:Describe*` | `*` | 5.5 |
+| `OrganizationsRead` | `organizations:ListAccounts` | `*` | 5.5 |
 | `DataExportsRead` | `bcm-data-exports:Get*`, `bcm-data-exports:List*` | `*` | 5.6 |
 | `KmsDecryptViaS3` (conditional) | `kms:Decrypt`, `kms:DescribeKey`, `kms:GenerateDataKey*` | `var.kms_key_arn` | 5.9 |
 

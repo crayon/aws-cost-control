@@ -125,16 +125,35 @@ data "aws_iam_policy_document" "ingestion_permissions" {
   }
 
   # --- Cost Explorer read (Requirement 5.2) ---------------------------------
-  # CE has no resource-level ARNs, so Resource = "*" is the only valid scope.
-  # This is service-scoped by the enumerated action set, NOT a bare Action="*".
+  # Exactly the Cost Explorer actions the CCC ingestion calls (confirmed list,
+  # 2026-11-25; steering rule 29). CE has no resource-level ARNs, so
+  # Resource = "*" is the only valid scope. Add an action here only when the
+  # ingestion starts calling it.
   statement {
     sid    = "CostExplorerRead"
     effect = "Allow"
 
     actions = [
-      "ce:Get*",
-      "ce:List*",
-      "ce:Describe*",
+      "ce:GetCostForecast",
+      "ce:GetReservationPurchaseRecommendation",
+      "ce:GetRightsizingRecommendation",
+      "ce:GetSavingsPlansPurchaseRecommendation",
+    ]
+
+    resources = ["*"]
+  }
+
+  # --- Carbon emissions read (Requirement 5.10) -----------------------------
+  # AWS Sustainability API, read-only. The service supports no resource ARNs
+  # or condition keys, so Resource = "*" is the only valid scope:
+  # https://docs.aws.amazon.com/service-authorization/latest/reference/list_sustainability.html
+  statement {
+    sid    = "SustainabilityRead"
+    effect = "Allow"
+
+    actions = [
+      "sustainability:GetEstimatedCarbonEmissions",
+      "sustainability:GetEstimatedCarbonEmissionsDimensionValues",
     ]
 
     resources = ["*"]
@@ -167,13 +186,14 @@ data "aws_iam_policy_document" "ingestion_permissions" {
   }
 
   # --- Organizations read (Requirement 5.5) ---------------------------------
+  # Only the account list. The former Describe* also allowed DescribePolicy,
+  # which exposes the Organization's SCP contents; CCC does not need that.
   statement {
     sid    = "OrganizationsRead"
     effect = "Allow"
 
     actions = [
-      "organizations:List*",
-      "organizations:Describe*",
+      "organizations:ListAccounts",
     ]
 
     resources = ["*"]

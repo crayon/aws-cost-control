@@ -99,10 +99,11 @@ Constraints live only in `versions.tf` (Terraform `>= 1.5.0`, AWS `~> 5.20`, ran
 The `Ingestion_Role` (`iam.tf`) grants exactly the scoped read access CCC needs and nothing more:
 
 - **S3** — `s3:GetObject`, `s3:ListBucket`, scoped to the bucket ARN plus the `cur2/*` and `coh/*` prefixes only (never the whole bucket keyspace).
-- **Cost Explorer** — `ce:Get*`, `ce:List*`, `ce:Describe*`.
+- **Cost Explorer** — exactly `ce:GetCostForecast`, `ce:GetReservationPurchaseRecommendation`, `ce:GetRightsizingRecommendation`, `ce:GetSavingsPlansPurchaseRecommendation`.
+- **Carbon emissions** — `sustainability:GetEstimatedCarbonEmissions`, `sustainability:GetEstimatedCarbonEmissionsDimensionValues` (the service supports no resource ARNs).
 - **Compute Optimizer** — `compute-optimizer:Get*`, `compute-optimizer:Describe*`.
 - **Cost Optimization Hub** — `cost-optimization-hub:Get*`, `cost-optimization-hub:List*`.
-- **Organizations** — `organizations:List*`, `organizations:Describe*`.
+- **Organizations** — `organizations:ListAccounts` only (no `Describe*`, so SCP contents are not readable).
 - **Data Exports** — `bcm-data-exports:Get*`, `bcm-data-exports:List*`.
 - **KMS (conditional)** — emitted **only** when `enable_kms_encryption = true`, scoped to the single `kms_key_arn` and guarded by `kms:ViaService = s3.{bucket_region}.amazonaws.com`. When KMS is off the statement does not exist (no `Resource = "*"` KMS fallback).
 

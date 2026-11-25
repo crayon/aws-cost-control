@@ -9,6 +9,8 @@ by `local.module_version` in `locals.tf` (the single source of truth); entries h
 ## [Unreleased]
 
 ### Added
+- Carbon emissions read on the `Ingestion_Role`: `sustainability:GetEstimatedCarbonEmissions` and
+  `sustainability:GetEstimatedCarbonEmissionsDimensionValues`.
 - Optional legacy CUR report (`enable_legacy_cur_export`, default `false`; `legacy_cur_format`
   `textORcsv` or `Parquet`) via `aws_cur_report_definition` in us-east-1, delivered to `cur/` in the
   same bucket: DAILY, RESOURCES + SPLIT_COST_ALLOCATION_DATA, OVERWRITE_REPORT, closed months
@@ -18,6 +20,13 @@ by `local.module_version` in `locals.tf` (the single source of truth); entries h
   `Ingestion_Role` trust policy omits the `sts:ExternalId` condition and `external_id` must be
   unset. Two negative fixtures cover the new guards (`externalid-missing`,
   `externalid-set-while-disabled`).
+
+### Changed
+- Least privilege (steering rule 29): Cost Explorer narrowed from `ce:Get*/List*/Describe*` to the
+  four actions CCC calls (`GetCostForecast`, `GetReservationPurchaseRecommendation`,
+  `GetRightsizingRecommendation`, `GetSavingsPlansPurchaseRecommendation`); Organizations narrowed
+  from `List*/Describe*` to `ListAccounts` (no longer exposes SCP contents via `DescribePolicy`).
+  Any other CE/Organizations call the ingestion makes will now be denied.
 
 ### Fixed (found by the first real apply against a test management account)
 - Bucket policy principal `billing-reports.amazonaws.com` does not exist (S3 `MalformedPolicy`).
