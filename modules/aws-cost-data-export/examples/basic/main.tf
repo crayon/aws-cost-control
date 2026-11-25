@@ -79,9 +79,16 @@ module "cost_data_export" {
   enable_legacy_cur_export = var.enable_legacy_cur_export
   legacy_cur_format        = var.legacy_cur_format
 
-  # Remaining optional toggles left at module defaults (Parquet output, COH
-  # export on, SSE-S3 encryption, 90-day retention). Override here only if
-  # needed.
+  # CUR 2.0 / COH output format (false = Parquet, true = gzip CSV).
+  enable_csv_output = var.enable_csv_output
+
+  # Lifecycle and encryption. The module validates retention_days (30–730) and
+  # requires kms_key_arn when enable_kms_encryption is true.
+  retention_days        = var.retention_days
+  enable_kms_encryption = var.enable_kms_encryption
+  kms_key_arn           = var.kms_key_arn
+
+  # Every module input is forwarded, so all settings come from terraform.tfvars.
 }
 
 # --- Re-exposed module outputs -----------------------------------------------

@@ -72,6 +72,30 @@ variable "legacy_cur_format" {
   description = "Passed to the module's legacy_cur_format: textORcsv (gzip CSV) or Parquet."
 }
 
+variable "enable_csv_output" {
+  type        = bool
+  default     = false
+  description = "Passed to the module's enable_csv_output: false (default) delivers CUR 2.0 and COH as Parquet, true as gzip CSV."
+}
+
+variable "retention_days" {
+  type        = number
+  default     = 90
+  description = "Passed to the module's retention_days: days before exported files expire (30–730; validated by the module)."
+}
+
+variable "enable_kms_encryption" {
+  type        = bool
+  default     = false
+  description = "Passed to the module's enable_kms_encryption: true uses SSE-KMS with kms_key_arn, false (default) uses SSE-S3."
+}
+
+variable "kms_key_arn" {
+  type        = string
+  default     = null
+  description = "Passed to the module's kms_key_arn: customer-managed KMS key ARN, required by the module when enable_kms_encryption is true."
+}
+
 variable "require_external_id" {
   type        = bool
   default     = true

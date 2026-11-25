@@ -47,3 +47,18 @@ external_id = "REPLACE_WITH_REAL_EXTERNAL_ID_MIN_16_CHARS"
 
 # Region of the export bucket (usually the same as aws_region).
 bucket_region = "eu-west-1"
+
+# --- Optional settings (module defaults shown; remove or change as needed) ---
+
+# Exports: Cost Optimization Hub needs COH enabled in the Organization.
+enable_coh_export        = true
+enable_csv_output        = false # false = Parquet, true = gzip CSV (CUR 2.0 / COH)
+enable_legacy_cur_export = false # legacy CUR to cur/ for consumers not on CUR 2.0
+legacy_cur_format        = "textORcsv"
+
+# Days before exported files expire (30–730).
+retention_days = 90
+
+# SSE-KMS instead of SSE-S3; kms_key_arn is required when this is true.
+enable_kms_encryption = false
+# kms_key_arn         = "arn:aws:kms:eu-west-1:000000000000:key/00000000-0000-0000-0000-000000000000"
