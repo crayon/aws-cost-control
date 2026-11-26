@@ -45,12 +45,14 @@ locals {
 
   # ---------------------------------------------------------------------------
   # Legacy CUR (aws_cur_report_definition) — optional, Requirement 17.
-  # Compression is coupled to the format: the legacy CUR API only accepts
-  # textORcsv with GZIP (or ZIP) and Parquet with Parquet. GZIP is the standard
-  # pairing for CSV.
+  # Resource IDs are always included; split cost allocation data only on
+  # request (the legacy template does not carry those columns).
   # ---------------------------------------------------------------------------
   legacy_cur_report_name = "ccc-cur-legacy-${var.customer_id}"
-  legacy_cur_compression = var.legacy_cur_format == "Parquet" ? "Parquet" : "GZIP"
+  legacy_cur_schema_elements = concat(
+    ["RESOURCES"],
+    var.legacy_cur_include_split_cost_data ? ["SPLIT_COST_ALLOCATION_DATA"] : [],
+  )
 
   # Object prefixes the Ingestion_Role may read: always the Data Exports roots,
   # plus the legacy CUR root only when that export is enabled.

@@ -146,12 +146,48 @@ variable "enable_legacy_cur_export" {
 variable "legacy_cur_format" {
   type        = string
   default     = "textORcsv"
-  description = "Format of the legacy CUR report: textORcsv (gzip-compressed CSV, default) or Parquet. Only used when enable_legacy_cur_export is true."
+  description = "Format of the legacy CUR report: textORcsv (CSV, default) or Parquet. Only used when enable_legacy_cur_export is true."
 
   validation {
     condition     = contains(["textORcsv", "Parquet"], var.legacy_cur_format)
     error_message = "legacy_cur_format must be one of: textORcsv, Parquet."
   }
+}
+
+variable "legacy_cur_compression" {
+  type        = string
+  default     = "ZIP"
+  description = "Compression of the legacy CUR report: ZIP (default, what the legacy unzip pipeline reads) or GZIP for textORcsv; Parquet for Parquet. Only used when enable_legacy_cur_export is true."
+
+  validation {
+    condition     = contains(["ZIP", "GZIP", "Parquet"], var.legacy_cur_compression)
+    error_message = "legacy_cur_compression must be one of: ZIP, GZIP, Parquet."
+  }
+
+  validation {
+    # Cross-variable guard (needs Terraform >= 1.9, like the kms_key_arn guard):
+    # the legacy CUR API accepts ZIP/GZIP only with textORcsv and Parquet only
+    # with Parquet. Fail at plan time instead of at the AWS API.
+    condition     = (var.legacy_cur_format == "Parquet") == (var.legacy_cur_compression == "Parquet")
+    error_message = "legacy_cur_compression must be Parquet when legacy_cur_format is Parquet, and ZIP or GZIP when legacy_cur_format is textORcsv."
+  }
+}
+
+variable "legacy_cur_report_versioning" {
+  type        = string
+  default     = "CREATE_NEW_REPORT"
+  description = "Legacy CUR versioning: CREATE_NEW_REPORT (default) writes each delivery to its own <assemblyId>/ subfolder under the billing period, which the legacy pipeline expects; OVERWRITE_REPORT replaces the files in place. Only used when enable_legacy_cur_export is true."
+
+  validation {
+    condition     = contains(["CREATE_NEW_REPORT", "OVERWRITE_REPORT"], var.legacy_cur_report_versioning)
+    error_message = "legacy_cur_report_versioning must be one of: CREATE_NEW_REPORT, OVERWRITE_REPORT."
+  }
+}
+
+variable "legacy_cur_include_split_cost_data" {
+  type        = bool
+  default     = false
+  description = "When true, the legacy CUR also includes split cost allocation data (ECS/EKS). Default false: resource IDs only, matching the legacy template. Only used when enable_legacy_cur_export is true."
 }
 
 # --- Encryption --------------------------------------------------------------

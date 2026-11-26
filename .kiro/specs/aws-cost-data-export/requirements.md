@@ -239,10 +239,10 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 
 #### Acceptance Criteria
 
-1. WHEN `enable_legacy_cur_export` is true, THE Module SHALL create one `aws_cur_report_definition` in us-east-1 that delivers to the `cur/` prefix of the Export_Bucket (DAILY, RESOURCES and SPLIT_COST_ALLOCATION_DATA, OVERWRITE_REPORT, closed reports refreshed).
+1. WHEN `enable_legacy_cur_export` is true, THE Module SHALL create one `aws_cur_report_definition` in us-east-1 that delivers to the `cur/` prefix of the Export_Bucket (DAILY, closed reports refreshed), with defaults matching the legacy pipeline: `CREATE_NEW_REPORT`, `ZIP`, RESOURCES only (SPLIT_COST_ALLOCATION_DATA opt-in).
 2. WHEN `enable_legacy_cur_export` is true, THE Module SHALL add the AWS-documented `billingreports.amazonaws.com` grants (GetBucketAcl/GetBucketPolicy on the bucket, PutObject on `bucket/*`) with `aws:SourceAccount` and `aws:SourceArn` = `arn:aws:cur:us-east-1:{account}:definition/*`, and SHALL grant the Ingestion_Role read on `cur/*`.
 3. WHEN `enable_legacy_cur_export` is false, THE Module SHALL create no legacy CUR resource, bucket grant, or read path.
-4. THE Module SHALL accept `legacy_cur_format` values `textORcsv` (GZIP) and `Parquet` only.
+4. THE Module SHALL accept `legacy_cur_format` values `textORcsv` and `Parquet` only, and SHALL reject at plan time any `legacy_cur_compression` other than `ZIP`/`GZIP` for `textORcsv` and `Parquet` for `Parquet`.
 
 ## Correctness Properties (for later property-based / plan-based validation)
 

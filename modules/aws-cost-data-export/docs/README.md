@@ -44,7 +44,10 @@ All inputs are declared in `variables.tf`. Security-critical inputs have **no de
 | `enable_csv_output` | bool | `false` | no | `true` delivers exports as gzip CSV (`TEXT_OR_CSV`/`GZIP`); `false` uses Parquet (`PARQUET`/`PARQUET`). |
 | `enable_coh_export` | bool | `true` | no | `true` provisions the Cost Optimization Hub export to `coh/`; `false` omits it from the plan entirely. |
 | `enable_legacy_cur_export` | bool | `false` | no | `true` also delivers a legacy Cost and Usage Report (`aws_cur_report_definition`) to `cur/` for consumers that cannot read CUR 2.0 yet. Adds the `billingreports.amazonaws.com` bucket grants and `cur/*` read access only when enabled. |
-| `legacy_cur_format` | string | `textORcsv` | no | Legacy CUR format: `textORcsv` (gzip CSV) or `Parquet`. Used only when `enable_legacy_cur_export = true`. |
+| `legacy_cur_format` | string | `textORcsv` | no | Legacy CUR format: `textORcsv` (CSV) or `Parquet`. Used only when `enable_legacy_cur_export = true`. |
+| `legacy_cur_compression` | string | `ZIP` | no | `ZIP` or `GZIP` with `textORcsv`; `Parquet` with `Parquet` (validated). |
+| `legacy_cur_report_versioning` | string | `CREATE_NEW_REPORT` | no | `CREATE_NEW_REPORT` writes each delivery to its own `<assemblyId>/` subfolder (legacy pipeline); `OVERWRITE_REPORT` replaces files in place. Every delivery is kept, so storage grows with retention. |
+| `legacy_cur_include_split_cost_data` | bool | `false` | no | Adds split cost allocation data (ECS/EKS) to the legacy CUR. Default: resource IDs only. |
 | `enable_kms_encryption` | bool | `false` | no | `true` encrypts the bucket with SSE-KMS using `kms_key_arn`; `false` uses SSE-S3 (AES256). Requires `kms_key_arn` when true. |
 | `kms_key_arn` | string | `null` | conditional | Customer-managed KMS key ARN for SSE-KMS and the scoped KMS-decrypt statement. Required only when `enable_kms_encryption = true`. |
 | `bucket_region` | string | — | yes | Region of the export bucket; used for the export `s3_region` and the `kms:ViaService` condition. Must match `^[a-z]{2}-[a-z]+-[0-9]$`. |

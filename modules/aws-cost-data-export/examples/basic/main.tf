@@ -76,8 +76,11 @@ module "cost_data_export" {
   enable_coh_export = var.enable_coh_export
 
   # Optional legacy CUR report for consumers that cannot read CUR 2.0 yet.
-  enable_legacy_cur_export = var.enable_legacy_cur_export
-  legacy_cur_format        = var.legacy_cur_format
+  enable_legacy_cur_export           = var.enable_legacy_cur_export
+  legacy_cur_format                  = var.legacy_cur_format
+  legacy_cur_compression             = var.legacy_cur_compression
+  legacy_cur_report_versioning       = var.legacy_cur_report_versioning
+  legacy_cur_include_split_cost_data = var.legacy_cur_include_split_cost_data
 
   # CUR 2.0 / COH output format (false = Parquet, true = gzip CSV).
   enable_csv_output = var.enable_csv_output

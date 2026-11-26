@@ -34,10 +34,13 @@ module "cost_data_export" {
   ingestion_role_name           = var.ingestion_role_name
 
   # Export format & feature toggles
-  enable_csv_output        = var.enable_csv_output
-  enable_coh_export        = var.enable_coh_export
-  enable_legacy_cur_export = var.enable_legacy_cur_export
-  legacy_cur_format        = var.legacy_cur_format
+  enable_csv_output                  = var.enable_csv_output
+  enable_coh_export                  = var.enable_coh_export
+  enable_legacy_cur_export           = var.enable_legacy_cur_export
+  legacy_cur_format                  = var.legacy_cur_format
+  legacy_cur_compression             = var.legacy_cur_compression
+  legacy_cur_report_versioning       = var.legacy_cur_report_versioning
+  legacy_cur_include_split_cost_data = var.legacy_cur_include_split_cost_data
 
   # Encryption
   enable_kms_encryption = var.enable_kms_encryption

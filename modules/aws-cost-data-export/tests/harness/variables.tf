@@ -58,6 +58,24 @@ variable "legacy_cur_format" {
   description = "Pass-through: legacy CUR format, textORcsv or Parquet (mirrors module default textORcsv)."
 }
 
+variable "legacy_cur_compression" {
+  type        = string
+  default     = "ZIP"
+  description = "Pass-through (mirrors module default): legacy_cur_compression: ZIP (default) or GZIP for textORcsv; Parquet for Parquet."
+}
+
+variable "legacy_cur_report_versioning" {
+  type        = string
+  default     = "CREATE_NEW_REPORT"
+  description = "Pass-through (mirrors module default): legacy_cur_report_versioning: CREATE_NEW_REPORT (default) or OVERWRITE_REPORT."
+}
+
+variable "legacy_cur_include_split_cost_data" {
+  type        = bool
+  default     = false
+  description = "Pass-through (mirrors module default): legacy_cur_include_split_cost_data: also include split cost allocation data (default false)."
+}
+
 variable "require_external_id" {
   type        = bool
   default     = true

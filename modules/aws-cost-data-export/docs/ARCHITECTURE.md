@@ -61,7 +61,8 @@ s3://softwareone-ccc-cur-{customer_id}-{suffix}/
 │       └── data/               # Parquet (or CSV.gz) partitions
 ├── cur/                        # Legacy CUR root (when enable_legacy_cur_export = true)
 │   └── ccc-cur-legacy-{customer_id}/
-│       └── {yyyymmdd}-{yyyymmdd}/  # per billing period: Manifest.json + .csv.gz (or .parquet)
+│       └── {yyyymmdd}-{yyyymmdd}/  # per billing period: Manifest.json (points to the latest assembly)
+│           └── {assemblyId}/       # one per delivery (CREATE_NEW_REPORT): .csv.zip (or .csv.gz / .parquet)
 └── coh/                        # Cost Optimization Hub export root (when enabled)
     └── ccc-coh-{customer_id}/
         ├── metadata/

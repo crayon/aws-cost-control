@@ -13,8 +13,11 @@ by `local.module_version` in `locals.tf` (the single source of truth); entries h
   `sustainability:GetEstimatedCarbonEmissionsDimensionValues`.
 - Optional legacy CUR report (`enable_legacy_cur_export`, default `false`; `legacy_cur_format`
   `textORcsv` or `Parquet`) via `aws_cur_report_definition` in us-east-1, delivered to `cur/` in the
-  same bucket: DAILY, RESOURCES + SPLIT_COST_ALLOCATION_DATA, OVERWRITE_REPORT, closed months
-  refreshed. When enabled, the bucket policy adds the AWS-documented `billingreports.amazonaws.com`
+  same bucket: DAILY, closed months refreshed. Defaults match the legacy CCC pipeline:
+  `CREATE_NEW_REPORT` (one `<assemblyId>/` subfolder per delivery), `ZIP`, resource IDs only;
+  configurable via `legacy_cur_compression`, `legacy_cur_report_versioning` and
+  `legacy_cur_include_split_cost_data`. `CREATE_NEW_REPORT` keeps every delivery, so storage grows
+  with retention. When enabled, the bucket policy adds the AWS-documented `billingreports.amazonaws.com`
   grants and the `Ingestion_Role` can also read `cur/*`. New output `legacy_cur_report_name`.
 - `require_external_id` (default `true`) and the `external_id_enforced` output. With `false`, the
   `Ingestion_Role` trust policy omits the `sts:ExternalId` condition and `external_id` must be
