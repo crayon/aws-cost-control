@@ -4,7 +4,7 @@ Step-by-step execution guide for `aws-cost-data-export`. For prerequisites see [
 
 ## Step 0 — Confirm prerequisites
 
-Work through [PREREQUISITES.md](PREREQUISITES.md) first. In particular: you are in the **management account** with valid credentials, the `AWSServiceRoleForBCMDataExports` service-linked role exists (needed for the COH export), and you have the CCC-supplied `external_id`, `external_principal_account_id`, and `external_principal_role_name`.
+Work through [PREREQUISITES.md](PREREQUISITES.md) first. In particular: you are in the **management account** with valid credentials, the `AWSServiceRoleForBCMDataExports` service-linked role exists (needed for the COH export), Cost Explorer **rightsizing recommendations are enabled** (a console-only step, see [PREREQUISITES.md](PREREQUISITES.md#cost-explorer-rightsizing-recommendations-manual-step-required)), and you have the CCC-supplied `external_id`, `external_principal_account_id`, and `external_principal_role_name`.
 
 ## Step 1 — Write the caller configuration
 
@@ -125,7 +125,10 @@ terraform output -raw external_id
   ```bash
   aws s3 ls "s3://$(terraform output -raw export_bucket_name)/cur2/"
   aws s3 ls "s3://$(terraform output -raw export_bucket_name)/coh/"     # only if enable_coh_export = true
+  aws s3 ls "s3://$(terraform output -raw export_bucket_name)/cur/"     # legacy CUR (on by default)
   ```
+
+- **Confirm rightsizing recommendations are enabled.** In the management account, Cost Management preferences → General → **Rightsizing - legacy** must show as enabled. If it isn't, `ce:GetRightsizingRecommendation` returns no recommendations and the corresponding CCC reports stay empty. Allow up to 24 hours after enabling.
 
 - **Confirm cross-account assumption** works with the ExternalId. From a CCC-side principal that matches `external_principal_account_id` / `external_principal_role_name`:
 
