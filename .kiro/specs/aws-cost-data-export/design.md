@@ -393,7 +393,7 @@ security-critical inputs (steering rules 6–12).
 | `enable_kms_encryption` | bool | `false` | cross-var: requires `kms_key_arn` | no |
 | `kms_key_arn` | string | `null` | null or valid KMS ARN regex | no |
 | `bucket_region` | string | — | valid region; used for KMS ViaService + `s3_region` | no |
-| `retention_days` | number | `90` | `30 ≤ x ≤ 730` (Req 7.8) | no |
+| `retention_days` | number | `730` | `30 ≤ x ≤ 730` (Req 7.8) | no |
 | `enable_data_deletion` | bool | `false` | — | no |
 
 Cross-variable validation uses Terraform `validation` blocks that reference the constrained

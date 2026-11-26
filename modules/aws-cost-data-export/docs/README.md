@@ -52,7 +52,7 @@ All inputs are declared in `variables.tf`. Security-critical inputs have **no de
 | `enable_kms_encryption` | bool | `false` | no | `true` encrypts the bucket with SSE-KMS using `kms_key_arn`; `false` uses SSE-S3 (AES256). Requires `kms_key_arn` when true. |
 | `kms_key_arn` | string | `null` | conditional | Customer-managed KMS key ARN for SSE-KMS and the scoped KMS-decrypt statement. Required only when `enable_kms_encryption = true`. |
 | `bucket_region` | string | — | yes | Region of the export bucket; used for the export `s3_region` and the `kms:ViaService` condition. Must match `^[a-z]{2}-[a-z]+-[0-9]$`. |
-| `retention_days` | number | `90` | no | Lifecycle expiration for exported objects. Valid range 30–730 inclusive. |
+| `retention_days` | number | `730` | no | Lifecycle expiration for exported objects (default two years; the CCC pipelines need at least 13 months). Valid range 30–730 inclusive. |
 | `enable_data_deletion` | bool | `false` | no | Drives bucket `force_destroy`. `false` protects a non-empty bucket from deletion; set `true` only to permit teardown of a non-empty bucket. |
 
 ## Outputs reference

@@ -98,7 +98,7 @@ variable "enable_csv_output" {
 
 variable "retention_days" {
   type        = number
-  default     = 90
+  default     = 730
   description = "Passed to the module's retention_days: days before exported files expire (30–730; validated by the module)."
 }
 

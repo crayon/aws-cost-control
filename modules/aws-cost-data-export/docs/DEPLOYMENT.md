@@ -42,7 +42,7 @@ module "cost_data_export" {
 
   # Region & lifecycle
   bucket_region  = "eu-west-1"
-  retention_days = 90
+  retention_days = 730
 
   # Feature toggles (defaults shown)
   enable_coh_export     = true

@@ -955,7 +955,7 @@ PY
 }
 
 # =============================================================================
-# Retention extraction — read retention_days from the fixture; default 90
+# Retention extraction — read retention_days from the fixture; default 730 (module default)
 # (the module default) when the fixture does not override it.
 # =============================================================================
 extract_retention() {
@@ -963,7 +963,7 @@ extract_retention() {
   val="$(grep -E '^[[:space:]]*retention_days[[:space:]]*=' "${FIXTURE}" 2>/dev/null \
          | grep -oE '[0-9]+' | head -n1)"
   if [ -z "${val}" ]; then
-    val="90"
+    val="730"
   fi
   printf '%s' "${val}"
 }

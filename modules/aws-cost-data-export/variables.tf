@@ -244,8 +244,8 @@ variable "bucket_region" {
 
 variable "retention_days" {
   type        = number
-  default     = 90
-  description = "Number of days before exported objects are expired by the bucket lifecycle policy. Defaults to 90; valid range 30–730 (enforced by validation)."
+  default     = 730
+  description = "Number of days before exported objects are expired by the bucket lifecycle policy. Defaults to 730 (two years; the CCC pipelines need at least 13 months, and expired months cannot be reloaded); valid range 30–730 (enforced by validation)."
 
   validation {
     # Bound the lifecycle expiration (Req 7.8, steering rule 30): at least 30

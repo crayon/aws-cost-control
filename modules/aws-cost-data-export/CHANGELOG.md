@@ -26,6 +26,8 @@ by `local.module_version` in `locals.tf` (the single source of truth); entries h
   `externalid-set-while-disabled`).
 
 ### Changed
+- `retention_days` default raised from 90 to 730 days (approved 2026-11-25). The CCC pipelines need at
+  least 13 months of history, and expired months cannot be reloaded. The 30–730 range is unchanged.
 - Least privilege (steering rule 29): Cost Explorer narrowed from `ce:Get*/List*/Describe*` to the
   four actions CCC calls (`GetCostForecast`, `GetReservationPurchaseRecommendation`,
   `GetRightsizingRecommendation`, `GetSavingsPlansPurchaseRecommendation`); Organizations narrowed

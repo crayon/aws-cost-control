@@ -132,7 +132,7 @@ variable "bucket_region" {
 
 variable "retention_days" {
   type        = number
-  default     = 90
+  default     = 730
   description = "Pass-through: lifecycle retention in days."
 }
 
