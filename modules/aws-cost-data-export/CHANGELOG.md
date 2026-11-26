@@ -11,7 +11,8 @@ by `local.module_version` in `locals.tf` (the single source of truth); entries h
 ### Added
 - Carbon emissions read on the `Ingestion_Role`: `sustainability:GetEstimatedCarbonEmissions` and
   `sustainability:GetEstimatedCarbonEmissionsDimensionValues`.
-- Optional legacy CUR report (`enable_legacy_cur_export`, default `false`; `legacy_cur_format`
+- Legacy CUR report (`enable_legacy_cur_export`, **default `true`** until the CCC pipelines read
+  CUR 2.0; `legacy_cur_format`
   `textORcsv` or `Parquet`) via `aws_cur_report_definition` in us-east-1, delivered to `cur/` in the
   same bucket: DAILY, closed months refreshed. Defaults match the legacy CCC pipeline:
   `CREATE_NEW_REPORT` (one `<assemblyId>/` subfolder per delivery), `ZIP`, resource IDs only;

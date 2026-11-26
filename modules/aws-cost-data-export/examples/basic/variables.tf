@@ -62,8 +62,8 @@ variable "enable_coh_export" {
 
 variable "enable_legacy_cur_export" {
   type        = bool
-  default     = false
-  description = "Passed to the module's enable_legacy_cur_export: also deliver a legacy CUR report to cur/."
+  default     = true
+  description = "Passed to the module's enable_legacy_cur_export: also deliver a legacy CUR report to cur/ (default true, like the module)."
 }
 
 variable "legacy_cur_format" {

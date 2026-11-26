@@ -53,7 +53,7 @@ bucket_region = "eu-west-1"
 # Exports: Cost Optimization Hub needs COH enabled in the Organization.
 enable_coh_export        = true
 enable_csv_output        = false # false = Parquet, true = gzip CSV (CUR 2.0 / COH)
-enable_legacy_cur_export = false # legacy CUR to cur/ for consumers not on CUR 2.0
+enable_legacy_cur_export = true  # legacy CUR to cur/; on until the CCC pipelines read CUR 2.0
 legacy_cur_format        = "textORcsv"
 legacy_cur_compression             = "ZIP"               # ZIP or GZIP for CSV; Parquet for Parquet
 legacy_cur_report_versioning       = "CREATE_NEW_REPORT" # one <assemblyId>/ subfolder per delivery

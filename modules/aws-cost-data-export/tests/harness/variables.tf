@@ -48,8 +48,8 @@ variable "external_principal_role_name" {
 
 variable "enable_legacy_cur_export" {
   type        = bool
-  default     = false
-  description = "Pass-through: provision the optional legacy CUR report (mirrors module default false)."
+  default     = true
+  description = "Pass-through: provision the legacy CUR report (mirrors module default true)."
 }
 
 variable "legacy_cur_format" {

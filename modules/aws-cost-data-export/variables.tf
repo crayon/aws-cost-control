@@ -139,8 +139,8 @@ variable "enable_coh_export" {
 
 variable "enable_legacy_cur_export" {
   type        = bool
-  default     = false
-  description = "When true, also provisions a legacy Cost and Usage Report (aws_cur_report_definition) to the cur/ prefix, for consumers that cannot read CUR 2.0 yet. When false (default) no legacy CUR resource, bucket-policy grant, or read path exists."
+  default     = true
+  description = "When true (default, until the CCC pipelines read CUR 2.0), also provisions a legacy Cost and Usage Report (aws_cur_report_definition) to the cur/ prefix. When false, no legacy CUR resource, bucket-policy grant, or read path exists."
 }
 
 variable "legacy_cur_format" {

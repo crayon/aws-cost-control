@@ -10,6 +10,7 @@ Canonical documentation index for the `aws-cost-data-export` Terraform module (m
 
 - **Hardened S3 export bucket** — `softwareone-ccc-cur-{customer_id}-{random_suffix}`, with all four public-access-block flags on, `BucketOwnerEnforced` ownership, SSE-S3 (or optional SSE-KMS), versioning, a retention lifecycle rule, and a bucket policy that denies non-TLS access and limits service-principal writes to `s3:PutObject` on the bucket's objects for this account's own exports (`s3.tf`).
 - **CUR 2.0 export** — `aws_bcmdataexports_export.cur` over the `COST_AND_USAGE_REPORT` table, written to the `cur2/` prefix (`exports.tf`).
+- **Legacy CUR report (on by default)** — `aws_cur_report_definition.legacy`, written to the `cur/` prefix for the CCC pipelines that still read the legacy format; set `enable_legacy_cur_export = false` to omit it (`exports.tf`).
 - **Optional Cost Optimization Hub export** — `aws_bcmdataexports_export.coh` over `COST_OPTIMIZATION_RECOMMENDATIONS`, written to the `coh/` prefix; created only when `enable_coh_export = true` (`exports.tf`).
 - **Least-privilege cross-account `Ingestion_Role`** — the role CCC assumes (with an ExternalId) to read the bucket and call scoped cost/optimization/organization read APIs (`iam.tf`).
 
@@ -43,7 +44,7 @@ All inputs are declared in `variables.tf`. Security-critical inputs have **no de
 | `ingestion_role_name` | string | `CCCIngestionRole` | no | Name of the management-account `Ingestion_Role`. |
 | `enable_csv_output` | bool | `false` | no | `true` delivers exports as gzip CSV (`TEXT_OR_CSV`/`GZIP`); `false` uses Parquet (`PARQUET`/`PARQUET`). |
 | `enable_coh_export` | bool | `true` | no | `true` provisions the Cost Optimization Hub export to `coh/`; `false` omits it from the plan entirely. |
-| `enable_legacy_cur_export` | bool | `false` | no | `true` also delivers a legacy Cost and Usage Report (`aws_cur_report_definition`) to `cur/` for consumers that cannot read CUR 2.0 yet. Adds the `billingreports.amazonaws.com` bucket grants and `cur/*` read access only when enabled. |
+| `enable_legacy_cur_export` | bool | `true` | no | On by default until the CCC pipelines read CUR 2.0. `true` also delivers a legacy Cost and Usage Report (`aws_cur_report_definition`) to `cur/` for consumers that cannot read CUR 2.0 yet. Adds the `billingreports.amazonaws.com` bucket grants and `cur/*` read access only when enabled. |
 | `legacy_cur_format` | string | `textORcsv` | no | Legacy CUR format: `textORcsv` (CSV) or `Parquet`. Used only when `enable_legacy_cur_export = true`. |
 | `legacy_cur_compression` | string | `ZIP` | no | `ZIP` or `GZIP` with `textORcsv`; `Parquet` with `Parquet` (validated). |
 | `legacy_cur_report_versioning` | string | `CREATE_NEW_REPORT` | no | `CREATE_NEW_REPORT` writes each delivery to its own `<assemblyId>/` subfolder (legacy pipeline); `OVERWRITE_REPORT` replaces files in place. Every delivery is kept, so storage grows with retention. |
