@@ -94,8 +94,10 @@ Expect the plan to create:
 - the export bucket (`aws_s3_bucket.export`) plus its hardening sub-resources — public-access block, ownership controls, SSE configuration, versioning, lifecycle — and the bucket policy;
 - the CUR 2.0 export (`aws_bcmdataexports_export.cur`);
 - the Cost Optimization Hub export (`aws_bcmdataexports_export.coh`) **when** `enable_coh_export = true`;
-- the `Ingestion_Role` and its inline scoped policy;
-- the `random_string.bucket_suffix` used in the bucket name.
+- the legacy CUR report (`aws_cur_report_definition.legacy`) **when** `enable_legacy_cur_export = true` (the default);
+- the `Ingestion_Role` and its inline scoped policy.
+
+The bucket is named `swo-ccc-<management account ID>`.
 
 **Credentials at plan time:** the configuration reads `data.aws_caller_identity.current` (an STS `GetCallerIdentity` call), so the plan needs valid management-account credentials and cannot complete fully offline.
 
@@ -150,6 +152,7 @@ terraform output -raw external_id
   1. Set `enable_data_deletion = true`.
   2. `terraform apply` (so the bucket's `force_destroy` flips to `true`).
   3. `terraform destroy` (removes role, exports, and the now-deletable bucket).
+- **Re-deploying into the same account after a teardown that kept the bucket:** the name `swo-ccc-<account ID>` is fixed, so a new apply fails because the bucket already exists. Import it first (`terraform import 'module.cost_data_export.aws_s3_bucket.export' swo-ccc-<account ID>`) or delete it.
 
 ## Validation and negative-path testing
 

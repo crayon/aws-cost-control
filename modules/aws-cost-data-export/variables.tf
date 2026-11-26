@@ -19,7 +19,7 @@
 
 variable "customer_id" {
   type        = string
-  description = "Stable, lowercase customer identifier used in the export bucket name (softwareone-ccc-cur-{customer_id}-{suffix}) and the CustomerId standard tag. Security-critical: no default — must be supplied explicitly."
+  description = "Stable, lowercase customer identifier used in the export and legacy report names (ccc-cur2-{customer_id}, ccc-cur-legacy-{customer_id}) and the CustomerId standard tag. Security-critical: no default — must be supplied explicitly."
 
   validation {
     # Must be non-empty and contain ONLY lowercase letters, digits, and hyphens
@@ -27,7 +27,7 @@ variable "customer_id" {
     # which permits only lowercase alphanumerics and hyphens. The `+` quantifier
     # also rejects the empty string.
     condition     = can(regex("^[a-z0-9-]+$", var.customer_id))
-    error_message = "customer_id must be non-empty and contain only lowercase letters, digits, and hyphens (^[a-z0-9-]+$), because it is used verbatim in the S3 bucket name softwareone-ccc-cur-{customer_id}-{suffix}."
+    error_message = "customer_id must be non-empty and contain only lowercase letters, digits, and hyphens (^[a-z0-9-]+$), because it is used verbatim in the export and report names."
   }
 }
 

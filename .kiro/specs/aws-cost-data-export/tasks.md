@@ -80,7 +80,8 @@ below rather than property-test sub-tasks.
   - [x] 3.1 Create the bucket and random suffix in `s3.tf`
     - Create `modules/aws-cost-data-export/s3.tf`
     - `random_string.bucket_suffix` (8-char, lowercase) and `aws_s3_bucket.export` named
-      `softwareone-ccc-cur-{customer_id}-{suffix}` via `local.bucket_name`
+      `softwareone-ccc-cur-{customer_id}-{suffix}` via `local.bucket_name` (revised 2026-11-25:
+      now `swo-ccc-{account ID}`, random suffix removed)
     - `force_destroy = var.enable_data_deletion` (default false)
     - Apply `local.common_tags`
     - _Requirements: 7.9, 7.10, 11.1, 14.2, 14.3_

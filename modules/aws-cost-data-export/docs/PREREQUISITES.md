@@ -6,7 +6,6 @@ Everything that must be in place **before** you deploy `aws-cost-data-export`. F
 
 - **Terraform** `>= 1.5.0` (pinned in `versions.tf`).
 - **AWS provider** — resolves within `~> 5.20` (`>= 5.20.0, < 6.0.0`). The `aws_bcmdataexports_export` resource has an **effective floor of v5.34.0**, so the resolved provider must be `>= 5.34.0`. Do not pin below it.
-- **random provider** `~> 3.6` (used for the bucket-name suffix).
 - **AWS CLI / credentials** for the **management account** with permission to create S3, IAM, and AWS Data Exports resources. Credentials are needed at `plan` time as well as `apply` time — the configuration reads `data.aws_caller_identity.current` (an STS `GetCallerIdentity` call), so a plan cannot complete without valid credentials.
 
 ## Account context

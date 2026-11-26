@@ -62,12 +62,15 @@ locals {
   )
 
   # ---------------------------------------------------------------------------
-  # bucket_name — the globally-unique export bucket name (steering rule 31):
-  # softwareone-ccc-cur-{customer_id}-{random_suffix}. The suffix is the 8-char
-  # lowercase-alphanumeric random_string.bucket_suffix declared in s3.tf. Built
-  # here as the single source of truth so no other file hardcodes the name.
+  # bucket_name — swo-ccc-{management account ID} (steering rule 31, approved
+  # 2026-11-25). Always 20 characters, inside the legacy CCC SQL limit of 35,
+  # and derivable by the CCC pipelines from the account ID alone. Globally
+  # unique because account IDs are. A name someone else already holds makes the
+  # create fail loudly; nothing is ever written to a bucket this module did not
+  # create (Data Exports and CUR verify bucket ownership). Single source of
+  # truth: no other file hardcodes the name.
   # ---------------------------------------------------------------------------
-  bucket_name = "softwareone-ccc-cur-${var.customer_id}-${random_string.bucket_suffix.result}"
+  bucket_name = "swo-ccc-${data.aws_caller_identity.current.account_id}"
 
   # ===========================================================================
   # CUR 2.0 (COST_AND_USAGE_REPORT) column enumeration — task 6.1 / Requirement 2.2

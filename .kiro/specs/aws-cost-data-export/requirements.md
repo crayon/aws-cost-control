@@ -217,7 +217,7 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 
 1. THE Module SHALL pin Terraform to `>= 1.5.0`.
 2. THE Module SHALL pin the AWS provider to `~> 5.20`.
-3. THE Module SHALL pin the random provider to `~> 3.6`.
+3. THE Module SHALL NOT depend on the random provider (removed 2026-11-25 with the random bucket suffix).
 4. THE Module SHALL declare all provider constraints in `versions.tf` only.
 5. THE Module SHALL pass `terraform validate` with no errors.
 6. THE Module SHALL produce a `terraform plan` with no errors against the pinned provider set.

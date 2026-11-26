@@ -1,29 +1,11 @@
 # -----------------------------------------------------------------------------
-# s3.tf — the export S3 bucket and its random name suffix.
+# s3.tf — the export S3 bucket.
 #
 # One-concern-per-file (project-standards Unit 2 (Separation of Concerns)): this file owns the export
-# bucket. Hardening sub-resources (public access block, ownership controls,
-# encryption, versioning, lifecycle) are added by task 3.2, and the bucket
-# policy (TLS deny + service-principal write grant) by task 4.1. Only the
-# bucket and its random suffix are declared here.
+# bucket, its hardening sub-resources (public access block, ownership controls,
+# encryption, versioning, lifecycle) and the bucket policy (TLS deny +
+# service-principal write grant). The bucket name is built in locals.tf.
 # -----------------------------------------------------------------------------
-
-# -----------------------------------------------------------------------------
-# random_string.bucket_suffix — the 8-character, lowercase-alphanumeric suffix
-# that makes the export bucket name globally unique (steering rule 31:
-# softwareone-ccc-cur-{customer_id}-{random_suffix}, 8-char random, lowercase).
-#
-# special=false / upper=false keep the suffix to lowercase letters and digits
-# only, which is the character set S3 bucket names permit. lower and numeric are
-# left enabled so the suffix draws from [a-z0-9].
-# -----------------------------------------------------------------------------
-resource "random_string" "bucket_suffix" {
-  length  = 8
-  special = false
-  upper   = false
-  lower   = true
-  numeric = true
-}
 
 # -----------------------------------------------------------------------------
 # aws_s3_bucket.export — the export bucket that receives the CUR 2.0 and Cost

@@ -8,7 +8,7 @@ Canonical documentation index for the `aws-cost-data-export` Terraform module (m
 
 ## What gets deployed (at a glance)
 
-- **Hardened S3 export bucket** — `softwareone-ccc-cur-{customer_id}-{random_suffix}`, with all four public-access-block flags on, `BucketOwnerEnforced` ownership, SSE-S3 (or optional SSE-KMS), versioning, a retention lifecycle rule, and a bucket policy that denies non-TLS access and limits service-principal writes to `s3:PutObject` on the bucket's objects for this account's own exports (`s3.tf`).
+- **Hardened S3 export bucket** — `swo-ccc-{management account ID}` (always 20 characters; CCC pipelines can derive it from the account ID), with all four public-access-block flags on, `BucketOwnerEnforced` ownership, SSE-S3 (or optional SSE-KMS), versioning, a retention lifecycle rule, and a bucket policy that denies non-TLS access and limits service-principal writes to `s3:PutObject` on the bucket's objects for this account's own exports (`s3.tf`).
 - **CUR 2.0 export** — `aws_bcmdataexports_export.cur` over the `COST_AND_USAGE_REPORT` table, written to the `cur2/` prefix (`exports.tf`).
 - **Legacy CUR report (on by default)** — `aws_cur_report_definition.legacy`, written to the `cur/` prefix for the CCC pipelines that still read the legacy format; set `enable_legacy_cur_export = false` to omit it (`exports.tf`).
 - **Optional Cost Optimization Hub export** — `aws_bcmdataexports_export.coh` over `COST_OPTIMIZATION_RECOMMENDATIONS`, written to the `coh/` prefix; created only when `enable_coh_export = true` (`exports.tf`).
@@ -92,7 +92,7 @@ The one syntactic trap: `data_query.table_configurations` is a **map** attribute
 
 ## Provider floor and upgrade guidance
 
-Constraints live only in `versions.tf` (Terraform `>= 1.5.0`, AWS `~> 5.20`, random `~> 3.6`).
+Constraints live only in `versions.tf` (Terraform `>= 1.5.0`, AWS `~> 5.20`). The random provider is no longer used.
 
 - `~> 5.20` means `>= 5.20.0, < 6.0.0` and resolves to the latest available 5.x.
 - The `aws_bcmdataexports_export` resource was introduced in provider **v5.34.0**, so it has an **effective floor of v5.34.0** within the `~> 5.20` range. **Do not pin below v5.34.0** or the export resources fail to resolve.
@@ -129,6 +129,8 @@ Order of operations for a full teardown that removes data:
 1. Set `enable_data_deletion = true`.
 2. `terraform apply` (updates the bucket's `force_destroy`).
 3. `terraform destroy` (removes role, exports, and the now-deletable bucket).
+
+- **Re-deploying into the same account after a teardown that kept the bucket:** the name `swo-ccc-<account ID>` is fixed, so a new apply fails because the bucket already exists. Import it first (`terraform import 'module.cost_data_export.aws_s3_bucket.export' swo-ccc-<account ID>`) or delete it.
 
 Full step detail is in [DEPLOYMENT.md](DEPLOYMENT.md#teardown).
 

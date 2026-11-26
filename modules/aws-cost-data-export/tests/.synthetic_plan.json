@@ -179,15 +179,6 @@
                   }
                 ]
               }
-            },
-            {
-              "address": "module.cost_data_export.random_string.bucket_suffix",
-              "mode": "managed",
-              "type": "random_string",
-              "name": "bucket_suffix",
-              "values": {
-                "length": 8
-              }
             }
           ]
         }

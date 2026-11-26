@@ -38,9 +38,5 @@ terraform {
       # owns the export control plane (exports must be created in us-east-1).
       configuration_aliases = [aws, aws.us_east_1]
     }
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.6"
-    }
   }
 }

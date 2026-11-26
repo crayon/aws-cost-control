@@ -26,6 +26,11 @@ by `local.module_version` in `locals.tf` (the single source of truth); entries h
   `externalid-set-while-disabled`).
 
 ### Changed
+- **Bucket name is now `swo-ccc-<management account ID>`** (approved 2026-11-25), replacing
+  `softwareone-ccc-cur-<customer_id>-<random 8>`. Always 20 characters, within the legacy CCC SQL
+  limit of 35, and derivable from the account ID. The random provider and `random_string.bucket_suffix`
+  are removed. **Breaking for existing deployments:** the bucket is replaced (S3 cannot rename);
+  data in the old bucket is not migrated.
 - `retention_days` default raised from 90 to 730 days (approved 2026-11-25). The CCC pipelines need at
   least 13 months of history, and expired months cannot be reloaded. The 30–730 range is unchanged.
 - Least privilege (steering rule 29): Cost Explorer narrowed from `ce:Get*/List*/Describe*` to the
