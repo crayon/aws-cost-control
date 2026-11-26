@@ -124,7 +124,7 @@ live in the module root (`modules/aws-cost-data-export/`).
 
 ### `versions.tf`
 - Declares `terraform { required_version = ">= 1.5.0" }` and `required_providers` for `aws ~> 5.20`
-  and `random ~> 3.6` (Requirements 15.1–15.4). **All** provider constraints live here and nowhere
+  (Requirements 15.1–15.4; the random provider was removed on 2026-11-25). **All** provider constraints live here and nowhere
   else (steering rule 4).
 - Declares the two provider **configuration aliases** the module expects via `configuration_aliases`
   inside `required_providers.aws` — `aws` (default/bucket region) and `aws.us_east_1` (control
@@ -165,13 +165,13 @@ exports land in `us-east-1` because the module pins those resources to `aws.us_e
 - `cur_query_statement` / `coh_query_statement` — computed SQL strings.
 - `export_format` / `export_compression` — derived from the CSV toggle (see Data Models).
 - `cur_prefix` / `coh_prefix` — distinct S3 prefixes.
-- `bucket_name` — `softwareone-ccc-cur-{customer_id}-{random_suffix}` (steering rule 31).
+- `bucket_name` — `swo-ccc-{management account ID}` (steering rule 31, revised 2026-11-25).
 
 ### `s3.tf`
 Owns the export bucket and every hardening sub-resource:
 `aws_s3_bucket`, `aws_s3_bucket_public_access_block`, `aws_s3_bucket_ownership_controls`,
 `aws_s3_bucket_server_side_encryption_configuration`, `aws_s3_bucket_lifecycle_configuration`,
-`aws_s3_bucket_versioning`, and `aws_s3_bucket_policy`. Also `random_string.bucket_suffix`.
+`aws_s3_bucket_versioning`, and `aws_s3_bucket_policy`.
 (Requirements 7, 8.)
 
 ### `exports.tf`
@@ -279,7 +279,7 @@ setting it changes only the format/compression fields.
 ### S3 layout / prefixes & manifest discovery
 
 ```
-s3://softwareone-ccc-cur-{customer_id}-{suffix}/
+s3://swo-ccc-{management account ID}/
 ├── cur2/                       # CUR 2.0 export root (Req 2)
 │   └── ccc-cur2-{customer_id}/
 │       ├── metadata/           # manifest + schema (BILLING_PERIOD partitioned)
@@ -393,7 +393,7 @@ security-critical inputs (steering rules 6–12).
 | `enable_kms_encryption` | bool | `false` | cross-var: requires `kms_key_arn` | no |
 | `kms_key_arn` | string | `null` | null or valid KMS ARN regex | no |
 | `bucket_region` | string | — | valid region; used for KMS ViaService + `s3_region` | no |
-| `retention_days` | number | `90` | `30 ≤ x ≤ 730` (Req 7.8) | no |
+| `retention_days` | number | `730` | `30 ≤ x ≤ 730` (Req 7.8) | no |
 | `enable_data_deletion` | bool | `false` | — | no |
 
 Cross-variable validation uses Terraform `validation` blocks that reference the constrained

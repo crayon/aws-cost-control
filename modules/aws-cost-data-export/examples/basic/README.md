@@ -9,9 +9,9 @@ inputs.
 Calling the module with the defaults provisions, in the **management/payer
 account**:
 
-- a hardened S3 export bucket (`softwareone-ccc-cur-{customer_id}-{suffix}`) with
+- a hardened S3 export bucket (`swo-ccc-{management account ID}`) with
   public-access block, TLS-only policy, SSE-S3 encryption, versioning, and a
-  90-day lifecycle;
+  730-day lifecycle;
 - the CUR 2.0 Data Export and the Cost Optimization Hub (COH) export, both
   created in `us-east-1`;
 - the `CCCIngestionRole` (cross-account, ExternalId-protected) and its scoped

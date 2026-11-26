@@ -62,14 +62,32 @@ variable "enable_coh_export" {
 
 variable "enable_legacy_cur_export" {
   type        = bool
-  default     = false
-  description = "Passed to the module's enable_legacy_cur_export: also deliver a legacy CUR report to cur/."
+  default     = true
+  description = "Passed to the module's enable_legacy_cur_export: also deliver a legacy CUR report to cur/ (default true, like the module)."
 }
 
 variable "legacy_cur_format" {
   type        = string
   default     = "textORcsv"
-  description = "Passed to the module's legacy_cur_format: textORcsv (gzip CSV) or Parquet."
+  description = "Passed to the module's legacy_cur_format: textORcsv (CSV) or Parquet."
+}
+
+variable "legacy_cur_compression" {
+  type        = string
+  default     = "ZIP"
+  description = "Passed to the module's legacy_cur_compression: ZIP (default) or GZIP for textORcsv; Parquet for Parquet."
+}
+
+variable "legacy_cur_report_versioning" {
+  type        = string
+  default     = "CREATE_NEW_REPORT"
+  description = "Passed to the module's legacy_cur_report_versioning: CREATE_NEW_REPORT (default) or OVERWRITE_REPORT."
+}
+
+variable "legacy_cur_include_split_cost_data" {
+  type        = bool
+  default     = false
+  description = "Passed to the module's legacy_cur_include_split_cost_data: also include split cost allocation data (default false)."
 }
 
 variable "enable_csv_output" {
@@ -80,7 +98,7 @@ variable "enable_csv_output" {
 
 variable "retention_days" {
   type        = number
-  default     = 90
+  default     = 730
   description = "Passed to the module's retention_days: days before exported files expire (30–730; validated by the module)."
 }
 

@@ -217,7 +217,7 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 
 1. THE Module SHALL pin Terraform to `>= 1.5.0`.
 2. THE Module SHALL pin the AWS provider to `~> 5.20`.
-3. THE Module SHALL pin the random provider to `~> 3.6`.
+3. THE Module SHALL NOT depend on the random provider (removed 2026-11-25 with the random bucket suffix).
 4. THE Module SHALL declare all provider constraints in `versions.tf` only.
 5. THE Module SHALL pass `terraform validate` with no errors.
 6. THE Module SHALL produce a `terraform plan` with no errors against the pinned provider set.
@@ -239,10 +239,10 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 
 #### Acceptance Criteria
 
-1. WHEN `enable_legacy_cur_export` is true, THE Module SHALL create one `aws_cur_report_definition` in us-east-1 that delivers to the `cur/` prefix of the Export_Bucket (DAILY, RESOURCES and SPLIT_COST_ALLOCATION_DATA, OVERWRITE_REPORT, closed reports refreshed).
+1. WHEN `enable_legacy_cur_export` is true, THE Module SHALL create one `aws_cur_report_definition` in us-east-1 that delivers to the `cur/` prefix of the Export_Bucket (DAILY, closed reports refreshed), with defaults matching the legacy pipeline: `CREATE_NEW_REPORT`, `ZIP`, RESOURCES only (SPLIT_COST_ALLOCATION_DATA opt-in).
 2. WHEN `enable_legacy_cur_export` is true, THE Module SHALL add the AWS-documented `billingreports.amazonaws.com` grants (GetBucketAcl/GetBucketPolicy on the bucket, PutObject on `bucket/*`) with `aws:SourceAccount` and `aws:SourceArn` = `arn:aws:cur:us-east-1:{account}:definition/*`, and SHALL grant the Ingestion_Role read on `cur/*`.
-3. WHEN `enable_legacy_cur_export` is false, THE Module SHALL create no legacy CUR resource, bucket grant, or read path.
-4. THE Module SHALL accept `legacy_cur_format` values `textORcsv` (GZIP) and `Parquet` only.
+3. WHEN `enable_legacy_cur_export` is false, THE Module SHALL create no legacy CUR resource, bucket grant, or read path. The default SHALL be true until the CCC pipelines read CUR 2.0.
+4. THE Module SHALL accept `legacy_cur_format` values `textORcsv` and `Parquet` only, and SHALL reject at plan time any `legacy_cur_compression` other than `ZIP`/`GZIP` for `textORcsv` and `Parquet` for `Parquet`.
 
 ## Correctness Properties (for later property-based / plan-based validation)
 

@@ -6,7 +6,6 @@ Everything that must be in place **before** you deploy `aws-cost-data-export`. F
 
 - **Terraform** `>= 1.5.0` (pinned in `versions.tf`).
 - **AWS provider** — resolves within `~> 5.20` (`>= 5.20.0, < 6.0.0`). The `aws_bcmdataexports_export` resource has an **effective floor of v5.34.0**, so the resolved provider must be `>= 5.34.0`. Do not pin below it.
-- **random provider** `~> 3.6` (used for the bucket-name suffix).
 - **AWS CLI / credentials** for the **management account** with permission to create S3, IAM, and AWS Data Exports resources. Credentials are needed at `plan` time as well as `apply` time — the configuration reads `data.aws_caller_identity.current` (an STS `GetCallerIdentity` call), so a plan cannot complete without valid credentials.
 
 ## Account context
@@ -33,6 +32,16 @@ Creating a `COST_OPTIMIZATION_RECOMMENDATIONS` export requires the Data Exports 
 
 - AWS **Data Exports** and **CUR 2.0** must be available in the account. Exports are created in the `us-east-1` control plane regardless of the bucket region.
 - The **primary billing view** must exist. The CUR export sets `BILLING_VIEW_ARN = arn:{partition}:billing::{account_id}:billingview/primary`; this `billingview/primary` view is the default billing view and must be resolvable in the management account.
+
+## Cost Explorer rightsizing recommendations (manual step, required)
+
+CCC calls `ce:GetRightsizingRecommendation`, and the legacy CCC reports include its results. AWS returns nothing until rightsizing recommendations are switched on, and there is no API or Terraform resource for it, so the customer must do it once in the console:
+
+1. Sign in to the **management account** (only a management or standalone account can enable it).
+2. Open the [Billing and Cost Management console](https://console.aws.amazon.com/costmanagement/) → **Cost Management preferences**.
+3. On the **General** tab, under **Rightsizing - legacy**, select **Enable Rightsizing recommendations**, then **Save preferences**.
+
+Recommendations can take up to 24 hours to appear. Once enabled, they cover the member accounts as well, unless the management account blocks member access. Source: [AWS — Getting started with rightsizing recommendations](https://docs.aws.amazon.com/cost-management/latest/userguide/rr-getting-started.html).
 
 ## CCC-supplied trust inputs
 

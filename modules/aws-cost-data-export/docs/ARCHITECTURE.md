@@ -54,14 +54,15 @@ Both modes are served by the same `Ingestion_Role` — no extra roles:
 ## S3 layout
 
 ```
-s3://softwareone-ccc-cur-{customer_id}-{suffix}/
+s3://swo-ccc-{management account ID}/
 ├── cur2/                       # CUR 2.0 export root
 │   └── ccc-cur2-{customer_id}/
 │       ├── metadata/           # manifest + schema
 │       └── data/               # Parquet (or CSV.gz) partitions
 ├── cur/                        # Legacy CUR root (when enable_legacy_cur_export = true)
 │   └── ccc-cur-legacy-{customer_id}/
-│       └── {yyyymmdd}-{yyyymmdd}/  # per billing period: Manifest.json + .csv.gz (or .parquet)
+│       └── {yyyymmdd}-{yyyymmdd}/  # per billing period: Manifest.json (points to the latest assembly)
+│           └── {assemblyId}/       # one per delivery (CREATE_NEW_REPORT): .csv.zip (or .csv.gz / .parquet)
 └── coh/                        # Cost Optimization Hub export root (when enabled)
     └── ccc-coh-{customer_id}/
         ├── metadata/
@@ -82,7 +83,7 @@ The exports are created with `depends_on = [aws_s3_bucket_policy.export]` becaus
 | `providers.tf` | Documentation-only provider **consumption contract** (no provider blocks, no resources) |
 | `locals.tf` | `module_version`, `common_tags`, the enumerated CUR/COH column lists and query statements, prefixes, bucket name, format/compression toggle, billing-view ARN |
 | `variables.tf` | All input variables with `description` + `validation` |
-| `s3.tf` | Export bucket, random suffix, all hardening sub-resources, and the bucket policy |
+| `s3.tf` | Export bucket, all hardening sub-resources, and the bucket policy |
 | `exports.tf` | `aws_bcmdataexports_export.cur` (always) and `.coh` (via `count`) on the `aws.us_east_1` provider |
 | `iam.tf` | `Ingestion_Role`, its trust policy, and its inline scoped-permissions policy |
 | `outputs.tf` | Onboarding outputs (`external_id` marked sensitive) |

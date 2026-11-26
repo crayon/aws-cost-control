@@ -4,7 +4,7 @@ Step-by-step execution guide for `aws-cost-data-export`. For prerequisites see [
 
 ## Step 0 — Confirm prerequisites
 
-Work through [PREREQUISITES.md](PREREQUISITES.md) first. In particular: you are in the **management account** with valid credentials, the `AWSServiceRoleForBCMDataExports` service-linked role exists (needed for the COH export), and you have the CCC-supplied `external_id`, `external_principal_account_id`, and `external_principal_role_name`.
+Work through [PREREQUISITES.md](PREREQUISITES.md) first. In particular: you are in the **management account** with valid credentials, the `AWSServiceRoleForBCMDataExports` service-linked role exists (needed for the COH export), Cost Explorer **rightsizing recommendations are enabled** (a console-only step, see [PREREQUISITES.md](PREREQUISITES.md#cost-explorer-rightsizing-recommendations-manual-step-required)), and you have the CCC-supplied `external_id`, `external_principal_account_id`, and `external_principal_role_name`.
 
 ## Step 1 — Write the caller configuration
 
@@ -42,7 +42,7 @@ module "cost_data_export" {
 
   # Region & lifecycle
   bucket_region  = "eu-west-1"
-  retention_days = 90
+  retention_days = 730
 
   # Feature toggles (defaults shown)
   enable_coh_export     = true
@@ -94,8 +94,10 @@ Expect the plan to create:
 - the export bucket (`aws_s3_bucket.export`) plus its hardening sub-resources — public-access block, ownership controls, SSE configuration, versioning, lifecycle — and the bucket policy;
 - the CUR 2.0 export (`aws_bcmdataexports_export.cur`);
 - the Cost Optimization Hub export (`aws_bcmdataexports_export.coh`) **when** `enable_coh_export = true`;
-- the `Ingestion_Role` and its inline scoped policy;
-- the `random_string.bucket_suffix` used in the bucket name.
+- the legacy CUR report (`aws_cur_report_definition.legacy`) **when** `enable_legacy_cur_export = true` (the default);
+- the `Ingestion_Role` and its inline scoped policy.
+
+The bucket is named `swo-ccc-<management account ID>`.
 
 **Credentials at plan time:** the configuration reads `data.aws_caller_identity.current` (an STS `GetCallerIdentity` call), so the plan needs valid management-account credentials and cannot complete fully offline.
 
@@ -125,7 +127,10 @@ terraform output -raw external_id
   ```bash
   aws s3 ls "s3://$(terraform output -raw export_bucket_name)/cur2/"
   aws s3 ls "s3://$(terraform output -raw export_bucket_name)/coh/"     # only if enable_coh_export = true
+  aws s3 ls "s3://$(terraform output -raw export_bucket_name)/cur/"     # legacy CUR (on by default)
   ```
+
+- **Confirm rightsizing recommendations are enabled.** In the management account, Cost Management preferences → General → **Rightsizing - legacy** must show as enabled. If it isn't, `ce:GetRightsizingRecommendation` returns no recommendations and the corresponding CCC reports stay empty. Allow up to 24 hours after enabling.
 
 - **Confirm cross-account assumption** works with the ExternalId. From a CCC-side principal that matches `external_principal_account_id` / `external_principal_role_name`:
 
@@ -147,6 +152,7 @@ terraform output -raw external_id
   1. Set `enable_data_deletion = true`.
   2. `terraform apply` (so the bucket's `force_destroy` flips to `true`).
   3. `terraform destroy` (removes role, exports, and the now-deletable bucket).
+- **Re-deploying into the same account after a teardown that kept the bucket:** the name `swo-ccc-<account ID>` is fixed, so a new apply fails because the bucket already exists. Import it first (`terraform import 'module.cost_data_export.aws_s3_bucket.export' swo-ccc-<account ID>`) or delete it.
 
 ## Validation and negative-path testing
 

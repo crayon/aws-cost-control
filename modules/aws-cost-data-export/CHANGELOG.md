@@ -11,10 +11,14 @@ by `local.module_version` in `locals.tf` (the single source of truth); entries h
 ### Added
 - Carbon emissions read on the `Ingestion_Role`: `sustainability:GetEstimatedCarbonEmissions` and
   `sustainability:GetEstimatedCarbonEmissionsDimensionValues`.
-- Optional legacy CUR report (`enable_legacy_cur_export`, default `false`; `legacy_cur_format`
+- Legacy CUR report (`enable_legacy_cur_export`, **default `true`** until the CCC pipelines read
+  CUR 2.0; `legacy_cur_format`
   `textORcsv` or `Parquet`) via `aws_cur_report_definition` in us-east-1, delivered to `cur/` in the
-  same bucket: DAILY, RESOURCES + SPLIT_COST_ALLOCATION_DATA, OVERWRITE_REPORT, closed months
-  refreshed. When enabled, the bucket policy adds the AWS-documented `billingreports.amazonaws.com`
+  same bucket: DAILY, closed months refreshed. Defaults match the legacy CCC pipeline:
+  `CREATE_NEW_REPORT` (one `<assemblyId>/` subfolder per delivery), `ZIP`, resource IDs only;
+  configurable via `legacy_cur_compression`, `legacy_cur_report_versioning` and
+  `legacy_cur_include_split_cost_data`. `CREATE_NEW_REPORT` keeps every delivery, so storage grows
+  with retention. When enabled, the bucket policy adds the AWS-documented `billingreports.amazonaws.com`
   grants and the `Ingestion_Role` can also read `cur/*`. New output `legacy_cur_report_name`.
 - `require_external_id` (default `true`) and the `external_id_enforced` output. With `false`, the
   `Ingestion_Role` trust policy omits the `sts:ExternalId` condition and `external_id` must be
@@ -22,6 +26,13 @@ by `local.module_version` in `locals.tf` (the single source of truth); entries h
   `externalid-set-while-disabled`).
 
 ### Changed
+- **Bucket name is now `swo-ccc-<management account ID>`** (approved 2026-11-25), replacing
+  `softwareone-ccc-cur-<customer_id>-<random 8>`. Always 20 characters, within the legacy CCC SQL
+  limit of 35, and derivable from the account ID. The random provider and `random_string.bucket_suffix`
+  are removed. **Breaking for existing deployments:** the bucket is replaced (S3 cannot rename);
+  data in the old bucket is not migrated.
+- `retention_days` default raised from 90 to 730 days (approved 2026-11-25). The CCC pipelines need at
+  least 13 months of history, and expired months cannot be reloaded. The 30–730 range is unchanged.
 - Least privilege (steering rule 29): Cost Explorer narrowed from `ce:Get*/List*/Describe*` to the
   four actions CCC calls (`GetCostForecast`, `GetReservationPurchaseRecommendation`,
   `GetRightsizingRecommendation`, `GetSavingsPlansPurchaseRecommendation`); Organizations narrowed
