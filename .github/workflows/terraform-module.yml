@@ -235,7 +235,7 @@ jobs:
 
       - name: Configure AWS credentials (sandbox, OIDC)
         if: ${{ steps.guard.outputs.run == 'true' }}
-        uses: aws-actions/configure-aws-credentials@v4 # pinned: major tag
+        uses: aws-actions/configure-aws-credentials@v5 # pinned: major tag
         with:
           role-to-assume: ${{ secrets.AWS_SANDBOX_ROLE_ARN }}
           aws-region: ${{ secrets.AWS_REGION }}
