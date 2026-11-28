@@ -46,6 +46,12 @@ variable "external_principal_role_name" {
   description = "Pass-through: External_Principal role name (no module default)."
 }
 
+variable "enable_optimization_enrollment" {
+  type        = bool
+  default     = true
+  description = "Pass-through: enroll the Organization in COH and Compute Optimizer (mirrors module default true)."
+}
+
 variable "enable_legacy_cur_export" {
   type        = bool
   default     = true

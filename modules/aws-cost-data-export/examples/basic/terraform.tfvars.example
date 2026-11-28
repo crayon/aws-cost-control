@@ -51,6 +51,7 @@ bucket_region = "eu-west-1"
 # --- Optional settings (module defaults shown; remove or change as needed) ---
 
 # Exports: Cost Optimization Hub needs COH enabled in the Organization.
+enable_optimization_enrollment = true  # Cost Optimization Hub + Compute Optimizer, never opted out on destroy
 enable_coh_export        = true
 enable_csv_output        = false # false = Parquet, true = gzip CSV (CUR 2.0 / COH)
 enable_legacy_cur_export = true  # legacy CUR to cur/; on until the CCC pipelines read CUR 2.0
