@@ -134,6 +134,20 @@ variable "enable_coh_export" {
   type        = bool
   default     = true
   description = "When true (default), provisions the optional Cost Optimization Hub export (COST_OPTIMIZATION_RECOMMENDATIONS) to the coh/ prefix; when false the COH export is absent from the plan."
+
+  validation {
+    # The COH export only works once the Organization is enrolled in Cost
+    # Optimization Hub (CreateExport otherwise fails with "unable to create an
+    # export against this Table"). Fail at plan time instead.
+    condition     = !var.enable_coh_export || var.enable_optimization_enrollment
+    error_message = "enable_coh_export requires enable_optimization_enrollment = true (AWS only accepts the Cost Optimization Hub export once the Organization is enrolled)."
+  }
+}
+
+variable "enable_optimization_enrollment" {
+  type        = bool
+  default     = true
+  description = "When true (default), enrolls the Organization (management and all member accounts) in Cost Optimization Hub and Compute Optimizer, so AWS produces the recommendations CCC reads. Destroy or false never opts out: Terraform only stops managing the enrollment (lifecycle destroy = false)."
 }
 
 variable "enable_legacy_cur_export" {
@@ -164,7 +178,7 @@ variable "legacy_cur_compression" {
   }
 
   validation {
-    # Cross-variable guard (needs Terraform >= 1.9, like the kms_key_arn guard):
+    # Cross-variable guard (Terraform >= 1.9, like the kms_key_arn guard):
     # the legacy CUR API accepts ZIP/GZIP only with textORcsv and Parquet only
     # with Parquet. Fail at plan time instead of at the AWS API.
     condition     = (var.legacy_cur_format == "Parquet") == (var.legacy_cur_compression == "Parquet")
