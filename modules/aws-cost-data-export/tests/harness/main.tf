@@ -36,6 +36,7 @@ module "cost_data_export" {
   # Export format & feature toggles
   enable_csv_output                  = var.enable_csv_output
   enable_coh_export                  = var.enable_coh_export
+  enable_optimization_enrollment     = var.enable_optimization_enrollment
   enable_legacy_cur_export           = var.enable_legacy_cur_export
   legacy_cur_format                  = var.legacy_cur_format
   legacy_cur_compression             = var.legacy_cur_compression

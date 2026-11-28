@@ -60,6 +60,12 @@ variable "enable_coh_export" {
   description = "Passed to the module's enable_coh_export. Requires Cost Optimization Hub to be enrolled in the account."
 }
 
+variable "enable_optimization_enrollment" {
+  type        = bool
+  default     = true
+  description = "Passed to the module's enable_optimization_enrollment: enroll the Organization in Cost Optimization Hub and Compute Optimizer (never opted out on destroy)."
+}
+
 variable "enable_legacy_cur_export" {
   type        = bool
   default     = true

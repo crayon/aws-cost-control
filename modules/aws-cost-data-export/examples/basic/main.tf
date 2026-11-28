@@ -23,7 +23,7 @@ terraform {
   # Providers are inherited via the module's own required_providers /
   # configuration_aliases contract (declared in the module's versions.tf).
   # A root module only needs to pin the Terraform core version here.
-  required_version = ">= 1.9.0"
+  required_version = ">= 1.16.0"
 }
 
 # Default provider — owns the export bucket and IAM. Region is the customer's
@@ -73,7 +73,8 @@ module "cost_data_export" {
   # Teardown control — false (default) retains a non-empty bucket on destroy.
   enable_data_deletion = var.enable_data_deletion
 
-  enable_coh_export = var.enable_coh_export
+  enable_coh_export              = var.enable_coh_export
+  enable_optimization_enrollment = var.enable_optimization_enrollment
 
   # Optional legacy CUR report for consumers that cannot read CUR 2.0 yet.
   enable_legacy_cur_export           = var.enable_legacy_cur_export

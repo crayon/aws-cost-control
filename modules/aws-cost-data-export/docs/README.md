@@ -11,6 +11,7 @@ Canonical documentation index for the `aws-cost-data-export` Terraform module (m
 - **Hardened S3 export bucket** — `swo-ccc-{management account ID}` (always 20 characters; CCC pipelines can derive it from the account ID), with all four public-access-block flags on, `BucketOwnerEnforced` ownership, SSE-S3 (or optional SSE-KMS), versioning, a retention lifecycle rule, and a bucket policy that denies non-TLS access and limits service-principal writes to `s3:PutObject` on the bucket's objects for this account's own exports (`s3.tf`).
 - **CUR 2.0 export** — `aws_bcmdataexports_export.cur` over the `COST_AND_USAGE_REPORT` table, written to the `cur2/` prefix (`exports.tf`).
 - **Legacy CUR report (on by default)** — `aws_cur_report_definition.legacy`, written to the `cur/` prefix for the CCC pipelines that still read the legacy format; set `enable_legacy_cur_export = false` to omit it (`exports.tf`).
+- **Organization enrollment in Cost Optimization Hub and Compute Optimizer** (on by default) — `optimization.tf`; a management-account setting that enrolls every account in all regions so AWS generates rightsizing, idle-resource and savings recommendations. Destroy leaves the enrollment on.
 - **Optional Cost Optimization Hub export** — `aws_bcmdataexports_export.coh` over `COST_OPTIMIZATION_RECOMMENDATIONS`, written to the `coh/` prefix; created only when `enable_coh_export = true` (`exports.tf`).
 - **Least-privilege cross-account `Ingestion_Role`** — the read-only role CCC assumes (with an ExternalId unless `require_external_id = false`) to read the bucket and call scoped cost, recommendation, emissions and account-list APIs (`iam.tf`).
 
@@ -45,7 +46,8 @@ All inputs are declared in `variables.tf`. Security-critical inputs have **no de
 | `external_id` | string (sensitive) | `null` | conditional | Shared secret enforced via the `sts:ExternalId` trust condition. Minimum 16 characters. Required when `require_external_id = true`; must be unset when `false`. |
 | `ingestion_role_name` | string | — | yes | Name of the management-account `Ingestion_Role`. Supplied by SoftwareOne at contract signing; must match the role name the CCC ingestion calls. |
 | `enable_csv_output` | bool | `false` | no | `true` delivers exports as gzip CSV (`TEXT_OR_CSV`/`GZIP`); `false` uses Parquet (`PARQUET`/`PARQUET`). |
-| `enable_coh_export` | bool | `true` | no | `true` provisions the Cost Optimization Hub export to `coh/`; `false` omits it from the plan entirely. |
+| `enable_optimization_enrollment` | bool | `true` | no | Enrolls the Organization (management + all member accounts, all regions) in Cost Optimization Hub and Compute Optimizer so AWS produces the recommendations CCC reads. Never opted out on destroy or when set to `false` (`lifecycle { destroy = false }`). |
+| `enable_coh_export` | bool | `true` | no | `true` provisions the Cost Optimization Hub export to `coh/`; `false` omits it from the plan entirely. Requires `enable_optimization_enrollment = true` (validated). |
 | `enable_legacy_cur_export` | bool | `true` | no | On by default until the CCC pipelines read CUR 2.0. `true` also delivers a legacy Cost and Usage Report (`aws_cur_report_definition`) to `cur/` for consumers that cannot read CUR 2.0 yet. Adds the `billingreports.amazonaws.com` bucket grants and `cur/*` read access only when enabled. |
 | `legacy_cur_format` | string | `textORcsv` | no | Legacy CUR format: `textORcsv` (CSV) or `Parquet`. Used only when `enable_legacy_cur_export = true`. |
 | `legacy_cur_compression` | string | `ZIP` | no | `ZIP` or `GZIP` with `textORcsv`; `Parquet` with `Parquet` (validated). |
@@ -94,11 +96,11 @@ The one syntactic trap: `data_query.table_configurations` is a **map** attribute
 
 ## Provider floor and upgrade guidance
 
-Constraints live only in `versions.tf` (Terraform `>= 1.9.0`, AWS `~> 5.20`). The random provider is no longer used.
+Constraints live only in `versions.tf`: Terraform `>= 1.16.0`, AWS provider `~> 6.0` (locked to the newest 6.x, 6.74.0 at release). The random provider is not used.
 
-- `~> 5.20` means `>= 5.20.0, < 6.0.0` and resolves to the latest available 5.x.
-- The `aws_bcmdataexports_export` resource was introduced in provider **v5.34.0**, so it has an **effective floor of v5.34.0** within the `~> 5.20` range. **Do not pin below v5.34.0** or the export resources fail to resolve.
-- Before any move to provider **v6.x** (a breaking major bump), **re-verify the `aws_bcmdataexports_export` schema** against the v6 docs; the schema shape above is verified only for the pinned 5.x line.
+- `~> 6.0` means `>= 6.0.0, < 7.0.0`; Dependabot proposes new 6.x releases weekly, and CI must pass before they are merged.
+- The module moved from 5.x on 2026-11-28 after diffing the 5.100.0 and 6.74.0 schemas for every resource it uses. The only relevant change: `aws_s3_bucket.region` now means the region the resource is managed in, so the module reads the bucket's own region from `bucket_region`.
+- Before a move to **7.x**, diff the schemas again for `aws_s3_bucket*`, `aws_bcmdataexports_export`, `aws_cur_report_definition`, `aws_iam_role*`, the two enrollment resources and the `aws_caller_identity` / `aws_partition` / `aws_iam_policy_document` data sources, read the upgrade guide, and plan against a test account.
 
 ## Least-privilege rationale (for security reviewers)
 

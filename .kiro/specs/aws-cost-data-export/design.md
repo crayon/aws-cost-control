@@ -45,7 +45,7 @@ A legacy module (`modules/aws_cc`, since **removed** from this repository) used 
 | Destination | `output_settings { destination_type, s3_destination { bucket_arn, prefix } }` | `destination_configurations { s3_destination { s3_bucket, s3_prefix, s3_region, s3_output_configurations {…} } }` |
 | Cadence value | `schedule { frequency = "DAILY" }` | `refresh_cadence { frequency = "SYNCHRONOUS" }` (only `SYNCHRONOUS` is valid) |
 
-**Version caveat:** The `aws_bcmdataexports_export` resource was introduced in a 5.x minor release
+**Version caveat (historical; since 2026-11-28 the module pins `~> 6.0`, re-verified against 6.74.0):** The `aws_bcmdataexports_export` resource was introduced in a 5.x minor release
 **after 5.20.0** (provider v5.34.0). The steering pin `~> 5.20` means `>= 5.20.0, < 6.0.0`, which
 resolves to the latest available 5.x and therefore **includes** this resource. The design keeps
 the `~> 5.20` constraint per steering, but `versions.tf` will carry an inline comment recording
@@ -123,7 +123,7 @@ The module follows one-concern-per-file modular design (project-standards Unit 2
 live in the module root (`modules/aws-cost-data-export/`).
 
 ### `versions.tf`
-- Declares `terraform { required_version = ">= 1.9.0" }` and `required_providers` for `aws ~> 5.20`
+- Declares `terraform { required_version = ">= 1.16.0" }` and `required_providers` for `aws ~> 6.0`
   (Requirements 15.1–15.4; the random provider was removed on 2026-11-25). **All** provider constraints live here and nowhere
   else (steering rule 4).
 - Declares the two provider **configuration aliases** the module expects via `configuration_aliases`
@@ -604,7 +604,7 @@ validate`/plan with the specific `error_message`, proving no silent fallback (Re
   target partition.
 - Provider issue #46402 (table_configurations changes force replacement) is acceptable given fixed
   config values; documented in README.
-- Effective provider floor for `aws_bcmdataexports_export` is v5.34.0 within the `~> 5.20` pin —
+- (Revised 2026-11-28: the module now pins `~> 6.0`; the v5.34.0 floor below is historical.) Effective provider floor for `aws_bcmdataexports_export` was v5.34.0 within the `~> 5.20` pin —
   recorded inline in `versions.tf`.
 - Member-account first-hand inventory was intentionally descoped in favor of org-level recommendation
   and cost feeds (consolidated CUR 2.0 + org-level APIs); this is reversible if CCC later requires

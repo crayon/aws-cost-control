@@ -86,7 +86,8 @@ The exports are created with `depends_on = [aws_s3_bucket_policy.export]` becaus
 | `locals.tf` | `module_version`, `common_tags`, the enumerated CUR/COH column lists and query statements, prefixes, bucket name, format/compression toggle, billing-view ARN |
 | `variables.tf` | All input variables with `description` + `validation` |
 | `s3.tf` | Export bucket, all hardening sub-resources, and the bucket policy |
-| `exports.tf` | `aws_bcmdataexports_export.cur` (always) and `.coh` (via `count`) on the `aws.us_east_1` provider |
+| `exports.tf` | `aws_bcmdataexports_export.cur` (always), `.coh` (via `count`) on the `aws.us_east_1` provider, and the legacy `aws_cur_report_definition` |
+| `optimization.tf` | Organization enrollment in Compute Optimizer and Cost Optimization Hub (count-gated, `destroy = false`) |
 | `iam.tf` | `Ingestion_Role`, its trust policy, and its inline scoped-permissions policy |
 | `outputs.tf` | Onboarding outputs (`external_id` marked sensitive) |
 
