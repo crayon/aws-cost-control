@@ -94,7 +94,7 @@ The one syntactic trap: `data_query.table_configurations` is a **map** attribute
 
 ## Provider floor and upgrade guidance
 
-Constraints live only in `versions.tf` (Terraform `>= 1.5.0`, AWS `~> 5.20`). The random provider is no longer used.
+Constraints live only in `versions.tf` (Terraform `>= 1.9.0`, AWS `~> 5.20`). The random provider is no longer used.
 
 - `~> 5.20` means `>= 5.20.0, < 6.0.0` and resolves to the latest available 5.x.
 - The `aws_bcmdataexports_export` resource was introduced in provider **v5.34.0**, so it has an **effective floor of v5.34.0** within the `~> 5.20` range. **Do not pin below v5.34.0** or the export resources fail to resolve.

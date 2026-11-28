@@ -23,7 +23,7 @@ terraform {
   # Providers are inherited via the module's own required_providers /
   # configuration_aliases contract (declared in the module's versions.tf).
   # A root module only needs to pin the Terraform core version here.
-  required_version = ">= 1.5.0"
+  required_version = ">= 1.9.0"
 }
 
 # Default provider — owns the export bucket and IAM. Region is the customer's

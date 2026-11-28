@@ -123,7 +123,7 @@ The module follows one-concern-per-file modular design (project-standards Unit 2
 live in the module root (`modules/aws-cost-data-export/`).
 
 ### `versions.tf`
-- Declares `terraform { required_version = ">= 1.5.0" }` and `required_providers` for `aws ~> 5.20`
+- Declares `terraform { required_version = ">= 1.9.0" }` and `required_providers` for `aws ~> 5.20`
   (Requirements 15.1–15.4; the random provider was removed on 2026-11-25). **All** provider constraints live here and nowhere
   else (steering rule 4).
 - Declares the two provider **configuration aliases** the module expects via `configuration_aliases`

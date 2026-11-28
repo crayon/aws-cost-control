@@ -55,7 +55,8 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
 - **Standard tags** on every taggable resource: `Product`, `ManagedBy`, `CustomerId`, `Version`,
   `Environment`, `Owner`.
 - **Two-provider contract** (`configuration_aliases = [aws, aws.us_east_1]`) and pinning in
-  `versions.tf`: Terraform `>= 1.5.0`, AWS `~> 5.20` (effective floor v5.34.0).
+  `versions.tf`: Terraform `>= 1.9.0` (CI tests on the newest stable release, 1.17.2), AWS `~> 5.20`
+  (effective floor v5.34.0; locked at 5.100.0, the newest 5.x). Dependabot proposes updates weekly.
 - **Tests** (`tests/`): 8 negative-path fixtures, plan-JSON assertions and an offline assertion
   self-test; `./verify.sh` runs all offline gates.
 - **Runnable example** (`examples/basic`) that forwards every module input and guards the target
@@ -85,5 +86,3 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
   (on the CCC roadmap). Risk: CCC must verify customer ownership of each management account ID at
   onboarding (confused-deputy). Exit: set `require_external_id = true` per customer and re-apply
   (in-place role update), then remove the toggle. Marked `TODO(debt)` in `iam.tf`.
-- Cross-variable validations (`kms_key_arn`, `external_id`, `legacy_cur_compression`) need
-  Terraform >= 1.9, but `versions.tf` declares `>= 1.5.0`.
