@@ -116,7 +116,7 @@ run_gate() {
 # Preconditions (missing REQUIRED tooling is a setup error, not a gate failure)
 # =============================================================================
 if ! has_tool terraform; then
-  printf 'SETUP ERROR: terraform is not installed / not on PATH (need >= 1.5.0).\n' >&2
+  printf 'SETUP ERROR: terraform is not installed / not on PATH (need >= 1.9.0).\n' >&2
   exit 3
 fi
 if ! has_tool bash; then

@@ -12,7 +12,7 @@ The module supports two consumption modes: a **one-time cost report** (external 
 
 This is a fresh build. There is no legacy CUR, no legacy-CUR reader, and no backward-compatibility behavior. A legacy module (`modules/aws_cc`, since **removed** from this repository) used a known-incorrect `aws_bcm_data_exports_export` schema and data selection; it is **not** the target.
 
-The verification bar for this iteration is `terraform validate` and `terraform plan` against the pinned provider set (AWS `~> 5.20`, random `~> 3.6`, Terraform `>= 1.5.0`). A sandbox account exists for real applies in a later iteration.
+The verification bar for this iteration is `terraform validate` and `terraform plan` against the pinned provider set (AWS `~> 5.20`, random `~> 3.6`, Terraform `>= 1.9.0`). A sandbox account exists for real applies in a later iteration.
 
 ## Glossary
 
@@ -215,7 +215,7 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 
 #### Acceptance Criteria
 
-1. THE Module SHALL pin Terraform to `>= 1.5.0`.
+1. THE Module SHALL pin Terraform to `>= 1.9.0` (the oldest version that supports its cross-variable validations), and CI SHALL test on the newest stable Terraform release.
 2. THE Module SHALL pin the AWS provider to `~> 5.20`.
 3. THE Module SHALL NOT depend on the random provider (removed 2026-11-25 with the random bucket suffix).
 4. THE Module SHALL declare all provider constraints in `versions.tf` only.
