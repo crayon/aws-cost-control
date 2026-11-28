@@ -4,7 +4,7 @@ Everything that must be in place **before** you deploy `aws-cost-data-export`. F
 
 ## Tooling
 
-- **Terraform** `>= 1.5.0` (pinned in `versions.tf`).
+- **Terraform** `>= 1.9` in practice: the cross-variable validations need it (`versions.tf` still declares `>= 1.5.0`; tracked as known debt).
 - **AWS provider** — resolves within `~> 5.20` (`>= 5.20.0, < 6.0.0`). The `aws_bcmdataexports_export` resource has an **effective floor of v5.34.0**, so the resolved provider must be `>= 5.34.0`. Do not pin below it.
 - **AWS CLI / credentials** for the **management account** with permission to create S3, IAM, and AWS Data Exports resources. Credentials are needed at `plan` time as well as `apply` time — the configuration reads `data.aws_caller_identity.current` (an STS `GetCallerIdentity` call), so a plan cannot complete without valid credentials.
 
@@ -43,15 +43,17 @@ CCC calls `ce:GetRightsizingRecommendation`, and the legacy CCC reports include 
 
 Recommendations can take up to 24 hours to appear. Once enabled, they cover the member accounts as well, unless the management account blocks member access. Source: [AWS — Getting started with rightsizing recommendations](https://docs.aws.amazon.com/cost-management/latest/userguide/rr-getting-started.html).
 
-## CCC-supplied trust inputs
+## Values supplied by SoftwareOne at contract signing
 
-Obtain these from SoftwareOne before deploying and pass them as variables:
+CCC only reads data from accounts under contract. With the contract, SoftwareOne hands over these inputs; pass them as variables exactly as given:
 
-- **`external_id`** — the per-customer ExternalId secret issued by SoftwareOne. Must be **at least 16 characters** (enforced by validation). It is a sensitive variable; deliver it out-of-band, never in plan output. Not used while `require_external_id = false` (approved exception until CCC sends ExternalId; see CHANGELOG, Unreleased).
+- **`customer_id`** — your unique customer identifier. It ends up in the export and report names, and CCC uses it to confirm the account belongs to your contract before the first pull.
 - **`external_principal_account_id`** — the CCC `External_Principal` AWS account ID (12 digits).
 - **`external_principal_role_name`** — the CCC `External_Principal` IAM role name.
+- **`ingestion_role_name`** — the name of the role this module creates for CCC; it must match what the CCC ingestion calls.
+- **`external_id`** (only when SoftwareOne asks you to enforce it, `require_external_id = true`) — the per-customer ExternalId, at least 16 characters, delivered separately and never committed. While the CCC ingestion cannot send one, use `require_external_id = false` and leave it unset (approved exception; see CHANGELOG, Known debt).
 
-These three combine into the `Ingestion_Role` trust policy (principal ARN + `sts:ExternalId` condition).
+The account ID and role names combine into the `Ingestion_Role` trust policy.
 
 ## Two AWS provider configurations
 
@@ -60,7 +62,7 @@ The module configures no provider internally and declares `configuration_aliases
 - **`aws`** (default) — the customer's bucket/IAM region.
 - **`aws.us_east_1`** — an alias pinned to `us-east-1` for the Data Exports control plane.
 
-The exact wiring is shown in [DEPLOYMENT.md](DEPLOYMENT.md#step-1--write-the-caller-configuration).
+The exact wiring is shown in [DEPLOYMENT.md](DEPLOYMENT.md#step-3--write-the-configuration).
 
 ## Optional: customer-managed KMS key
 
