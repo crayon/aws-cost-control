@@ -129,8 +129,7 @@ variable "external_id" {
 
 variable "ingestion_role_name" {
   type        = string
-  default     = "CCCIngestionRole"
-  description = "Name of the management-account Ingestion_Role that CCC assumes. Must match the role ARN the CCC ingestion calls sts:AssumeRole on. Defaults to the module default, CCCIngestionRole."
+  description = "Name of the management-account Ingestion_Role that CCC assumes. Supplied by SoftwareOne at contract signing; must match the role ARN the CCC ingestion calls sts:AssumeRole on."
 }
 
 variable "bucket_region" {

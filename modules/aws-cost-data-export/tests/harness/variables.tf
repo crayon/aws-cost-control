@@ -91,7 +91,6 @@ variable "external_id" {
 
 variable "ingestion_role_name" {
   type        = string
-  default     = "CCCIngestionRole"
   description = "Pass-through: ingestion role name."
 }
 

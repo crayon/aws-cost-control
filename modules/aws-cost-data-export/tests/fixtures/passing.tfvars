@@ -35,6 +35,7 @@ owner       = "team/finops"
 # --- Cross-account trust -----------------------------------------------------
 external_principal_account_id = "084528496314"
 external_principal_role_name  = "CCCExternalPrincipalRole"
+ingestion_role_name           = "CCCIngestionRole"
 external_id                   = "test-external-id-0123456789"
 
 # --- Encryption (SSE-S3; KMS off to keep the fixture simple) ------------------

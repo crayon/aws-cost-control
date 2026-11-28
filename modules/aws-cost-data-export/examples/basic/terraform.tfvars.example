@@ -34,7 +34,7 @@ owner = "team/finops"
 external_principal_account_id = "000000000000"
 external_principal_role_name  = "CCCExternalPrincipalRole"
 
-# Management-account role name CCC assumes (module default CCCIngestionRole).
+# Management-account role name CCC assumes. Supplied by SoftwareOne at contract signing.
 ingestion_role_name = "CCCIngestionRole"
 
 # Keep true. false is an approved exception only while CCC cannot send an

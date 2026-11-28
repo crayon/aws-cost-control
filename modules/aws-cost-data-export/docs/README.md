@@ -43,7 +43,7 @@ All inputs are declared in `variables.tf`. Security-critical inputs have **no de
 | `external_principal_role_name` | string | — | yes | IAM role name of the CCC principal; combined with the account ID to form the trust principal ARN. |
 | `require_external_id` | bool | `true` | no | `true` adds the `sts:ExternalId` trust condition. `false` is an approved exception (see CHANGELOG, Unreleased) for while CCC cannot send an ExternalId: the trust pins the principal role ARN with no condition. |
 | `external_id` | string (sensitive) | `null` | conditional | Shared secret enforced via the `sts:ExternalId` trust condition. Minimum 16 characters. Required when `require_external_id = true`; must be unset when `false`. |
-| `ingestion_role_name` | string | `CCCIngestionRole` | no | Name of the management-account `Ingestion_Role`. |
+| `ingestion_role_name` | string | — | yes | Name of the management-account `Ingestion_Role`. Supplied by SoftwareOne at contract signing; must match the role name the CCC ingestion calls. |
 | `enable_csv_output` | bool | `false` | no | `true` delivers exports as gzip CSV (`TEXT_OR_CSV`/`GZIP`); `false` uses Parquet (`PARQUET`/`PARQUET`). |
 | `enable_coh_export` | bool | `true` | no | `true` provisions the Cost Optimization Hub export to `coh/`; `false` omits it from the plan entirely. |
 | `enable_legacy_cur_export` | bool | `true` | no | On by default until the CCC pipelines read CUR 2.0. `true` also delivers a legacy Cost and Usage Report (`aws_cur_report_definition`) to `cur/` for consumers that cannot read CUR 2.0 yet. Adds the `billingreports.amazonaws.com` bucket grants and `cur/*` read access only when enabled. |
