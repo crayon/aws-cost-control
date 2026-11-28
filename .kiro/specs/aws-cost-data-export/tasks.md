@@ -9,7 +9,7 @@ for the new module at `modules/aws-cost-data-export/`. The legacy `modules/aws_c
 Each task builds on the previous ones and ends by wiring resources into the module graph so there
 is no orphaned code. The verification bar for every task is static and non-negotiable per steering:
 `terraform fmt -check`, `terraform validate`, and a clean `terraform plan` against the pinned
-provider set (AWS `~> 5.20`, random `~> 3.6`, Terraform `>= 1.16.0`), plus a `checkov` CLI scan with no
+provider set (AWS `~> 6.0` since 2026-11-28, Terraform `>= 1.16.0`), plus a `checkov` CLI scan with no
 high-severity findings. Steering is binding: no shortcuts, no fallbacks, no silent failures,
 one-concern-per-file modular design, fully verified.
 
