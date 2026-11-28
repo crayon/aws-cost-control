@@ -12,7 +12,7 @@ The module supports two consumption modes: a **one-time cost report** (external 
 
 This is a fresh build. There is no legacy CUR, no legacy-CUR reader, and no backward-compatibility behavior. A legacy module (`modules/aws_cc`, since **removed** from this repository) used a known-incorrect `aws_bcm_data_exports_export` schema and data selection; it is **not** the target.
 
-The verification bar for this iteration is `terraform validate` and `terraform plan` against the pinned provider set (AWS `~> 5.20`, random `~> 3.6`, Terraform `>= 1.9.0`). A sandbox account exists for real applies in a later iteration.
+The verification bar for this iteration is `terraform validate` and `terraform plan` against the pinned provider set (AWS `~> 5.20`, Terraform `>= 1.16.0`). A sandbox account exists for real applies in a later iteration.
 
 ## Glossary
 
@@ -215,7 +215,7 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 
 #### Acceptance Criteria
 
-1. THE Module SHALL pin Terraform to `>= 1.9.0` (the oldest version that supports its cross-variable validations), and CI SHALL test on the newest stable Terraform release.
+1. THE Module SHALL pin Terraform to `>= 1.16.0` (cross-variable validations need 1.9; `lifecycle { destroy = false }` on the enrollments needs 1.16), and CI SHALL test on the newest stable Terraform release.
 2. THE Module SHALL pin the AWS provider to `~> 5.20`.
 3. THE Module SHALL NOT depend on the random provider (removed 2026-11-25 with the random bucket suffix).
 4. THE Module SHALL declare all provider constraints in `versions.tf` only.
@@ -243,6 +243,17 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 2. WHEN `enable_legacy_cur_export` is true, THE Module SHALL add the AWS-documented `billingreports.amazonaws.com` grants (GetBucketAcl/GetBucketPolicy on the bucket, PutObject on `bucket/*`) with `aws:SourceAccount` and `aws:SourceArn` = `arn:aws:cur:us-east-1:{account}:definition/*`, and SHALL grant the Ingestion_Role read on `cur/*`.
 3. WHEN `enable_legacy_cur_export` is false, THE Module SHALL create no legacy CUR resource, bucket grant, or read path. The default SHALL be true until the CCC pipelines read CUR 2.0.
 4. THE Module SHALL accept `legacy_cur_format` values `textORcsv` and `Parquet` only, and SHALL reject at plan time any `legacy_cur_compression` other than `ZIP`/`GZIP` for `textORcsv` and `Parquet` for `Parquet`.
+
+### Requirement 18: Organization Optimization Enrollment
+
+**User Story:** As SoftwareOne, I want the customer's Organization enrolled in Cost Optimization Hub and Compute Optimizer by the module, so that the recommendations CCC reads exist without manual console steps.
+
+#### Acceptance Criteria
+
+1. WHEN `enable_optimization_enrollment` is true (default), THE Module SHALL enroll the management account and all member accounts in Compute Optimizer and then in Cost Optimization Hub.
+2. THE Module SHALL never opt the Organization out: destroy or `false` SHALL only stop managing the enrollment (`lifecycle { destroy = false }`).
+3. THE Module SHALL reject `enable_coh_export = true` without the enrollment at plan time.
+4. THE enrollment SHALL grant CCC no additional permissions.
 
 ## Correctness Properties (for later property-based / plan-based validation)
 
