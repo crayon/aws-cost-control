@@ -45,7 +45,7 @@ A legacy module (`modules/aws_cc`, since **removed** from this repository) used 
 | Destination | `output_settings { destination_type, s3_destination { bucket_arn, prefix } }` | `destination_configurations { s3_destination { s3_bucket, s3_prefix, s3_region, s3_output_configurations {…} } }` |
 | Cadence value | `schedule { frequency = "DAILY" }` | `refresh_cadence { frequency = "SYNCHRONOUS" }` (only `SYNCHRONOUS` is valid) |
 
-**Version caveat:** The `aws_bcmdataexports_export` resource was introduced in a 5.x minor release
+**Version caveat (historical; since 2026-11-28 the module pins `~> 6.0`, re-verified against 6.74.0):** The `aws_bcmdataexports_export` resource was introduced in a 5.x minor release
 **after 5.20.0** (provider v5.34.0). The steering pin `~> 5.20` means `>= 5.20.0, < 6.0.0`, which
 resolves to the latest available 5.x and therefore **includes** this resource. The design keeps
 the `~> 5.20` constraint per steering, but `versions.tf` will carry an inline comment recording
