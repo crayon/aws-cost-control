@@ -53,7 +53,7 @@ output "legacy_cur_report_name" {
 
 output "export_bucket_region" {
   description = "Region in which the export S3 bucket resides (the caller's bucket region). This is the `s3_region` the us-east-1 export control plane writes to and may differ from the control-plane region. (Requirement 12.3)"
-  value       = aws_s3_bucket.export.region
+  value       = aws_s3_bucket.export.bucket_region
 }
 
 output "control_plane_region" {

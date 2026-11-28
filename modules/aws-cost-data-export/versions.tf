@@ -5,22 +5,18 @@
 # declared ONLY in this file and nowhere else in the module.
 #
 # -----------------------------------------------------------------------------
-# PROVIDER FLOOR NOTICE — aws_bcmdataexports_export effective floor: v5.34.0
-# -----------------------------------------------------------------------------
-# The `aws_bcmdataexports_export` resource (used by exports.tf for the CUR 2.0
-# and Cost Optimization Hub exports) was INTRODUCED in AWS provider v5.34.0.
+# AWS PROVIDER — `~> 6.0` (>= 6.0.0, < 7.0.0), locked to the newest 6.x.
 #
-# Rationale: the steering pin `~> 5.20` means `>= 5.20.0, < 6.0.0`. That range
-# resolves to the latest available 5.x release, which is well above 5.34.0, so
-# the export resource IS available under this pin. The constraint is kept at
-# `~> 5.20` per steering; this comment documents — rather than silently assumes
-# — that the export resource has a real effective floor of v5.34.0 within that
-# range (project-standards Unit 1: No Silent Failures / No Fallbacks).
+# Moved from `~> 5.20` on 2026-11-28 after diffing the 5.100.0 and 6.74.0 schemas
+# for every resource and data source this module uses. The only change that
+# affected the module: aws_s3_bucket `region` now means "region the resource is
+# managed in" (Enhanced Region Support); the bucket's own region is
+# `bucket_region`, which exports.tf and outputs.tf now use. Everything else used
+# here is unchanged or only gained optional arguments.
 #
-# Upgrade guidance: if the pin is ever tightened, do NOT pin below 5.34.0 or the
-# export resources will fail to resolve. When moving to provider v6.x (a future
-# breaking change), re-verify the `aws_bcmdataexports_export` schema against the
-# v6 provider docs before bumping the major constraint.
+# Upgrade guidance: when moving to the next major (7.x), diff the provider
+# schemas again for the resources listed in docs/README.md and read the
+# provider's upgrade guide before bumping the constraint.
 ###############################################################################
 
 terraform {
@@ -29,7 +25,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.20"
+      version = "~> 6.0"
 
       # The module does not configure providers internally (no hardcoded
       # regions). It requires the caller to pass BOTH a default provider and a

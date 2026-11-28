@@ -5,8 +5,8 @@
 #
 # SCHEMA PROVENANCE (verified — NOT the fabricated schema of the now-removed legacy aws_cc module):
 # The HCL below was validated against the VERIFIED provider schema for
-# `aws_bcmdataexports_export` in the pinned AWS provider (v5.100.0, within the
-# `~> 5.20` constraint; effective floor v5.34.0 recorded in versions.tf). The
+# `aws_bcmdataexports_export` in the pinned AWS provider (6.x, `~> 6.0`;
+# re-verified against the 6.74.0 schema on 2026-11-28). The
 # schema shape is:
 #
 #   resource "aws_bcmdataexports_export" {
@@ -98,8 +98,8 @@ resource "aws_bcmdataexports_export" "cur" {
     destination_configurations {
       s3_destination {
         s3_bucket = aws_s3_bucket.export.bucket
-        s3_prefix = local.cur_prefix            # "cur2" — distinct export root
-        s3_region = aws_s3_bucket.export.region # bucket region, not control-plane region
+        s3_prefix = local.cur_prefix                   # "cur2" — distinct export root
+        s3_region = aws_s3_bucket.export.bucket_region # bucket region, not control-plane region
 
         # s3_output_configurations — all four fields are REQUIRED by the schema.
         #   output_type = CUSTOM                (Data Exports custom output)
@@ -199,8 +199,8 @@ resource "aws_bcmdataexports_export" "coh" {
     destination_configurations {
       s3_destination {
         s3_bucket = aws_s3_bucket.export.bucket
-        s3_prefix = local.coh_prefix            # "coh" — distinct export root
-        s3_region = aws_s3_bucket.export.region # bucket region, not control-plane region
+        s3_prefix = local.coh_prefix                   # "coh" — distinct export root
+        s3_region = aws_s3_bucket.export.bucket_region # bucket region, not control-plane region
 
         # s3_output_configurations — all four fields are REQUIRED by the schema.
         # Same output coupling as the CUR export: format/compression are driven
@@ -258,7 +258,7 @@ resource "aws_cur_report_definition" "legacy" {
   additional_artifacts       = []
   s3_bucket                  = aws_s3_bucket.export.bucket
   s3_prefix                  = local.legacy_cur_prefix
-  s3_region                  = aws_s3_bucket.export.region
+  s3_region                  = aws_s3_bucket.export.bucket_region
   refresh_closed_reports     = true
   report_versioning          = var.legacy_cur_report_versioning
 
