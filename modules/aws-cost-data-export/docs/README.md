@@ -1,6 +1,6 @@
 # aws-cost-data-export
 
-Canonical documentation index for the `aws-cost-data-export` Terraform module (module version `2.0.0`).
+Canonical documentation index for the `aws-cost-data-export` Terraform module (module version `1.0.0`, unreleased).
 
 ## Purpose
 
@@ -12,7 +12,9 @@ Canonical documentation index for the `aws-cost-data-export` Terraform module (m
 - **CUR 2.0 export** — `aws_bcmdataexports_export.cur` over the `COST_AND_USAGE_REPORT` table, written to the `cur2/` prefix (`exports.tf`).
 - **Legacy CUR report (on by default)** — `aws_cur_report_definition.legacy`, written to the `cur/` prefix for the CCC pipelines that still read the legacy format; set `enable_legacy_cur_export = false` to omit it (`exports.tf`).
 - **Optional Cost Optimization Hub export** — `aws_bcmdataexports_export.coh` over `COST_OPTIMIZATION_RECOMMENDATIONS`, written to the `coh/` prefix; created only when `enable_coh_export = true` (`exports.tf`).
-- **Least-privilege cross-account `Ingestion_Role`** — the role CCC assumes (with an ExternalId) to read the bucket and call scoped cost/optimization/organization read APIs (`iam.tf`).
+- **Least-privilege cross-account `Ingestion_Role`** — the read-only role CCC assumes (with an ExternalId unless `require_external_id = false`) to read the bucket and call scoped cost, recommendation, emissions and account-list APIs (`iam.tf`).
+
+**Not covered by design:** unused-resource reports (idle instances, unattached volumes, old snapshots and AMIs, unused IPs). They need read access inside every member account, which is the opt-in Tier 2 add-on (`aws-cost-member-inventory`). Without it, those CCC reports stay empty.
 
 **Management-account-only, org-wide by consolidation.** Every resource targets the management account; the module creates **no CloudFormation StackSet and no member-account IAM role**. Org-wide coverage comes for free: the management-account consolidated CUR 2.0 export already contains billing for all member accounts, and the `Ingestion_Role`'s org-level API reads (Cost Explorer, Compute Optimizer, Cost Optimization Hub, Organizations) return organization-wide results from the management account alone.
 
@@ -70,7 +72,7 @@ All outputs are declared in `outputs.tf`; every output carries a `description`.
 | `ingestion_role_arn` | `aws_iam_role.ingestion.arn` | no |
 | `external_id` | `var.external_id` (`null` when not enforced) | **yes** |
 | `external_id_enforced` | `var.require_external_id` — tells CCC whether to send the ExternalId | no |
-| `template_version` | `local.module_version` (`2.0.0`) | no |
+| `template_version` | `local.module_version` (`1.0.0`) | no |
 | `encryption_type` | `SSE-KMS` when `enable_kms_encryption` is true, else `SSE-S3` | no |
 
 Hand the non-sensitive outputs to CCC for onboarding; deliver `external_id` out-of-band (see [DEPLOYMENT.md](DEPLOYMENT.md)).
@@ -102,7 +104,7 @@ Constraints live only in `versions.tf` (Terraform `>= 1.5.0`, AWS `~> 5.20`). Th
 
 The `Ingestion_Role` (`iam.tf`) grants exactly the scoped read access CCC needs and nothing more:
 
-- **S3** — `s3:GetObject`, `s3:ListBucket`, scoped to the bucket ARN plus the `cur2/*` and `coh/*` prefixes only (never the whole bucket keyspace).
+- **S3** — `s3:GetObject`, `s3:ListBucket`, scoped to the bucket ARN plus the `cur2/*`, `coh/*` and (with the legacy CUR) `cur/*` prefixes only (never the whole bucket keyspace).
 - **Cost Explorer** — exactly `ce:GetCostForecast`, `ce:GetReservationPurchaseRecommendation`, `ce:GetRightsizingRecommendation`, `ce:GetSavingsPlansPurchaseRecommendation`.
 - **Carbon emissions** — `sustainability:GetEstimatedCarbonEmissions`, `sustainability:GetEstimatedCarbonEmissionsDimensionValues` (the service supports no resource ARNs).
 - **Compute Optimizer** — `compute-optimizer:Get*`, `compute-optimizer:Describe*`.

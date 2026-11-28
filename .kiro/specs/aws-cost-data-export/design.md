@@ -312,7 +312,9 @@ applied to every taggable resource (bucket, role, exports).
   — the External_Principal is fully parameterized; **no hardcoded account ID** (Requirements 6.1,
   6.6, 10.1).
 - Action: `sts:AssumeRole` only.
-- Condition: `StringEquals { "sts:ExternalId" = var.external_id }` (Requirements 6.2).
+- Condition: `StringEquals { "sts:ExternalId" = var.external_id }` (Requirements 6.2), emitted only when
+  `require_external_id = true` (default). `false` is the approved exception while CCC cannot send an
+  ExternalId; `external_id` must then be null (plan-time guards both ways).
 - ExternalId is a **sensitive** variable, validated to ≥ 16 chars (Requirements 6.3, 6.4).
 - **No IAM user, no access key** is ever created — role assumption only (Requirement 6.5).
 
@@ -381,15 +383,21 @@ security-critical inputs (steering rules 6–12).
 
 | Variable | Type | Default | Validation | Sensitive |
 |----------|------|---------|------------|-----------|
-| `customer_id` | string | — | non-empty, `^[a-z0-9-]+$` (used in bucket name) | no |
+| `customer_id` | string | — | non-empty, `^[a-z0-9-]+$` (used in export/report names and tags) | no |
 | `environment` | string | `Production` | one of allowed env values | no |
 | `owner` | string | — | non-empty | no |
 | `external_principal_account_id` | string | — | 12-digit account ID regex | no |
 | `external_principal_role_name` | string | — | non-empty IAM role name | no |
-| `external_id` | string | — | length ≥ 16 (Req 6.3) | **yes** |
+| `require_external_id` | bool | `true` | — (approved exception when `false`) | no |
+| `external_id` | string | `null` | length ≥ 16 when required; null when not (Req 6.3) | **yes** |
 | `ingestion_role_name` | string | `CCCIngestionRole` | IAM name regex | no |
 | `enable_csv_output` | bool | `false` | — | no |
 | `enable_coh_export` | bool | `true` | — | no |
+| `enable_legacy_cur_export` | bool | `true` | — (Req 17) | no |
+| `legacy_cur_format` | string | `textORcsv` | `textORcsv` or `Parquet` | no |
+| `legacy_cur_compression` | string | `ZIP` | `ZIP`/`GZIP`/`Parquet`; cross-var: must match the format | no |
+| `legacy_cur_report_versioning` | string | `CREATE_NEW_REPORT` | `CREATE_NEW_REPORT` or `OVERWRITE_REPORT` | no |
+| `legacy_cur_include_split_cost_data` | bool | `false` | — | no |
 | `enable_kms_encryption` | bool | `false` | cross-var: requires `kms_key_arn` | no |
 | `kms_key_arn` | string | `null` | null or valid KMS ARN regex | no |
 | `bucket_region` | string | — | valid region; used for KMS ViaService + `s3_region` | no |
@@ -411,17 +419,32 @@ Requirement 10).
 |--------|--------|-----------|-----|
 | `management_account_id` | `data.aws_caller_identity.current.account_id` | no | 12.1 |
 | `export_bucket_name` | `aws_s3_bucket.export.bucket` | no | 12.2 |
-| `export_prefixes` | `{ cur2 = local.cur_prefix, coh = local.coh_prefix }` | no | 12.2 |
+| `export_prefixes` | `{ cur2, coh }` plus `cur_legacy` when the legacy CUR is on | no | 12.2 |
+| `legacy_cur_report_name` | report name, or null when off | no | 17 |
 | `export_bucket_region` | `aws_s3_bucket.export.region` | no | 12.3 |
 | `control_plane_region` | `"us-east-1"` | no | 12.3 |
 | `ingestion_role_arn` | `aws_iam_role.ingestion.arn` | no | 12.4 |
 | `external_id` | `var.external_id` | **yes** | 12.6 |
+| `external_id_enforced` | `var.require_external_id` | no | 6 |
 | `template_version` | `local.module_version` | no | 12.7 |
 | `encryption_type` | `var.enable_kms_encryption ? "SSE-KMS" : "SSE-S3"` | no | rule 21 |
 
 Every output has a `description` (Requirement 12.8).
 
 ---
+
+## Legacy CUR report (Requirement 17)
+
+`aws_cur_report_definition.legacy` (count-gated by `enable_legacy_cur_export`, default `true`) is
+created through the `aws.us_east_1` alias, because the legacy CUR API is served only from
+us-east-1. It writes to `cur/` in the same bucket with `DAILY`, `refresh_closed_reports = true` and
+the legacy-pipeline defaults: `CREATE_NEW_REPORT` (one timestamped `<assemblyId>/` subfolder per
+delivery, the month manifest points to the latest), `ZIP`, `RESOURCES` only. When enabled, the
+bucket policy adds the AWS-documented `billingreports.amazonaws.com` statements (ownership check on
+the bucket, `PutObject` on `bucket/*`, both with `aws:SourceAccount` and
+`aws:SourceArn = arn:aws:cur:us-east-1:{account}:definition/*`), and the Ingestion_Role may read
+`cur/*`. When disabled, none of these exist. Exit plan: switch off once the CCC pipelines read
+CUR 2.0.
 
 ## Organization-Wide Coverage from the Management Account (Requirement 9)
 

@@ -22,17 +22,19 @@ flowchart TB
         subgraph CP["Control plane (us-east-1 provider alias)"]
             CUR["aws_bcmdataexports_export.cur\nCOST_AND_USAGE_REPORT\nconsolidated: all member accounts"]
             COH["aws_bcmdataexports_export.coh (optional)\nCOST_OPTIMIZATION_RECOMMENDATIONS"]
+            LCUR["aws_cur_report_definition.legacy (default on)\nlegacy CUR, CSV in ZIP"]
         end
-        BUCKET["Export bucket (S3, bucket region)\nPAB on / BucketOwnerEnforced / SSE / TLS-deny\nprefixes: cur2/  coh/"]
-        ROLE["Ingestion_Role\ntrust: External_Principal + ExternalId\nscoped read: S3 + ce + compute-optimizer\n+ cost-optimization-hub + organizations\n+ bcm-data-exports (+ kms via service)"]
+        BUCKET["Export bucket (S3, bucket region)\nPAB on / BucketOwnerEnforced / SSE / TLS-deny\nswo-ccc-{account ID}\nprefixes: cur2/  cur/  coh/"]
+        ROLE["Ingestion_Role\ntrust: External_Principal (+ ExternalId when required)\nscoped read: S3 + 4 ce actions + sustainability\n+ organizations:ListAccounts + compute-optimizer\n+ cost-optimization-hub + bcm-data-exports (+ kms via service)"]
     end
 
     CUR -- "bcm-data-exports\nwrite (SourceAccount + SourceArn)" --> BUCKET
     COH -- "service-principal write\n(SourceAccount + SourceArn)" --> BUCKET
+    LCUR -- "billingreports\nwrite (SourceAccount + SourceArn)" --> BUCKET
 
-    EXT -- "AssumeRole + ExternalId" --> ROLE
+    EXT -- "AssumeRole (+ ExternalId when required)" --> ROLE
     ROLE -- "(a) one-time: GetObject / ListBucket snapshot pull" --> BUCKET
-    ROLE -- "(b) live: ce / compute-optimizer / cost-optimization-hub\n/ organizations / bcm-data-exports (org-wide)" --> CP
+    ROLE -- "(b) live: ce / sustainability / compute-optimizer\n/ cost-optimization-hub / organizations / bcm-data-exports (org-wide)" --> CP
 ```
 
 ## Region topology (the two-provider split)
@@ -59,10 +61,10 @@ s3://swo-ccc-{management account ID}/
 │   └── ccc-cur2-{customer_id}/
 │       ├── metadata/           # manifest + schema
 │       └── data/               # Parquet (or CSV.gz) partitions
-├── cur/                        # Legacy CUR root (when enable_legacy_cur_export = true)
+├── cur/                        # Legacy CUR root (enable_legacy_cur_export, default true)
 │   └── ccc-cur-legacy-{customer_id}/
 │       └── {yyyymmdd}-{yyyymmdd}/  # per billing period: Manifest.json (points to the latest assembly)
-│           └── {assemblyId}/       # one per delivery (CREATE_NEW_REPORT): .csv.zip (or .csv.gz / .parquet)
+│           └── {assemblyId}/       # one per delivery (CREATE_NEW_REPORT), a timestamp such as 20261127T032501Z: .csv.zip
 └── coh/                        # Cost Optimization Hub export root (when enabled)
     └── ccc-coh-{customer_id}/
         ├── metadata/

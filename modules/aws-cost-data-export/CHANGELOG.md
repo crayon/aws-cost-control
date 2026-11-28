@@ -6,135 +6,83 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version string is owned
 by `local.module_version` in `locals.tf` (the single source of truth); entries here MUST match it.
 
-## [Unreleased]
+## [1.0.0] - Unreleased
 
-### Added
-- Carbon emissions read on the `Ingestion_Role`: `sustainability:GetEstimatedCarbonEmissions` and
-  `sustainability:GetEstimatedCarbonEmissionsDimensionValues`.
-- Legacy CUR report (`enable_legacy_cur_export`, **default `true`** until the CCC pipelines read
-  CUR 2.0; `legacy_cur_format`
-  `textORcsv` or `Parquet`) via `aws_cur_report_definition` in us-east-1, delivered to `cur/` in the
-  same bucket: DAILY, closed months refreshed. Defaults match the legacy CCC pipeline:
-  `CREATE_NEW_REPORT` (one `<assemblyId>/` subfolder per delivery), `ZIP`, resource IDs only;
-  configurable via `legacy_cur_compression`, `legacy_cur_report_versioning` and
-  `legacy_cur_include_split_cost_data`. `CREATE_NEW_REPORT` keeps every delivery, so storage grows
-  with retention. When enabled, the bucket policy adds the AWS-documented `billingreports.amazonaws.com`
-  grants and the `Ingestion_Role` can also read `cur/*`. New output `legacy_cur_report_name`.
-- `require_external_id` (default `true`) and the `external_id_enforced` output. With `false`, the
-  `Ingestion_Role` trust policy omits the `sts:ExternalId` condition and `external_id` must be
-  unset. Two negative fixtures cover the new guards (`externalid-missing`,
-  `externalid-set-while-disabled`).
-
-### Changed
-- **Bucket name is now `swo-ccc-<management account ID>`** (approved 2026-11-25), replacing
-  `softwareone-ccc-cur-<customer_id>-<random 8>`. Always 20 characters, within the legacy CCC SQL
-  limit of 35, and derivable from the account ID. The random provider and `random_string.bucket_suffix`
-  are removed. **Breaking for existing deployments:** the bucket is replaced (S3 cannot rename);
-  data in the old bucket is not migrated.
-- `retention_days` default raised from 90 to 730 days (approved 2026-11-25). The CCC pipelines need at
-  least 13 months of history, and expired months cannot be reloaded. The 30–730 range is unchanged.
-- Least privilege (steering rule 29): Cost Explorer narrowed from `ce:Get*/List*/Describe*` to the
-  four actions CCC calls (`GetCostForecast`, `GetReservationPurchaseRecommendation`,
-  `GetRightsizingRecommendation`, `GetSavingsPlansPurchaseRecommendation`); Organizations narrowed
-  from `List*/Describe*` to `ListAccounts` (no longer exposes SCP contents via `DescribePolicy`).
-  Any other CE/Organizations call the ingestion makes will now be denied.
-
-### Fixed (found by the first real apply against a test management account)
-- Bucket policy principal `billing-reports.amazonaws.com` does not exist (S3 `MalformedPolicy`).
-  Data Exports documents only `bcm-data-exports.amazonaws.com`.
-- Column casing: the Data Exports API rejects `product_instanceSKU` and `recommendation_ID`;
-  the live `get-table` schema uses `product_instancesku` and `recommendation_id`.
-- Bucket policy write grant is now `s3:PutObject` on `bucket/*`. `CreateExport` rejects the previous
-  `cur2/*` / `coh/*` scoping, and also `bucket/*` combined with a Deny outside those prefixes
-  ("S3 bucket permission validation failed"). Verified with probe exports against the live API.
-- `tests/validate_negative.sh` now clears ambient `TF_VAR_*` so a shell value cannot mask a
-  fixture's guard.
-
-### Known debt
-- Legacy CUR exists only because the CCC consumer cannot read CUR 2.0 yet. Exit: once CCC reads
-  CUR 2.0, set `enable_legacy_cur_export = false` (removes the report, its bucket grants and the
-  `cur/*` read path), then remove the option.
-- **Approved exception to steering rule 26** (2026-11-24, approved by Michael Filipsen,
-  SoftwareOne): `require_external_id = false` while the CCC ingestion cannot send an ExternalId.
-  ExternalId support is on the CCC roadmap. Risk: without the ExternalId, CCC must verify
-  customer ownership of each management account ID at onboarding (confused-deputy). Exit: once
-  CCC sends ExternalId, set `require_external_id = true` per customer, re-apply (in-place role
-  update), then remove the toggle. Marked `TODO(debt)` in `iam.tf`.
-- Cross-variable validations (`kms_key_arn`, `external_id`) need Terraform >= 1.9, but
-  `versions.tf` declares `>= 1.5.0`.
-
-## [2.0.0] - 2026-07-01
-
-Initial clean, Terraform-only, **management-account-only** build of the exposure-and-access layer a
-customer deploys in their AWS Organization management (payer) account so SoftwareOne Cloud Cost
-Control ("CCC") can pull cost, usage, and optimization data. This is a ground-up rebuild that
-supersedes the deprecated `modules/aws_cc` module (see Design decisions / notes).
+First public release: the exposure-and-access layer a customer deploys in their AWS Organization
+management (payer) account so SoftwareOne Cloud Cost Control ("CCC") can pull cost, usage,
+recommendation and emissions data. Management-account-only by design; unused-resource discovery is
+the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
 
 ### Added
 
-- **Hardened S3 export bucket** (`s3.tf`) — `softwareone-ccc-cur-{customer_id}-{random_suffix}`:
-  - all four public-access-block flags `true`;
-  - `BucketOwnerEnforced` ownership (ACLs disabled);
-  - SSE-S3 (`AES256`) by default, optional SSE-KMS (`aws:kms` + `kms_key_arn`) when
-    `enable_kms_encryption = true`;
-  - bucket policy with a TLS `Deny` on `aws:SecureTransport = false` and a service-principal write
-    grant carrying confused-deputy protection (`aws:SourceAccount` + `aws:SourceArn`), scoped to the
-    `cur2/*` and `coh/*` prefixes only;
-  - lifecycle retention (`retention_days`, default 90, bounded 30–730) and bucket versioning.
-- **CUR 2.0 export** (`exports.tf`, `aws_bcmdataexports_export.cur`) over `COST_AND_USAGE_REPORT`:
-  - full, explicitly enumerated CUR 2.0 column set (`local.cur_columns`; Data Exports SQL forbids
-    `SELECT *`);
-  - `TIME_GRANULARITY = DAILY`, `INCLUDE_RESOURCES = TRUE`,
-    `INCLUDE_SPLIT_COST_ALLOCATION_DATA = TRUE`, `INCLUDE_MANUAL_DISCOUNT_COMPATIBILITY = FALSE`,
-    `BILLING_VIEW_ARN` set to the account's primary billing view;
-  - Parquet output (`OVERWRITE_REPORT`) by default, gzip CSV when `enable_csv_output = true`;
-  - `refresh_cadence { frequency = "SYNCHRONOUS" }`; created via the `aws.us_east_1` provider alias.
-- **Optional Cost Optimization Hub (COH) export** (`aws_bcmdataexports_export.coh`) over
-  `COST_OPTIMIZATION_RECOMMENDATIONS`, gated by `count = var.enable_coh_export ? 1 : 0`, delivered to
-  a distinct `coh/` prefix with `INCLUDE_ALL_RECOMMENDATIONS = "TRUE"`.
-- **Least-privilege cross-account `Ingestion_Role`** (`iam.tf`):
-  - trust restricted to the parameterized `External_Principal` ARN with an `sts:ExternalId`
-    condition and `sts:AssumeRole` only — no IAM user, no long-lived access key;
-  - scoped read access: S3 (`GetObject`/`ListBucket` on the bucket + `cur2/*`/`coh/*`),
-    `ce:Get*/List*/Describe*`, `compute-optimizer:Get*/Describe*`,
-    `cost-optimization-hub:Get*/List*`, `organizations:List*/Describe*`,
-    `bcm-data-exports:Get*/List*`;
-  - conditional KMS-decrypt statement (only when `enable_kms_encryption = true`), scoped to
-    `kms_key_arn` and guarded by `kms:ViaService = s3.{bucket_region}.amazonaws.com`;
-  - no wildcard `Action = "*"` Allow; no `ReadOnlyAccess` / `SecurityAudit` attachment.
-- **Two-provider consumption contract** — the module configures no provider internally and declares
-  `configuration_aliases = [aws, aws.us_east_1]`. The caller passes `aws` (bucket + IAM) and
-  `aws.us_east_1` (Data Exports control plane) via a `providers = { … }` block.
-- **Provider pinning** (`versions.tf`, the single source of constraints): Terraform `>= 1.5.0`,
-  AWS `~> 5.20` (with a documented effective floor of v5.34.0 for `aws_bcmdataexports_export`),
-  random `~> 3.6`.
-- **Onboarding outputs** (`outputs.tf`): `management_account_id`, `export_bucket_name`,
-  `export_prefixes`, `export_bucket_region`, `control_plane_region`, `ingestion_role_arn`,
-  `external_id` (sensitive), `template_version`, `encryption_type`.
-- **Standard tag set** on every taggable resource: `Product = CloudCostControl`, `ManagedBy`,
-  `CustomerId`, `Version` (= `local.module_version`), `Environment`, `Owner`.
-- **Input validation guards** with actionable error messages: `customer_id` charset,
-  `external_principal_account_id` 12-digit, `external_id` length ≥ 16, `retention_days` 30–730,
-  `bucket_region` format, and the cross-variable `enable_kms_encryption ⇒ kms_key_arn` guard.
-- **Negative-path validation fixtures + plan-check script** (`tests/`): four `*.tfvars` fixtures
-  that must fail `terraform validate` (kms-without-key, retention-out-of-range,
-  externalid-too-short, bad-account-id), a `passing.tfvars` baseline, a two-provider harness, and
-  `plan_checks.sh` asserting the bucket-hardening and bucket-policy invariants over `terraform show
-  -json`.
-- **Documentation** (`docs/`): README (index, parameter/output reference, schema-correction table,
-  least-privilege rationale, provider-floor guidance, teardown), ARCHITECTURE, PREREQUISITES, and
-  DEPLOYMENT.
+- **Hardened S3 export bucket** (`s3.tf`), named `swo-ccc-{management account ID}` (always 20
+  characters; within the 35-character limit of the legacy CCC pipelines, which derive the name from
+  the account ID):
+  - all four public-access-block flags `true`; `BucketOwnerEnforced` (ACLs disabled);
+  - SSE-S3 (`AES256`) by default, optional SSE-KMS (`enable_kms_encryption` + `kms_key_arn`);
+  - bucket policy: TLS `Deny` on `aws:SecureTransport = false`; `s3:PutObject` on `bucket/*` for
+    `bcm-data-exports.amazonaws.com` (and, with the legacy CUR, the AWS-documented
+    `billingreports.amazonaws.com` grants), each limited to this account's own exports via
+    `aws:SourceAccount` + `aws:SourceArn`;
+  - versioning, and lifecycle expiry `retention_days` (default 730, range 30–730; the CCC pipelines
+    need at least 13 months, and expired months cannot be reloaded).
+- **CUR 2.0 export** (`aws_bcmdataexports_export.cur`) over `COST_AND_USAGE_REPORT` to `cur2/`:
+  explicitly enumerated column set (`local.cur_columns`, verified against the live `get-table`
+  schema), `DAILY`, resource IDs and split cost allocation data, Parquet by default (gzip CSV with
+  `enable_csv_output`), created through the `aws.us_east_1` provider alias.
+- **Legacy CUR report** (`aws_cur_report_definition.legacy`, **on by default** via
+  `enable_legacy_cur_export` until the CCC pipelines read CUR 2.0) to `cur/`: `DAILY`, closed months
+  refreshed, and defaults matching the legacy CCC pipeline: `CREATE_NEW_REPORT` (one timestamped
+  `<assemblyId>/` subfolder per delivery), `ZIP`, resource IDs only. Configurable via
+  `legacy_cur_format`, `legacy_cur_compression`, `legacy_cur_report_versioning` and
+  `legacy_cur_include_split_cost_data`; invalid format/compression pairs fail at plan time.
+- **Optional Cost Optimization Hub export** (`aws_bcmdataexports_export.coh`, `enable_coh_export`)
+  to `coh/`. Requires Cost Optimization Hub to be enabled in the Organization.
+- **Least-privilege `Ingestion_Role`** (`iam.tf`), default name `CCCIngestionRole`:
+  - trust: only the parameterized CCC `External_Principal` role ARN, `sts:AssumeRole` only, with an
+    `sts:ExternalId` condition unless `require_external_id = false` (see Known debt);
+  - reads: the export bucket (`cur2/*`, `cur/*` with the legacy CUR, `coh/*`); exactly four Cost
+    Explorer actions (`GetCostForecast`, `GetReservationPurchaseRecommendation`,
+    `GetRightsizingRecommendation`, `GetSavingsPlansPurchaseRecommendation`); carbon emissions
+    (`sustainability:GetEstimatedCarbonEmissions`, `GetEstimatedCarbonEmissionsDimensionValues`);
+    `organizations:ListAccounts`; Compute Optimizer, Cost Optimization Hub and Data Exports reads;
+    optional KMS decrypt scoped by `kms:ViaService`;
+  - no IAM user or access key, no `Action = "*"`, no `ReadOnlyAccess` / `SecurityAudit`.
+- **Onboarding outputs**: `management_account_id`, `export_bucket_name`, `export_prefixes`,
+  `legacy_cur_report_name`, `export_bucket_region`, `control_plane_region`, `ingestion_role_arn`,
+  `external_id` (sensitive), `external_id_enforced`, `template_version`, `encryption_type`.
+- **Standard tags** on every taggable resource: `Product`, `ManagedBy`, `CustomerId`, `Version`,
+  `Environment`, `Owner`.
+- **Two-provider contract** (`configuration_aliases = [aws, aws.us_east_1]`) and pinning in
+  `versions.tf`: Terraform `>= 1.5.0`, AWS `~> 5.20` (effective floor v5.34.0).
+- **Tests** (`tests/`): 8 negative-path fixtures, plan-JSON assertions and an offline assertion
+  self-test; `./verify.sh` runs all offline gates.
+- **Runnable example** (`examples/basic`) that forwards every module input and guards the target
+  account with `allowed_account_ids`.
 
 ### Design decisions / notes
 
-- **Management-account-only, org-wide by consolidation.** Every resource targets the management
-  (payer) account. The module intentionally creates **no CloudFormation StackSet and no
-  member-account IAM role** — the member-account StackSet path is descoped. Org-wide coverage comes
-  from the consolidated CUR 2.0 export (which already contains billing for all member accounts) plus
-  the `Ingestion_Role`'s org-level API reads (Cost Explorer, Compute Optimizer, Cost Optimization
-  Hub, Organizations) from the management account.
-- **Supersedes `modules/aws_cc`.** The deprecated `modules/aws_cc` module used a **fabricated**
-  export schema (`aws_bcm_data_exports_export` with a `dimensions`/`metrics` shape) that does not
-  match the AWS provider. This module replaces it with the verified `aws_bcmdataexports_export`
-  resource (enumerated `query_statement` + `table_configurations`). The legacy module is a reference
-  for security patterns only and must not be copied.
+- **Management-account-only, org-wide by consolidation.** No StackSet, no member-account role, no
+  resource-level reads (no EC2, CloudWatch or similar). The consolidated CUR covers every member
+  account, and the org-level read APIs run from the management account. Unused-resource discovery
+  needs access inside member accounts, so it lives in the opt-in Tier 2 add-on.
+- **Verified against the live API** in a test management account before release: the Data Exports
+  principal is `bcm-data-exports.amazonaws.com` (`billing-reports.amazonaws.com` does not exist);
+  `CreateExport` rejects prefix-scoped write grants, because its permission check writes a test
+  object at the bucket root; the schema uses `product_instancesku` and `recommendation_id` in
+  lowercase.
+- **Supersedes the internal `modules/aws_cc` prototype**, whose export schema did not match the AWS
+  provider.
+
+### Known debt
+
+- **Legacy CUR** exists only because the CCC pipelines cannot read CUR 2.0 yet. Exit: set
+  `enable_legacy_cur_export = false` (removes the report, its bucket grants and the `cur/*` read
+  path), then remove the option.
+- **Approved exception to steering rule 26** (2026-11-24, approved by Michael Filipsen,
+  SoftwareOne): `require_external_id = false` while the CCC ingestion cannot send an ExternalId
+  (on the CCC roadmap). Risk: CCC must verify customer ownership of each management account ID at
+  onboarding (confused-deputy). Exit: set `require_external_id = true` per customer and re-apply
+  (in-place role update), then remove the toggle. Marked `TODO(debt)` in `iam.tf`.
+- Cross-variable validations (`kms_key_arn`, `external_id`, `legacy_cur_compression`) need
+  Terraform >= 1.9, but `versions.tf` declares `>= 1.5.0`.
