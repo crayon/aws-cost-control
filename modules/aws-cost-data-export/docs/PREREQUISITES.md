@@ -4,8 +4,8 @@ Everything that must be in place **before** you deploy `aws-cost-data-export`. F
 
 ## Tooling
 
-- **Terraform** `>= 1.9.0` (pinned in `versions.tf`; the cross-variable validations need it). CI tests on the newest stable release.
-- **AWS provider** — resolves within `~> 5.20` (`>= 5.20.0, < 6.0.0`). The `aws_bcmdataexports_export` resource has an **effective floor of v5.34.0**, so the resolved provider must be `>= 5.34.0`. Do not pin below it.
+- **Terraform** `>= 1.16.0` (pinned in `versions.tf`; the cross-variable validations need 1.9 and `lifecycle { destroy = false }` on the enrollments needs 1.16). CI tests on the newest stable release.
+- **AWS provider** `~> 6.0` (`>= 6.0.0, < 7.0.0`), locked to the newest 6.x. `terraform init` downloads it.
 - **AWS CLI / credentials** for the **management account** with permission to create S3, IAM, and AWS Data Exports resources. Credentials are needed at `plan` time as well as `apply` time — the configuration reads `data.aws_caller_identity.current` (an STS `GetCallerIdentity` call), so a plan cannot complete without valid credentials.
 
 ## Account context

@@ -71,6 +71,7 @@ FIXTURES=(
   "externalid-set-while-disabled.tfvars|external_id must not be set when require_external_id is false"
   "legacy-cur-bad-format.tfvars|legacy_cur_format must be one of: textORcsv, Parquet."
   "legacy-cur-zip-with-parquet.tfvars|legacy_cur_compression must be Parquet when legacy_cur_format is Parquet"
+  "coh-without-enrollment.tfvars|enable_coh_export requires enable_optimization_enrollment = true"
 )
 
 # Wrong-reason markers: if a plan fails but the output matches one of these

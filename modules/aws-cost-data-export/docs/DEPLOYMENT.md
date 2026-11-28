@@ -12,13 +12,13 @@ For what gets deployed and why, see [README.md](README.md). For the full list of
 | `customer_id`, `external_principal_account_id`, `external_principal_role_name`, `ingestion_role_name` | SoftwareOne, handed over at contract signing |
 | `external_id` (only when SoftwareOne asks you to enforce it) | SoftwareOne, delivered separately |
 | Administrator access to your **management (payer) account** | You |
-| Terraform `>= 1.9` and the AWS CLI | Step 1 below |
+| Terraform `>= 1.16` and the AWS CLI | Step 1 below |
 
 Use the `customer_id` exactly as SoftwareOne gives it. CCC uses it to confirm that the account really belongs to you before the first data pull.
 
 ## Step 1 — Prepare your machine
 
-1. **Install Terraform** (`>= 1.9`) from [HashiCorp's install page](https://developer.hashicorp.com/terraform/install) and the [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html). Terraform is not preinstalled in AWS CloudShell; if you use CloudShell, install it there first.
+1. **Install Terraform** (`>= 1.16`) from [HashiCorp's install page](https://developer.hashicorp.com/terraform/install) and the [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html). Terraform is not preinstalled in AWS CloudShell; if you use CloudShell, install it there first.
 2. **Sign in to the management account.** With IAM Identity Center (SSO):
 
    ```bash
@@ -39,13 +39,13 @@ Use the `customer_id` exactly as SoftwareOne gives it. CCC uses it to confirm th
 ## Step 2 — One-time console settings
 
 1. **Enable Cost Explorer rightsizing recommendations.** Billing and Cost Management console → **Cost Management preferences** → **General** → **Rightsizing - legacy** → **Enable Rightsizing recommendations** → **Save preferences**. There is no API for this; without it, rightsizing reports stay empty. Details in [PREREQUISITES.md](PREREQUISITES.md#cost-explorer-rightsizing-recommendations-manual-step-required).
-2. **Only if you want the Cost Optimization Hub export:** enable Cost Optimization Hub for the Organization, and create the Data Exports service-linked role:
+2. **Create the Data Exports service-linked role** (needed for the Cost Optimization Hub export; harmless if it exists):
 
    ```bash
    aws iam create-service-linked-role --aws-service-name bcm-data-exports.amazonaws.com
    ```
 
-   If you skip this, set `enable_coh_export = false` in Step 3.
+   You do not need to enable Cost Optimization Hub or Compute Optimizer yourself: the module enrolls the Organization (all accounts, all regions) and leaves it enrolled if you ever remove it. To opt out, set `enable_optimization_enrollment = false` and `enable_coh_export = false` in Step 3.
 
 ## Step 3 — Write the configuration
 
@@ -53,7 +53,7 @@ Create an empty folder (for example `ccc-onboarding/`) with one file, `main.tf`.
 
 ```hcl
 terraform {
-  required_version = ">= 1.9.0"
+  required_version = ">= 1.16.0"
 }
 
 # Your region for the bucket and the IAM role.
@@ -91,7 +91,8 @@ module "cost_data_export" {
 
   # Optional (defaults shown)
   # enable_legacy_cur_export = true      # needed by the current CCC pipelines
-  # enable_coh_export        = true      # needs Step 2.2
+  # enable_optimization_enrollment = true  # Cost Optimization Hub + Compute Optimizer
+  # enable_coh_export        = true      # needs the enrollment and Step 2.2
   # retention_days           = 730
   # enable_kms_encryption    = false
 }
@@ -180,13 +181,14 @@ The legacy CUR has one folder per month (`<yyyymmdd>-<yyyymmdd>/`) with one time
 | `ExpiredToken` / `InvalidClientTokenId` | The session ran out. Run `aws sso login --profile mgmt` again |
 | `account ID not allowed` | Your credentials point at another account. Check Step 1.3 |
 | `BucketAlreadyExists` / `BucketAlreadyOwnedByYou` | A `swo-ccc-<account ID>` bucket exists from an earlier deployment. Import it (`terraform import 'module.cost_data_export.aws_s3_bucket.export' swo-ccc-<account ID>`) or delete it |
-| COH export: `unable to create an export against this Table` | Cost Optimization Hub is not enabled. Enable it, or set `enable_coh_export = false` |
+| COH export: `unable to create an export against this Table` | The Organization is not enrolled in Cost Optimization Hub. Keep `enable_optimization_enrollment = true`, or set `enable_coh_export = false` |
+| Compute Optimizer enrollment: `Enable service access ... failed` | Trusted access could not be enabled. Run `aws organizations enable-aws-service-access --service-principal compute-optimizer.amazonaws.com`, then `terraform apply` again |
 | COH export fails on the service-linked role | Create it (Step 2.2) |
 | A validation error | The message names the input; fix it and re-run `terraform plan` |
 
 ## Teardown
 
-- `terraform destroy` removes the CCC role and the exports.
+- `terraform destroy` removes the CCC role and the exports. The Cost Optimization Hub and Compute Optimizer enrollments stay on (Terraform only stops managing them).
 - The bucket is **kept by default** (`enable_data_deletion = false`), so a destroy against a non-empty bucket fails rather than deleting data silently.
 - To delete the bucket **and its data**: set `enable_data_deletion = true`, run `terraform apply`, then `terraform destroy`.
 - Re-deploying into the same account after a teardown that kept the bucket needs the import from the Troubleshooting table.
