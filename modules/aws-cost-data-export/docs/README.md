@@ -96,11 +96,11 @@ The one syntactic trap: `data_query.table_configurations` is a **map** attribute
 
 ## Provider floor and upgrade guidance
 
-Constraints live only in `versions.tf` (Terraform `>= 1.16.0`, AWS `~> 5.20`). The random provider is no longer used.
+Constraints live only in `versions.tf`: Terraform `>= 1.16.0`, AWS provider `~> 6.0` (locked to the newest 6.x, 6.74.0 at release). The random provider is not used.
 
-- `~> 5.20` means `>= 5.20.0, < 6.0.0` and resolves to the latest available 5.x.
-- The `aws_bcmdataexports_export` resource was introduced in provider **v5.34.0**, so it has an **effective floor of v5.34.0** within the `~> 5.20` range. **Do not pin below v5.34.0** or the export resources fail to resolve.
-- Before any move to provider **v6.x** (a breaking major bump), **re-verify the `aws_bcmdataexports_export` schema** against the v6 docs; the schema shape above is verified only for the pinned 5.x line.
+- `~> 6.0` means `>= 6.0.0, < 7.0.0`; Dependabot proposes new 6.x releases weekly, and CI must pass before they are merged.
+- The module moved from 5.x on 2026-11-28 after diffing the 5.100.0 and 6.74.0 schemas for every resource it uses. The only relevant change: `aws_s3_bucket.region` now means the region the resource is managed in, so the module reads the bucket's own region from `bucket_region`.
+- Before a move to **7.x**, diff the schemas again for `aws_s3_bucket*`, `aws_bcmdataexports_export`, `aws_cur_report_definition`, `aws_iam_role*`, the two enrollment resources and the `aws_caller_identity` / `aws_partition` / `aws_iam_policy_document` data sources, read the upgrade guide, and plan against a test account.
 
 ## Least-privilege rationale (for security reviewers)
 

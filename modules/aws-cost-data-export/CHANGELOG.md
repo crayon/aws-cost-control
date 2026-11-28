@@ -61,8 +61,9 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
 - **Standard tags** on every taggable resource: `Product`, `ManagedBy`, `CustomerId`, `Version`,
   `Environment`, `Owner`.
 - **Two-provider contract** (`configuration_aliases = [aws, aws.us_east_1]`) and pinning in
-  `versions.tf`: Terraform `>= 1.16.0` (CI tests on the newest stable release, 1.17.2), AWS `~> 5.20`
-  (effective floor v5.34.0; locked at 5.100.0, the newest 5.x). Dependabot proposes updates weekly.
+  `versions.tf`: Terraform `>= 1.16.0` (CI tests on the newest stable release, 1.17.2), AWS `~> 6.0`
+  (locked at 6.74.0, the newest 6.x; moved from 5.x after a schema diff, the bucket region is read
+  from `bucket_region`). Dependabot proposes updates weekly.
 - **Tests** (`tests/`): 8 negative-path fixtures, plan-JSON assertions and an offline assertion
   self-test; `./verify.sh` runs all offline gates.
 - **Runnable example** (`examples/basic`) that forwards every module input and guards the target
