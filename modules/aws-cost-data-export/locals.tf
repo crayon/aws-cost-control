@@ -15,7 +15,7 @@ locals {
   # No other file may hardcode the version string (Requirement 10.1).
   # Keep this in sync with CHANGELOG / RELEASE_NOTES on every version bump.
   # ---------------------------------------------------------------------------
-  module_version = "2.0.0"
+  module_version = "1.0.0"
 
   # ---------------------------------------------------------------------------
   # common_tags — the Standard_Tags map, computed once and applied to every
