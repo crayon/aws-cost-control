@@ -20,7 +20,8 @@ infrastructure** (no Lambda, Glue, EC2, ECS/EKS or Step Functions), and nothing 
 | Bucket | `swo-ccc-{management account ID}`, private, encrypted, HTTPS-only, versioned, 730-day expiry |
 | CUR 2.0 | `cur2/`, Parquet, daily, all accounts in the Organization |
 | Legacy CUR (on by default) | `cur/`, CSV in ZIP, one timestamped subfolder per delivery |
-| Cost Optimization Hub (optional) | `coh/`, Parquet |
+| Cost Optimization Hub export | `coh/`, Parquet |
+| Optimization enrollment | Cost Optimization Hub and Compute Optimizer, all accounts and regions; stays on after removal |
 | Role for CCC | `CCCIngestionRole` (name configurable), read-only, assumable only by the CCC role |
 
 ### What CCC can read
@@ -34,8 +35,7 @@ inventory, no metrics, no access to member accounts, no write access.
 
 - **Enable Cost Explorer rightsizing recommendations** in Cost Management preferences (console
   only). Without it, rightsizing reports are empty.
-- **Optional:** enable Cost Optimization Hub and Compute Optimizer for the Organization to get those
-  recommendations.
+- Cost Optimization Hub and Compute Optimizer are enrolled by the module; nothing to do by hand.
 
 ### Not included (by design)
 
@@ -52,8 +52,8 @@ See [docs/PREREQUISITES.md](docs/PREREQUISITES.md) and [docs/DEPLOYMENT.md](docs
 - First delivery can take **up to ~24 hours** after deployment.
 - **ExternalId:** while the CCC ingestion cannot send one, deploy with `require_external_id = false`.
   See the CHANGELOG Known debt entry.
-- The COH export needs the `AWSServiceRoleForBCMDataExports` service-linked role and Cost
-  Optimization Hub enabled; otherwise the apply fails loudly.
+- The COH export needs the `AWSServiceRoleForBCMDataExports` service-linked role; otherwise the
+  apply fails loudly.
 - The bucket name is fixed per account: re-deploying after a teardown that kept the bucket requires
   importing or deleting it first.
 - Full plan-JSON assertions need management-account credentials; offline runs stop at

@@ -39,7 +39,7 @@ different account.
 
 ## Prerequisites
 
-- Terraform >= 1.9.0.
+- Terraform >= 1.16.0.
 - **Management-account credentials** available via the standard AWS credential
   chain. `terraform plan`/`apply` read `data.aws_caller_identity.current` (an STS
   `GetCallerIdentity` call), so they cannot complete without credentials.

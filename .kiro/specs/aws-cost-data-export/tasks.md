@@ -9,7 +9,7 @@ for the new module at `modules/aws-cost-data-export/`. The legacy `modules/aws_c
 Each task builds on the previous ones and ends by wiring resources into the module graph so there
 is no orphaned code. The verification bar for every task is static and non-negotiable per steering:
 `terraform fmt -check`, `terraform validate`, and a clean `terraform plan` against the pinned
-provider set (AWS `~> 5.20`, random `~> 3.6`, Terraform `>= 1.9.0`), plus a `checkov` CLI scan with no
+provider set (AWS `~> 5.20`, random `~> 3.6`, Terraform `>= 1.16.0`), plus a `checkov` CLI scan with no
 high-severity findings. Steering is binding: no shortcuts, no fallbacks, no silent failures,
 one-concern-per-file modular design, fully verified.
 
@@ -24,7 +24,7 @@ below rather than property-test sub-tasks.
 - [x] 1. Module scaffolding and provider contract
   - [x] 1.1 Create `versions.tf` with pinned providers and configuration aliases
     - Create `modules/aws-cost-data-export/versions.tf`
-    - Declare `terraform { required_version = ">= 1.9.0" }`
+    - Declare `terraform { required_version = ">= 1.16.0" }`
     - Declare `required_providers` for `aws` (`~> 5.20`) and `random` (`~> 3.6`); all provider
       constraints live ONLY in this file
     - Declare `configuration_aliases = [aws, aws.us_east_1]` inside `required_providers.aws`
