@@ -72,7 +72,11 @@ tests/
     ├── kms-without-key.tfvars         → kms_key_arn required when KMS enabled
     ├── retention-out-of-range.tfvars  → retention_days must be 30–730
     ├── externalid-too-short.tfvars    → external_id must be ≥ 16 chars
-    └── bad-account-id.tfvars          → external_principal_account_id 12 digits
+    ├── bad-account-id.tfvars          → external_principal_account_id 12 digits
+    ├── externalid-missing.tfvars      → external_id required while require_external_id = true
+    ├── externalid-set-while-disabled.tfvars → external_id rejected when require_external_id = false
+    ├── legacy-cur-bad-format.tfvars   → legacy_cur_format must be textORcsv or Parquet
+    └── legacy-cur-zip-with-parquet.tfvars → compression must match the legacy CUR format
 ```
 
 The `.synthetic_*.json` files are synthesized `terraform show -json` outputs
@@ -165,6 +169,10 @@ valid values, so that **exactly one** guard trips.
 | `retention-out-of-range.tfvars`  | `retention_days must be between 30 and 730 inclusive.`                    |
 | `externalid-too-short.tfvars`    | `external_id must be at least 16 characters long …`                       |
 | `bad-account-id.tfvars`          | `external_principal_account_id must be a 12-digit AWS account ID …`       |
+| `externalid-missing.tfvars`      | `external_id must be at least 16 characters long …`                       |
+| `externalid-set-while-disabled.tfvars` | `external_id must not be set when require_external_id is false …`   |
+| `legacy-cur-bad-format.tfvars`   | `legacy_cur_format must be one of: textORcsv, Parquet.`                   |
+| `legacy-cur-zip-with-parquet.tfvars` | `legacy_cur_compression must be Parquet when legacy_cur_format is Parquet …` |
 
 ### Automated runner — `validate_negative.sh` (task 13.2)
 

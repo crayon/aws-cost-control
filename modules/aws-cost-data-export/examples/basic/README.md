@@ -80,6 +80,7 @@ caller identity.
 - `ingestion_role_arn`
 - `export_bucket_name`
 - `export_prefixes`
+- `legacy_cur_report_name`
 - `export_bucket_region`
 - `encryption_type`
 

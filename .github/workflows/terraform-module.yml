@@ -19,7 +19,7 @@
 #
 # JOBS
 #   static          (task 15.1) fmt, init+validate (harness + example), Checkov CLI scan
-#   negative-path   (task 15.2) tests/validate_negative.sh — 4 fixtures MUST fail validation
+#   negative-path   (task 15.2) tests/validate_negative.sh — every negative fixture MUST fail validation
 #   alias-region    (task 15.3) tests/check_provider_aliases.sh — pre-apply alias/region gate
 #   selftest        (offline)   tests/plan_checks_selftest.sh — exercises the plan_checks.sh
 #                               assertion helpers (3.3/4.2/13.1/6.3) against synthetic plan JSON;
@@ -118,7 +118,7 @@ jobs:
             --hard-fail-on HIGH,CRITICAL
 
   # ---------------------------------------------------------------------------
-  # TASK 15.2 — negative-path validation tests. All four negative fixtures MUST
+  # TASK 15.2 — negative-path validation tests. Every negative fixture MUST
   # fail terraform variable validation (each with its own targeted error).
   # Runs FULLY OFFLINE (validation fires before any AWS API call) — no creds.
   # ---------------------------------------------------------------------------
@@ -135,7 +135,7 @@ jobs:
           terraform_version: ${{ env.TF_VERSION }}
           terraform_wrapper: false
 
-      # Requires exit 0: the script returns 0 only when ALL four fixtures fail
+      # Requires exit 0: the script returns 0 only when ALL negative fixtures fail
       # validation as expected; any unexpected pass / wrong-reason failure -> 1.
       - name: Run validate_negative.sh (all fixtures must fail as expected)
         run: bash "${MODULE_DIR}/tests/validate_negative.sh"

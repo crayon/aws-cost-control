@@ -39,15 +39,17 @@ module "cost_data_export" {
   external_principal_account_id = "084528496314"
   external_principal_role_name  = "CCCExternalPrincipalRole"
   external_id                   = var.external_id     # pass via TF_VAR / tfvars, keep out of VCS
+  # While CCC cannot send an ExternalId: require_external_id = false and omit external_id.
 
   # Region & lifecycle
   bucket_region  = "eu-west-1"
   retention_days = 730
 
   # Feature toggles (defaults shown)
-  enable_coh_export     = true
-  enable_csv_output     = false
-  enable_kms_encryption = false
+  enable_legacy_cur_export = true   # legacy CUR for the CCC pipelines (cur/)
+  enable_coh_export        = true   # needs Cost Optimization Hub enabled
+  enable_csv_output        = false
+  enable_kms_encryption    = false
 }
 
 output "onboarding" {
@@ -55,6 +57,8 @@ output "onboarding" {
     management_account_id = module.cost_data_export.management_account_id
     export_bucket_name    = module.cost_data_export.export_bucket_name
     export_prefixes       = module.cost_data_export.export_prefixes
+    legacy_cur_report     = module.cost_data_export.legacy_cur_report_name
+    external_id_enforced  = module.cost_data_export.external_id_enforced
     export_bucket_region  = module.cost_data_export.export_bucket_region
     control_plane_region  = module.cost_data_export.control_plane_region
     ingestion_role_arn    = module.cost_data_export.ingestion_role_arn
@@ -111,7 +115,9 @@ Review the plan and confirm.
 
 ## Step 6 — Capture and hand off outputs
 
-Read the outputs and hand the **non-sensitive** set to CCC for onboarding: `management_account_id`, `export_bucket_name`, `export_prefixes`, `export_bucket_region`, `control_plane_region`, `ingestion_role_arn`, `template_version`, `encryption_type`.
+Read the outputs and hand the **non-sensitive** set to CCC for onboarding: `management_account_id`, `export_bucket_name`, `export_prefixes`, `legacy_cur_report_name`, `export_bucket_region`, `control_plane_region`, `ingestion_role_arn`, `external_id_enforced`, `template_version`, `encryption_type`.
+
+The legacy CUR lives at `s3://<export_bucket_name>/cur/<legacy_cur_report_name>/`; each month has a `<yyyymmdd>-<yyyymmdd>/` folder whose manifest points to the latest timestamped delivery subfolder.
 
 Deliver the **`external_id` out-of-band** — it is marked sensitive and is not shown in normal output. If you need to read it locally:
 

@@ -3,8 +3,8 @@
 This repository contains the **`aws-cost-data-export`** Terraform module: a management-account,
 Terraform-only exposure-and-access layer a customer deploys in their AWS Organization payer account
 so SoftwareOne Cloud Cost Control ("CCC") can pull cost, usage, and optimization-recommendation
-data. It provisions a hardened S3 export bucket, native AWS Data Exports (CUR 2.0 + optional Cost
-Optimization Hub), and a least-privilege cross-account role — and **no data-processing
+data. It provisions a hardened S3 export bucket, native AWS cost exports (CUR 2.0, the legacy CUR
+for the current CCC pipelines, and optional Cost Optimization Hub), and a least-privilege cross-account role — and **no data-processing
 infrastructure**.
 
 This file is the **canonical entry point** for documentation. Per the documentation SSoT policy,

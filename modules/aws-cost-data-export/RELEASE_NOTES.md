@@ -1,67 +1,60 @@
 # Release Notes — aws-cost-data-export
 
-## v2.0.0 — 2026-07-01
+## v1.0.0 — Unreleased
 
-**Status:** Pre-release / validated via `terraform validate` + `terraform plan`; sandbox apply
-pending.
+**Status:** Release candidate. Offline verification chain green; applied and verified in a test
+management account (CUR 2.0 and legacy CUR delivered, role access checked, no drift).
 
 ### Overview
 
-`aws-cost-data-export` v2.0.0 is the initial clean, Terraform-only build of the exposure-and-access
-layer a customer deploys in their AWS Organization **management (payer) account** so that SoftwareOne
-Cloud Cost Control ("CCC") can **pull** cost, usage, and optimization-recommendation data. It
-provisions a hardened S3 export bucket, native AWS Data Exports (CUR 2.0 and optional Cost
-Optimization Hub), and a single least-privilege cross-account role that CCC assumes with an
-ExternalId. It creates **zero data-processing infrastructure** (no Lambda, Glue, EC2, ECS/EKS, or
-Step Functions) — all transformation happens on CCC's side.
+`aws-cost-data-export` is the Terraform module a customer deploys in their AWS Organization
+**management (payer) account** so that SoftwareOne Cloud Cost Control ("CCC") can **pull** cost,
+usage, recommendation and carbon-emissions data. It creates a hardened S3 bucket, native AWS cost
+exports and one least-privilege, read-only role that CCC assumes. It creates **no data-processing
+infrastructure** (no Lambda, Glue, EC2, ECS/EKS or Step Functions), and nothing in member accounts.
 
-This release supersedes the deprecated `modules/aws_cc` module, whose export schema was fabricated
-and is not compatible with the AWS provider.
+### What the customer gets
 
-### Key capabilities
+| Item | Detail |
+|---|---|
+| Bucket | `swo-ccc-{management account ID}`, private, encrypted, HTTPS-only, versioned, 730-day expiry |
+| CUR 2.0 | `cur2/`, Parquet, daily, all accounts in the Organization |
+| Legacy CUR (on by default) | `cur/`, CSV in ZIP, one timestamped subfolder per delivery |
+| Cost Optimization Hub (optional) | `coh/`, Parquet |
+| Role for CCC | `CCCIngestionRole` (name configurable), read-only, assumable only by the CCC role |
 
-- **CUR 2.0 export** over `COST_AND_USAGE_REPORT` with the full enumerated column set, `DAILY`
-  granularity, resources + split-cost-allocation data, Parquet output (gzip CSV opt-in), and
-  `SYNCHRONOUS` refresh — delivered to the `cur2/` prefix.
-- **Optional Cost Optimization Hub export** over `COST_OPTIMIZATION_RECOMMENDATIONS`, delivered to
-  the `coh/` prefix, toggled by `enable_coh_export`.
-- **Least-privilege `Ingestion_Role`** serving both consumption modes (one-time snapshot and live
-  subscription) through a single role, scoped to S3 reads plus Cost Explorer / Compute Optimizer /
-  Cost Optimization Hub / Organizations / Data Exports read APIs.
-- **Management-account-only, org-wide by consolidation** — no member-account footprint; the
-  consolidated CUR 2.0 export and org-level API reads cover the whole Organization.
-- **Two-provider contract** — the caller supplies `aws` (bucket + IAM) and `aws.us_east_1` (Data
-  Exports control plane); the module hardcodes no regions.
+### What CCC can read
 
-### Security posture highlights
+Bucket files under `cur2/`, `cur/` and `coh/`; cost forecast; Reserved Instance and Savings Plans
+purchase recommendations; rightsizing recommendations; carbon emissions; the account list; Compute
+Optimizer and Cost Optimization Hub recommendations; Data Exports status. Nothing else: no resource
+inventory, no metrics, no access to member accounts, no write access.
 
-- S3: all four public-access-block flags on, `BucketOwnerEnforced`, SSE-S3 default (optional
-  SSE-KMS), TLS-deny bucket policy, versioning, and lifecycle retention.
-- Confused-deputy protection: service-principal writes require both `aws:SourceAccount` and
-  `aws:SourceArn`, scoped to the export prefixes only.
-- IAM: `sts:ExternalId` trust condition (≥ 16 chars), `sts:AssumeRole` only, no IAM user or access
-  key, no wildcard `Action = "*"` Allow, and no `ReadOnlyAccess` / `SecurityAudit` attachment.
-- Conditional KMS-decrypt is scoped to the supplied key and guarded by `kms:ViaService`.
+### Customer steps outside Terraform
 
-### Prerequisites
+- **Enable Cost Explorer rightsizing recommendations** in Cost Management preferences (console
+  only). Without it, rightsizing reports are empty.
+- **Optional:** enable Cost Optimization Hub and Compute Optimizer for the Organization to get those
+  recommendations.
 
-See [docs/PREREQUISITES.md](docs/PREREQUISITES.md) for the full list — management-account
-credentials, consolidated billing, the `AWSServiceRoleForBCMDataExports` service-linked role (for
-COH), the primary billing view, the two provider configurations, and the CCC-supplied trust inputs.
+### Not included (by design)
 
-### Deployment
+Unused-resource reports (idle instances, unattached volumes, old snapshots and AMIs, unused IPs)
+need read access inside every member account. That is the opt-in Tier 2 add-on
+(`aws-cost-member-inventory`). Without it, those CCC reports stay empty.
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the step-by-step run (init → validate → plan →
-apply → verify → teardown).
+### Prerequisites and deployment
+
+See [docs/PREREQUISITES.md](docs/PREREQUISITES.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ### Known limitations
 
-- The COH export requires the Data Exports service-linked role
-  **`AWSServiceRoleForBCMDataExports`** to exist in the account. If it is absent, the apply fails
-  loudly — there is no silent fallback.
-- First export delivery can take **up to ~24 hours** after the export is created; an empty prefix
-  immediately after apply is expected.
-- **Full plan-JSON assertions run in sandbox/CI, not fully offline.** The module reads
-  `data.aws_caller_identity.current` (an STS `GetCallerIdentity` call), so a fully offline
-  `terraform plan` cannot complete. Offline runs are limited to `terraform validate`; the complete
-  plan-based assertions require management-account credentials.
+- First delivery can take **up to ~24 hours** after deployment.
+- **ExternalId:** while the CCC ingestion cannot send one, deploy with `require_external_id = false`.
+  See the CHANGELOG Known debt entry.
+- The COH export needs the `AWSServiceRoleForBCMDataExports` service-linked role and Cost
+  Optimization Hub enabled; otherwise the apply fails loudly.
+- The bucket name is fixed per account: re-deploying after a teardown that kept the bucket requires
+  importing or deleting it first.
+- Full plan-JSON assertions need management-account credentials; offline runs stop at
+  `terraform validate`.
