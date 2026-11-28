@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4 # pinned: major tag
+        uses: actions/checkout@v7 # pinned: major tag
 
       - name: Set up Terraform ${{ env.TF_VERSION }}
         uses: hashicorp/setup-terraform@v3 # pinned: major tag
@@ -127,7 +127,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4 # pinned: major tag
+        uses: actions/checkout@v7 # pinned: major tag
 
       - name: Set up Terraform ${{ env.TF_VERSION }}
         uses: hashicorp/setup-terraform@v3 # pinned: major tag
@@ -151,7 +151,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4 # pinned: major tag
+        uses: actions/checkout@v7 # pinned: major tag
 
       - name: Run check_provider_aliases.sh (example + harness)
         run: bash "${MODULE_DIR}/tests/check_provider_aliases.sh"
@@ -174,7 +174,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4 # pinned: major tag
+        uses: actions/checkout@v7 # pinned: major tag
 
       - name: Set up Python
         uses: actions/setup-python@v7 # pinned: major tag
@@ -212,7 +212,7 @@ jobs:
       id-token: write # for OIDC role assumption into the sandbox account
     steps:
       - name: Checkout
-        uses: actions/checkout@v4 # pinned: major tag
+        uses: actions/checkout@v7 # pinned: major tag
 
       - name: Guard — require a sandbox role (skip cleanly otherwise)
         id: guard
