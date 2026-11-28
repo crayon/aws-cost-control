@@ -390,7 +390,7 @@ security-critical inputs (steering rules 6–12).
 | `external_principal_role_name` | string | — | non-empty IAM role name | no |
 | `require_external_id` | bool | `true` | — (approved exception when `false`) | no |
 | `external_id` | string | `null` | length ≥ 16 when required; null when not (Req 6.3) | **yes** |
-| `ingestion_role_name` | string | `CCCIngestionRole` | IAM name regex | no |
+| `ingestion_role_name` | string | — (SWO-supplied) | IAM name regex | no |
 | `enable_csv_output` | bool | `false` | — | no |
 | `enable_coh_export` | bool | `true` | — | no |
 | `enable_legacy_cur_export` | bool | `true` | — (Req 17) | no |

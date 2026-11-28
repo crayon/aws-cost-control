@@ -21,7 +21,7 @@ Location: [`modules/aws-cost-data-export/`](../modules/aws-cost-data-export/)
 | [docs/README.md](../modules/aws-cost-data-export/docs/README.md) | Module overview, parameter & output reference, schema-correction table, least-privilege rationale, provider-floor guidance, teardown, migration notes |
 | [docs/ARCHITECTURE.md](../modules/aws-cost-data-export/docs/ARCHITECTURE.md) | What is deployed, how, and why — data-flow diagram, region topology, consumption modes, component map |
 | [docs/PREREQUISITES.md](../modules/aws-cost-data-export/docs/PREREQUISITES.md) | Everything required before deploying |
-| [docs/DEPLOYMENT.md](../modules/aws-cost-data-export/docs/DEPLOYMENT.md) | Step-by-step execution guide (init → validate → plan → apply → verify → teardown) |
+| [docs/DEPLOYMENT.md](../modules/aws-cost-data-export/docs/DEPLOYMENT.md) | Customer tutorial: prepare, configure, deploy, hand off to SoftwareOne, verify, troubleshoot, tear down |
 | [CHANGELOG.md](../modules/aws-cost-data-export/CHANGELOG.md) | Version history (SemVer; version owned by `local.module_version`) |
 | [RELEASE_NOTES.md](../modules/aws-cost-data-export/RELEASE_NOTES.md) | Customer-facing release summary and known limitations |
 | [TESTING_CHECKLIST.md](../modules/aws-cost-data-export/TESTING_CHECKLIST.md) | QA gates, negative fixtures, plan-checks, sandbox/teardown checklist |
@@ -55,8 +55,8 @@ trace every implementation decision back to a binding requirement and architectu
 
 ## Start here
 
+- Deploying as a customer? Follow the [deployment tutorial](../modules/aws-cost-data-export/docs/DEPLOYMENT.md).
 - New to the module? Read the [module README](../modules/aws-cost-data-export/docs/README.md), then
-  [PREREQUISITES](../modules/aws-cost-data-export/docs/PREREQUISITES.md) and
-  [DEPLOYMENT](../modules/aws-cost-data-export/docs/DEPLOYMENT.md).
+  [PREREQUISITES](../modules/aws-cost-data-export/docs/PREREQUISITES.md).
 - Reviewing security? See the least-privilege rationale in the module README and
   [ARCHITECTURE](../modules/aws-cost-data-export/docs/ARCHITECTURE.md).

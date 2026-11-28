@@ -67,8 +67,8 @@ data "aws_iam_policy_document" "ingestion_trust" {
 
 # -----------------------------------------------------------------------------
 # aws_iam_role.ingestion — the management-account role CCC assumes to read cost
-# data. Name is configurable via var.ingestion_role_name (default
-# CCCIngestionRole, steering rule 32). Standard tags applied (steering rule 14).
+# data. Name comes from var.ingestion_role_name, a required input supplied by
+# SoftwareOne at contract signing (steering rule 32). Standard tags applied (steering rule 14).
 #
 # No aws_iam_user and no aws_iam_access_key exist anywhere in this module —
 # role assumption is the only access path (Requirement 6.5).

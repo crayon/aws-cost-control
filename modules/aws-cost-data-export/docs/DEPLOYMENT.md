@@ -1,176 +1,208 @@
-# Deployment
+# Deployment tutorial
 
-Step-by-step execution guide for `aws-cost-data-export`. For prerequisites see [PREREQUISITES.md](PREREQUISITES.md); for the overview and reference tables see [README.md](README.md).
+A step-by-step guide to deploying `aws-cost-data-export` in your AWS Organization so that SoftwareOne Cloud Cost Control ("CCC") can pick up your cost data. Hands-on time is about 30 minutes; the first data arrives within 24 hours.
 
-## Step 0 — Confirm prerequisites
+For what gets deployed and why, see [README.md](README.md). For the full list of requirements, see [PREREQUISITES.md](PREREQUISITES.md).
 
-Work through [PREREQUISITES.md](PREREQUISITES.md) first. In particular: you are in the **management account** with valid credentials, the `AWSServiceRoleForBCMDataExports` service-linked role exists (needed for the COH export), Cost Explorer **rightsizing recommendations are enabled** (a console-only step, see [PREREQUISITES.md](PREREQUISITES.md#cost-explorer-rightsizing-recommendations-manual-step-required)), and you have the CCC-supplied `external_id`, `external_principal_account_id`, and `external_principal_role_name`.
+## What you need before you start
 
-## Step 1 — Write the caller configuration
+| Item | Where it comes from |
+|---|---|
+| A signed CCC contract | SoftwareOne. CCC only reads data from accounts under contract |
+| `customer_id`, `external_principal_account_id`, `external_principal_role_name`, `ingestion_role_name` | SoftwareOne, handed over at contract signing |
+| `external_id` (only when SoftwareOne asks you to enforce it) | SoftwareOne, delivered separately |
+| Administrator access to your **management (payer) account** | You |
+| Terraform `>= 1.9` and the AWS CLI | Step 1 below |
 
-The module requires **two providers**: a default `aws` (owns the bucket + IAM) and an `aws` alias pinned to `us-east-1` (owns the export control plane). Wire them through the `providers` map. Replace the placeholder values below with your own — never commit a real `external_id`.
+Use the `customer_id` exactly as SoftwareOne gives it. CCC uses it to confirm that the account really belongs to you before the first data pull.
+
+## Step 1 — Prepare your machine
+
+1. **Install Terraform** (`>= 1.9`) from [HashiCorp's install page](https://developer.hashicorp.com/terraform/install) and the [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html). Terraform is not preinstalled in AWS CloudShell; if you use CloudShell, install it there first.
+2. **Sign in to the management account.** With IAM Identity Center (SSO):
+
+   ```bash
+   aws configure sso --profile mgmt      # one time; pick the management account and an admin role
+   aws sso login --profile mgmt          # whenever the session expires
+   export AWS_PROFILE=mgmt
+   ```
+
+3. **Check you are in the right account.** The `Account` must be your management account ID:
+
+   ```bash
+   aws sts get-caller-identity
+   aws organizations describe-organization --query 'Organization.MasterAccountId' --output text
+   ```
+
+   Both commands must print the same account ID.
+
+## Step 2 — One-time console settings
+
+1. **Enable Cost Explorer rightsizing recommendations.** Billing and Cost Management console → **Cost Management preferences** → **General** → **Rightsizing - legacy** → **Enable Rightsizing recommendations** → **Save preferences**. There is no API for this; without it, rightsizing reports stay empty. Details in [PREREQUISITES.md](PREREQUISITES.md#cost-explorer-rightsizing-recommendations-manual-step-required).
+2. **Only if you want the Cost Optimization Hub export:** enable Cost Optimization Hub for the Organization, and create the Data Exports service-linked role:
+
+   ```bash
+   aws iam create-service-linked-role --aws-service-name bcm-data-exports.amazonaws.com
+   ```
+
+   If you skip this, set `enable_coh_export = false` in Step 3.
+
+## Step 3 — Write the configuration
+
+Create an empty folder (for example `ccc-onboarding/`) with one file, `main.tf`. Replace every `<…>` with your values. The module source is pinned to a release tag, so the code cannot change under you.
 
 ```hcl
-# providers
-provider "aws" {
-  region = "eu-west-1"          # your bucket / IAM region
+terraform {
+  required_version = ">= 1.9.0"
 }
 
+# Your region for the bucket and the IAM role.
 provider "aws" {
-  alias  = "use1"
-  region = "us-east-1"          # Data Exports control plane (required)
+  region              = "eu-west-1"
+  allowed_account_ids = ["<management account ID>"]   # refuses to run against any other account
 }
 
-# module call
+# AWS cost exports are only managed in us-east-1. Required, whatever your region is.
+provider "aws" {
+  alias               = "use1"
+  region              = "us-east-1"
+  allowed_account_ids = ["<management account ID>"]
+}
+
 module "cost_data_export" {
-  source = "./modules/aws-cost-data-export"
+  source = "git::https://github.com/micfilip/AWS_CCC.git//modules/aws-cost-data-export?ref=v1.0.0"
 
   providers = {
     aws           = aws
     aws.us_east_1 = aws.use1
   }
 
-  # Identity & tagging
-  customer_id = "acme-corp"
-  environment = "Production"
-  owner       = "team/finops"
+  # From SoftwareOne (contract)
+  customer_id                   = "<customer_id>"
+  external_principal_account_id = "<external_principal_account_id>"
+  external_principal_role_name  = "<external_principal_role_name>"
+  ingestion_role_name           = "<ingestion_role_name>"
+  require_external_id           = false   # true only if SoftwareOne gave you an external_id
 
-  # Cross-account trust (values supplied by SoftwareOne)
-  external_principal_account_id = "084528496314"
-  external_principal_role_name  = "CCCExternalPrincipalRole"
-  external_id                   = var.external_id     # pass via TF_VAR / tfvars, keep out of VCS
-  # While CCC cannot send an ExternalId: require_external_id = false and omit external_id.
+  # Yours
+  owner         = "<team or email that owns this>"
+  environment   = "Production"
+  bucket_region = "eu-west-1"            # same as the provider region above
 
-  # Region & lifecycle
-  bucket_region  = "eu-west-1"
-  retention_days = 730
-
-  # Feature toggles (defaults shown)
-  enable_legacy_cur_export = true   # legacy CUR for the CCC pipelines (cur/)
-  enable_coh_export        = true   # needs Cost Optimization Hub enabled
-  enable_csv_output        = false
-  enable_kms_encryption    = false
+  # Optional (defaults shown)
+  # enable_legacy_cur_export = true      # needed by the current CCC pipelines
+  # enable_coh_export        = true      # needs Step 2.2
+  # retention_days           = 730
+  # enable_kms_encryption    = false
 }
 
-output "onboarding" {
+output "for_softwareone" {
   value = {
     management_account_id = module.cost_data_export.management_account_id
+    ingestion_role_arn    = module.cost_data_export.ingestion_role_arn
     export_bucket_name    = module.cost_data_export.export_bucket_name
+    export_bucket_region  = module.cost_data_export.export_bucket_region
     export_prefixes       = module.cost_data_export.export_prefixes
     legacy_cur_report     = module.cost_data_export.legacy_cur_report_name
     external_id_enforced  = module.cost_data_export.external_id_enforced
-    export_bucket_region  = module.cost_data_export.export_bucket_region
-    control_plane_region  = module.cost_data_export.control_plane_region
-    ingestion_role_arn    = module.cost_data_export.ingestion_role_arn
     template_version      = module.cost_data_export.template_version
-    encryption_type       = module.cost_data_export.encryption_type
   }
 }
 ```
 
-Supply `external_id` as a sensitive variable (for example `TF_VAR_external_id`, or a `*.tfvars` file kept out of version control). It must be at least 16 characters.
+If SoftwareOne gave you an `external_id`, set `require_external_id = true`, add `external_id = var.external_id` to the module block, and add this to `main.tf`:
 
-While CCC cannot send an ExternalId (approved exception, see CHANGELOG, Unreleased), set `require_external_id = false` and leave `external_id` unset; the module rejects a value it would not enforce. The `external_id_enforced` output tells CCC which mode a deployment uses.
+```hcl
+variable "external_id" {
+  type      = string
+  sensitive = true
+}
+```
 
-## Step 2 — Initialize
+Pass the value from your shell with `export TF_VAR_external_id='<value>'`. Never write it into a file you commit.
+
+## Step 4 — Initialize and validate
 
 ```bash
 terraform init
-```
-
-## Step 3 — Format and validate
-
-```bash
-terraform fmt -check
 terraform validate
 ```
 
-Both must pass. `terraform validate` also surfaces the module's variable-validation failures (for example a `retention_days` outside 30–730, an `external_id` shorter than 16 characters, or `enable_kms_encryption = true` without `kms_key_arn`).
+`terraform validate` must print `Success!`. Invalid inputs fail here with a message naming the problem, for example a `retention_days` outside 30–730.
 
-## Step 4 — Plan
+## Step 5 — Review the plan
 
 ```bash
 terraform plan
 ```
 
-Expect the plan to create:
+Expect only **new** resources, all in the management account:
 
-- the export bucket (`aws_s3_bucket.export`) plus its hardening sub-resources — public-access block, ownership controls, SSE configuration, versioning, lifecycle — and the bucket policy;
-- the CUR 2.0 export (`aws_bcmdataexports_export.cur`);
-- the Cost Optimization Hub export (`aws_bcmdataexports_export.coh`) **when** `enable_coh_export = true`;
-- the legacy CUR report (`aws_cur_report_definition.legacy`) **when** `enable_legacy_cur_export = true` (the default);
-- the `Ingestion_Role` and its inline scoped policy.
+- the bucket `swo-ccc-<management account ID>` plus its settings (public-access block, ownership controls, encryption, versioning, lifecycle) and bucket policy;
+- the CUR 2.0 export, the legacy CUR report, and (if enabled) the Cost Optimization Hub export;
+- the read-only role for CCC and its inline policy.
 
-The bucket is named `swo-ccc-<management account ID>`.
+Nothing is created in member accounts, and nothing is changed or deleted.
 
-**Credentials at plan time:** the configuration reads `data.aws_caller_identity.current` (an STS `GetCallerIdentity` call), so the plan needs valid management-account credentials and cannot complete fully offline.
-
-## Step 5 — Apply
+## Step 6 — Apply
 
 ```bash
 terraform apply
 ```
 
-Review the plan and confirm.
+Type `yes` to confirm. It takes about two minutes.
 
-## Step 6 — Capture and hand off outputs
-
-Read the outputs and hand the **non-sensitive** set to CCC for onboarding: `management_account_id`, `export_bucket_name`, `export_prefixes`, `legacy_cur_report_name`, `export_bucket_region`, `control_plane_region`, `ingestion_role_arn`, `external_id_enforced`, `template_version`, `encryption_type`.
-
-The legacy CUR lives at `s3://<export_bucket_name>/cur/<legacy_cur_report_name>/`; each month has a `<yyyymmdd>-<yyyymmdd>/` folder whose manifest points to the latest timestamped delivery subfolder.
-
-Deliver the **`external_id` out-of-band** — it is marked sensitive and is not shown in normal output. If you need to read it locally:
+## Step 7 — Send the outputs to SoftwareOne
 
 ```bash
-terraform output -raw external_id
+terraform output -json for_softwareone
 ```
 
-## Step 7 — Post-deploy verification
+Send the result to your SoftwareOne contact. It contains no secrets. CCC then:
 
-- **First delivery latency.** The first CUR 2.0 / COH delivery can take up to ~24 hours after the export is created. Absence of objects immediately after apply is expected.
-- **Confirm objects appear** under the export prefixes once delivery starts:
+1. checks that the account belongs to your contract: the exports in the account must carry your `customer_id` (see [README.md](README.md#onboarding-verification-softwareone-side));
+2. starts pulling data once the first delivery has arrived.
 
-  ```bash
-  aws s3 ls "s3://$(terraform output -raw export_bucket_name)/cur2/"
-  aws s3 ls "s3://$(terraform output -raw export_bucket_name)/coh/"     # only if enable_coh_export = true
-  aws s3 ls "s3://$(terraform output -raw export_bucket_name)/cur/"     # legacy CUR (on by default)
-  ```
+## Step 8 — Check the first delivery (after up to 24 hours)
 
-- **Confirm rightsizing recommendations are enabled.** In the management account, Cost Management preferences → General → **Rightsizing - legacy** must show as enabled. If it isn't, `ce:GetRightsizingRecommendation` returns no recommendations and the corresponding CCC reports stay empty. Allow up to 24 hours after enabling.
+```bash
+B=$(terraform output -json for_softwareone | python3 -c 'import json,sys; print(json.load(sys.stdin)["export_bucket_name"])')
+aws s3 ls "s3://$B/cur2/" --recursive | head      # CUR 2.0
+aws s3 ls "s3://$B/cur/"  --recursive | head      # legacy CUR
+```
 
-- **Confirm cross-account assumption** works with the ExternalId. From a CCC-side principal that matches `external_principal_account_id` / `external_principal_role_name`:
+The legacy CUR has one folder per month (`<yyyymmdd>-<yyyymmdd>/`) with one timestamped subfolder per delivery; the month's manifest points to the latest one.
 
-  ```bash
-  aws sts assume-role \
-    --role-arn "$(terraform output -raw ingestion_role_arn)" \
-    --role-session-name ccc-verify \
-    --external-id "<the ExternalId>"
-  ```
+## Troubleshooting
 
-  An assume without the correct ExternalId must be denied. With `require_external_id = false`, omit `--external-id`; the call must succeed only from the configured External_Principal role.
+| Symptom | Cause and fix |
+|---|---|
+| `ExpiredToken` / `InvalidClientTokenId` | The session ran out. Run `aws sso login --profile mgmt` again |
+| `account ID not allowed` | Your credentials point at another account. Check Step 1.3 |
+| `BucketAlreadyExists` / `BucketAlreadyOwnedByYou` | A `swo-ccc-<account ID>` bucket exists from an earlier deployment. Import it (`terraform import 'module.cost_data_export.aws_s3_bucket.export' swo-ccc-<account ID>`) or delete it |
+| COH export: `unable to create an export against this Table` | Cost Optimization Hub is not enabled. Enable it, or set `enable_coh_export = false` |
+| COH export fails on the service-linked role | Create it (Step 2.2) |
+| A validation error | The message names the input; fix it and re-run `terraform plan` |
 
 ## Teardown
 
-- `terraform destroy` removes the `Ingestion_Role` and both exports.
-- The bucket is **retained by default**: `force_destroy = var.enable_data_deletion`, and `enable_data_deletion` defaults to `false`, so a destroy against a non-empty bucket fails rather than deleting data silently.
-- To delete the bucket **and its data**, opt in explicitly:
+- `terraform destroy` removes the CCC role and the exports.
+- The bucket is **kept by default** (`enable_data_deletion = false`), so a destroy against a non-empty bucket fails rather than deleting data silently.
+- To delete the bucket **and its data**: set `enable_data_deletion = true`, run `terraform apply`, then `terraform destroy`.
+- Re-deploying into the same account after a teardown that kept the bucket needs the import from the Troubleshooting table.
 
-  1. Set `enable_data_deletion = true`.
-  2. `terraform apply` (so the bucket's `force_destroy` flips to `true`).
-  3. `terraform destroy` (removes role, exports, and the now-deletable bucket).
-- **Re-deploying into the same account after a teardown that kept the bucket:** the name `swo-ccc-<account ID>` is fixed, so a new apply fails because the bucket already exists. Import it first (`terraform import 'module.cost_data_export.aws_s3_bucket.export' swo-ccc-<account ID>`) or delete it.
+## For contributors: validation and negative-path testing
 
-## Validation and negative-path testing
-
-If you are working from this repository, the quickest local check is the one-command gate at the **repository root**:
+From the **repository root**, the one-command offline gate:
 
 ```bash
 ./verify.sh              # runs all applicable offline gates; add --verbose to stream output
 ```
 
-`verify.sh` runs the deterministic offline gates — `terraform fmt -check`, `terraform validate` (via the test harness and `examples/basic`), the negative-path fixtures, the provider alias/region gate, and the offline assertion self-test — and conditionally adds the credentialed plan-JSON checks and `checkov` when those are available. It prints a single green/red result and skips not-applicable gates silently (a gate that needs AWS credentials is deferred offline, not failed).
+`verify.sh` runs `terraform fmt -check`, `terraform validate` (via the test harness and `examples/basic`), the negative-path fixtures, the provider alias/region gate and the offline assertion self-test, and adds the credentialed plan-JSON checks and `checkov` when available. It prints a single green/red result; a gate that needs AWS credentials is deferred offline, not failed.
 
-For the individual assets and finer-grained control:
+For the individual assets:
 
-- [`../tests/README.md`](../tests/README.md) — the negative-path validation fixtures (each `*.tfvars` must fail validation for one guard), the plan-JSON assertions, and the offline assertion self-test (`plan_checks_selftest.sh`), with the offline-vs-credentials matrix.
-- [`../tests/plan_checks.sh`](../tests/plan_checks.sh) — plan-JSON assertions over the export bucket's planned state (hardening + bucket policy). It runs the full assertions when credentials are available and defers (without a false pass) when offline.
+- [`../tests/README.md`](../tests/README.md) — negative-path fixtures, plan-JSON assertions, offline self-test, and the offline-vs-credentials matrix.
+- [`../tests/plan_checks.sh`](../tests/plan_checks.sh) — plan-JSON assertions over the planned bucket state; full run with credentials, deferred (never a false pass) offline.
+- [`../examples/basic/`](../examples/basic/) — the runnable example used for validation and the test deployment.

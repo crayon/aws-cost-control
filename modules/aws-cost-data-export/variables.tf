@@ -114,8 +114,7 @@ variable "external_id" {
 
 variable "ingestion_role_name" {
   type        = string
-  default     = "CCCIngestionRole"
-  description = "Name of the management-account Ingestion_Role that CCC assumes to read cost data. Defaults to CCCIngestionRole."
+  description = "Name of the management-account Ingestion_Role that CCC assumes to read cost data. Supplied by SoftwareOne at contract signing; it must match the role name the CCC ingestion calls. No default: a wrong default would deploy a role CCC can never reach."
 
   validation {
     condition     = can(regex("^[\\w+=,.@-]+$", var.ingestion_role_name))
