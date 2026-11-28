@@ -158,8 +158,10 @@ resource "aws_bcmdataexports_export" "cur" {
 resource "aws_bcmdataexports_export" "coh" {
   count = var.enable_coh_export ? 1 : 0
 
-  provider   = aws.us_east_1
-  depends_on = [aws_s3_bucket_policy.export] # service principals can write on first refresh
+  provider = aws.us_east_1
+  # bucket policy: service principals can write on first refresh; enrollment:
+  # AWS rejects the COH export until the Organization is enrolled.
+  depends_on = [aws_s3_bucket_policy.export, aws_costoptimizationhub_enrollment_status.org]
 
   export {
     name        = "ccc-coh-${var.customer_id}"
@@ -177,12 +179,15 @@ resource "aws_bcmdataexports_export" "coh" {
       #   INCLUDE_ALL_RECOMMENDATIONS = "TRUE" (valid values TRUE/FALSE) — keeps
       #   the full recommendation set (TRUE = "Group related recommendations"
       #   off, all recommendations retained; Requirement 4.1).
-      # (The docs also list an optional FILTER config — a JSON filter string —
-      #  which is intentionally omitted so no recommendations are filtered out.)
+      #   FILTER = "{}" — an empty filter, so no recommendations are filtered
+      #   out. Set explicitly because AWS stores "{}" when it is omitted, which
+      #   the provider then reports as an inconsistent result after apply
+      #   (verified against the live API, 2026-11-28).
       # Source: https://docs.aws.amazon.com/cur/latest/userguide/table-dictionary-cor.html
       table_configurations = {
         COST_OPTIMIZATION_RECOMMENDATIONS = {
           INCLUDE_ALL_RECOMMENDATIONS = "TRUE"
+          FILTER                      = "{}"
         }
       }
     }
