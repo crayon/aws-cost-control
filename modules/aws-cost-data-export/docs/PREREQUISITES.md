@@ -35,13 +35,16 @@ Creating a `COST_OPTIMIZATION_RECOMMENDATIONS` export requires the Data Exports 
 
 ## Cost Explorer rightsizing recommendations (manual step, required)
 
-CCC calls `ce:GetRightsizingRecommendation`, and the legacy CCC reports include its results. AWS returns nothing until rightsizing recommendations are switched on, and there is no API or Terraform resource for it, so the customer must do it once in the console:
+> [!IMPORTANT]
+> **Required.** Cost Explorer rightsizing recommendations must be enabled in the management account. AWS has no API or Terraform resource for this setting, so it is a one-time manual step in the console.
 
-1. Sign in to the **management account** (only a management or standalone account can enable it).
-2. Open the [Billing and Cost Management console](https://console.aws.amazon.com/costmanagement/) → **Cost Management preferences**.
-3. On the **General** tab, under **Rightsizing - legacy**, select **Enable Rightsizing recommendations**, then **Save preferences**.
+- The steps and a CLI check are in [DEPLOYMENT.md, Step 2.1](DEPLOYMENT.md#21-enable-cost-explorer-rightsizing-recommendations-required).
+- Only a **management or standalone account** can enable it. Once enabled, it covers the member accounts as well, unless the management account blocks member access.
+- Recommendations can take up to 24 hours to appear.
+- The Cost Optimization Hub and Compute Optimizer enrollment done by the module does **not** replace this setting.
+- Terraform cannot read the setting, so the customer confirms it to SoftwareOne at handover (DEPLOYMENT.md, Step 7).
 
-Recommendations can take up to 24 hours to appear. Once enabled, they cover the member accounts as well, unless the management account blocks member access. Source: [AWS — Getting started with rightsizing recommendations](https://docs.aws.amazon.com/cost-management/latest/userguide/rr-getting-started.html).
+Source: [AWS — Getting started with rightsizing recommendations](https://docs.aws.amazon.com/cost-management/latest/userguide/rr-getting-started.html).
 
 ## Values supplied by SoftwareOne at contract signing
 

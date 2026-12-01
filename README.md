@@ -12,6 +12,9 @@ Terraform module that lets an AWS customer share cost and usage data with **Soft
 2. Follow the **[deployment tutorial](modules/aws-cost-data-export/docs/DEPLOYMENT.md)** (about 30 minutes).
 3. Send the outputs to SoftwareOne. The first data arrives within 24 hours.
 
+> [!IMPORTANT]
+> **One required step is manual:** enable Cost Explorer rightsizing recommendations in the AWS console ([tutorial Step 2.1](modules/aws-cost-data-export/docs/DEPLOYMENT.md#21-enable-cost-explorer-rightsizing-recommendations-required)). AWS has no API for it, so Terraform cannot do it.
+
 Use a released version of the module, for example:
 
 ```hcl

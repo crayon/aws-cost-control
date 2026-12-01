@@ -55,7 +55,9 @@ trace every implementation decision back to a binding requirement and architectu
 
 ## Start here
 
-- Deploying as a customer? Follow the [deployment tutorial](../modules/aws-cost-data-export/docs/DEPLOYMENT.md).
+- Deploying as a customer? Follow the [deployment tutorial](../modules/aws-cost-data-export/docs/DEPLOYMENT.md),
+  including the required manual console step,
+  [Step 2.1](../modules/aws-cost-data-export/docs/DEPLOYMENT.md#21-enable-cost-explorer-rightsizing-recommendations-required).
 - New to the module? Read the [module README](../modules/aws-cost-data-export/docs/README.md), then
   [PREREQUISITES](../modules/aws-cost-data-export/docs/PREREQUISITES.md).
 - Reviewing security? See the least-privilege rationale in the module README and
