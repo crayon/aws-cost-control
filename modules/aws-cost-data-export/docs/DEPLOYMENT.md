@@ -4,6 +4,9 @@ A step-by-step guide to deploying `aws-cost-data-export` in your AWS Organizatio
 
 For what gets deployed and why, see [README.md](README.md). For the full list of requirements, see [PREREQUISITES.md](PREREQUISITES.md).
 
+> [!IMPORTANT]
+> **One required step is manual.** Cost Explorer rightsizing recommendations must be switched on in the AWS console ([Step 2.1](#21-enable-cost-explorer-rightsizing-recommendations-required)). AWS offers no API or Terraform resource for it, so the module cannot do it for you.
+
 ## What you need before you start
 
 | Item | Where it comes from |
@@ -12,6 +15,7 @@ For what gets deployed and why, see [README.md](README.md). For the full list of
 | `customer_id`, `external_principal_account_id`, `external_principal_role_name`, `ingestion_role_name` | SoftwareOne, handed over at contract signing |
 | `external_id` (only when SoftwareOne asks you to enforce it) | SoftwareOne, delivered separately |
 | Administrator access to your **management (payer) account** | You |
+| Console access to the management account, to enable rightsizing recommendations | You (Step 2.1, required) |
 | Terraform `>= 1.16` and the AWS CLI | Step 1 below |
 
 Use the `customer_id` exactly as SoftwareOne gives it. CCC uses it to confirm that the account really belongs to you before the first data pull.
@@ -36,16 +40,40 @@ Use the `customer_id` exactly as SoftwareOne gives it. CCC uses it to confirm th
 
    Both commands must print the same account ID.
 
-## Step 2 — One-time console settings
+## Step 2 — One-time account settings
 
-1. **Enable Cost Explorer rightsizing recommendations.** Billing and Cost Management console → **Cost Management preferences** → **General** → **Rightsizing - legacy** → **Enable Rightsizing recommendations** → **Save preferences**. There is no API for this; without it, rightsizing reports stay empty. Details in [PREREQUISITES.md](PREREQUISITES.md#cost-explorer-rightsizing-recommendations-manual-step-required).
-2. **Create the Data Exports service-linked role** (needed for the Cost Optimization Hub export; harmless if it exists):
+### 2.1 Enable Cost Explorer rightsizing recommendations (required)
 
-   ```bash
-   aws iam create-service-linked-role --aws-service-name bcm-data-exports.amazonaws.com
-   ```
+> [!WARNING]
+> **Required. Do not skip this step.** AWS has no API for this setting, so neither Terraform nor a script can make it. See also [PREREQUISITES.md](PREREQUISITES.md#cost-explorer-rightsizing-recommendations-manual-step-required).
 
-   You do not need to enable Cost Optimization Hub or Compute Optimizer yourself: the module enrolls the Organization (all accounts, all regions) and leaves it enrolled if you ever remove it. To opt out, set `enable_optimization_enrollment = false` and `enable_coh_export = false` in Step 3.
+1. Sign in to the AWS console with the **management account** (only a management or standalone account can enable it).
+2. Open **Billing and Cost Management**. In the left menu, scroll to the bottom; under **Preferences and Settings**, choose **Cost Management Preferences** ([console home](https://console.aws.amazon.com/costmanagement/)).
+3. On the **General** tab, under **Rightsizing - legacy**, select **Enable Rightsizing recommendations**. Leave the two options below it at their defaults.
+4. Choose **Save preferences**.
+
+AWS describes the same steps in [Getting started with rightsizing recommendations](https://docs.aws.amazon.com/cost-management/latest/userguide/rr-getting-started.html). The "legacy" label does not make it optional.
+
+**Check it is on** (with the CLI session from Step 1):
+
+```bash
+aws ce get-rightsizing-recommendation --service AmazonEC2 --region us-east-1 --query Summary
+```
+
+| Result | Meaning |
+|---|---|
+| JSON with `TotalRecommendationCount` (a count of `"0"` is fine) | Enabled. Recommendations can take up to 24 hours to appear |
+| `AccessDeniedException ... Rightsizing EC2 recommendation is an opt-in only feature` | Not enabled. Repeat steps 1–4 in the management account |
+
+### 2.2 Create the Data Exports service-linked role
+
+Needed for the Cost Optimization Hub export; harmless if it already exists:
+
+```bash
+aws iam create-service-linked-role --aws-service-name bcm-data-exports.amazonaws.com
+```
+
+You do not need to enable Cost Optimization Hub or Compute Optimizer yourself: the module enrolls the Organization (all accounts, all regions) and leaves it enrolled if you ever remove it. To opt out, set `enable_optimization_enrollment = false` and `enable_coh_export = false` in Step 3. This does not replace Step 2.1.
 
 ## Step 3 — Write the configuration
 
@@ -159,7 +187,7 @@ Type `yes` to confirm. It takes about two minutes.
 terraform output -json for_softwareone
 ```
 
-Send the result to your SoftwareOne contact. It contains no secrets. CCC then:
+Send the result to your SoftwareOne contact. It contains no secrets. In the same message, **confirm that rightsizing recommendations are enabled** (the Step 2.1 check passed); Terraform cannot report this setting, so SoftwareOne relies on your confirmation. CCC then:
 
 1. checks that the account belongs to your contract: the exports in the account must carry your `customer_id` (see [README.md](README.md#onboarding-verification-softwareone-side));
 2. starts pulling data once the first delivery has arrived.
@@ -174,11 +202,14 @@ aws s3 ls "s3://$B/cur/"  --recursive | head      # legacy CUR
 
 The legacy CUR has one folder per month (`<yyyymmdd>-<yyyymmdd>/`) with one timestamped subfolder per delivery; the month's manifest points to the latest one.
 
+Re-run the rightsizing check from [Step 2.1](#21-enable-cost-explorer-rightsizing-recommendations-required). It must not return the opt-in error.
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
 | `ExpiredToken` / `InvalidClientTokenId` | The session ran out. Run `aws sso login --profile mgmt` again |
+| `Rightsizing EC2 recommendation is an opt-in only feature` | Rightsizing recommendations are not enabled. Do [Step 2.1](#21-enable-cost-explorer-rightsizing-recommendations-required) in the management account; Terraform cannot fix this |
 | `account ID not allowed` | Your credentials point at another account. Check Step 1.3 |
 | `BucketAlreadyExists` / `BucketAlreadyOwnedByYou` | A `swo-ccc-<account ID>` bucket exists from an earlier deployment. Import it (`terraform import 'module.cost_data_export.aws_s3_bucket.export' swo-ccc-<account ID>`) or delete it |
 | COH export: `unable to create an export against this Table` | The Organization is not enrolled in Cost Optimization Hub. Keep `enable_optimization_enrollment = true`, or set `enable_coh_export = false` |

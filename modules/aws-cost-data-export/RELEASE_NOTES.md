@@ -33,8 +33,9 @@ inventory, no metrics, no access to member accounts, no write access.
 
 ### Customer steps outside Terraform
 
-- **Enable Cost Explorer rightsizing recommendations** in Cost Management preferences (console
-  only). Without it, rightsizing reports are empty.
+- **Required: enable Cost Explorer rightsizing recommendations** in Cost Management preferences
+  (console only; AWS has no API for it). Steps and a CLI
+  check: [DEPLOYMENT.md, Step 2.1](docs/DEPLOYMENT.md#21-enable-cost-explorer-rightsizing-recommendations-required).
 - Cost Optimization Hub and Compute Optimizer are enrolled by the module; nothing to do by hand.
 
 ### Not included (by design)
