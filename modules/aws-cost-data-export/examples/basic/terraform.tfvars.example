@@ -26,7 +26,8 @@ enable_data_deletion = false
 aws_region = "eu-west-1"
 
 # Customer identifier issued by SoftwareOne at contract signing (lowercase
-# letters, digits, hyphens). Used in the export and report names, not the bucket.
+# letters, digits, hyphens; at most 19 characters). Used in the export and
+# report names, not the bucket.
 customer_id = "example-customer"
 
 # Owner tag value.

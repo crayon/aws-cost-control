@@ -383,7 +383,7 @@ security-critical inputs (steering rules 6–12).
 
 | Variable | Type | Default | Validation | Sensitive |
 |----------|------|---------|------------|-----------|
-| `customer_id` | string | — | non-empty, `^[a-z0-9-]+$`, length ≤ 119 (Data Exports name limit 128 minus `ccc-cur2-`; used in export/report names and tags) | no |
+| `customer_id` | string | — | non-empty, `^[a-z0-9-]+$`, length ≤ 19 (legacy CCC name limit 34 minus the `ccc-cur-legacy-` prefix; used in export/report names and tags) | no |
 | `environment` | string | `Production` | one of allowed env values | no |
 | `owner` | string | — | non-empty | no |
 | `external_principal_account_id` | string | — | 12-digit account ID regex | no |

@@ -65,9 +65,10 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
   `versions.tf`: Terraform `>= 1.16.0` (CI tests on the newest stable release, 1.17.2), AWS `~> 6.0`
   (locked at 6.74.0, the newest 6.x; moved from 5.x after a schema diff, the bucket region is read
   from `bucket_region`). Dependabot proposes updates weekly.
-- **`customer_id` checks at plan time**: lowercase letters, digits and hyphens only, and at most 119
-  characters (the 128-character Data Exports name limit minus the `ccc-cur2-` prefix), so a value
-  AWS would reject fails at `plan`, not at `apply`.
+- **`customer_id` checks at plan time**: lowercase letters, digits and hyphens only, and at most 19
+  characters. The legacy CCC pipeline accepts names of at most 34 characters, prefix included, and
+  the longest name, `ccc-cur-legacy-<customer_id>`, has a 15-character prefix. This is also well
+  inside the AWS name limits, so a value the pipeline or AWS would reject fails at `plan`.
 - **Tests** (`tests/`): 10 negative-path fixtures, plan-JSON assertions and an offline assertion
   self-test; `./verify.sh` runs all offline gates.
 - **Runnable example** (`examples/basic`) that forwards every module input and guards the target
@@ -97,6 +98,3 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
   (on the CCC roadmap). Risk: CCC must verify customer ownership of each management account ID at
   onboarding (confused-deputy). Exit: set `require_external_id = true` per customer and re-apply
   (in-place role update), then remove the toggle. Marked `TODO(debt)` in `iam.tf`.
-- **`customer_id` length** is limited only by AWS (119 characters). The legacy CCC pipeline may
-  accept less; its limit is not yet confirmed by the pipeline team. Exit: lower the `variables.tf`
-  guard and its negative fixture to the confirmed limit. Marked `TODO(debt)` in `variables.tf`.

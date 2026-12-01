@@ -62,7 +62,7 @@ below rather than property-test sub-tasks.
     - _Requirements: 10.2, 10.3, 10.5, 6.4_
 
   - [x] 2.2 Add per-variable and cross-variable validation guards
-    - Regex/length validations: `customer_id` (`^[a-z0-9-]+$`; length ≤ 119 added 2026-11-26), `external_principal_account_id`
+    - Regex/length validations: `customer_id` (`^[a-z0-9-]+$`; length ≤ 19 added 2026-11-26, legacy CCC name limit 34), `external_principal_account_id`
       (12-digit), `external_id` (length ≥ 16), `kms_key_arn` (null or valid KMS ARN),
       `bucket_region` (valid region), IAM role-name regexes, `retention_days` (`30 ≤ x ≤ 730`)
     - Cross-variable guards (validation block or resource `precondition`): KMS-enabled requires
