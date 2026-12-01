@@ -5,10 +5,11 @@
 #   1. Copy this file to terraform.tfvars (which is git-ignored):
 #          cp terraform.tfvars.example terraform.tfvars
 #   2. Replace every PLACEHOLDER below with your real values.
-#   3. NEVER commit terraform.tfvars — it carries the external_id secret.
+#   3. NEVER commit terraform.tfvars — it can carry the external_id secret.
 #
-# The values below are PLACEHOLDERS only. They are valid-shaped so a
-# `terraform validate` passes, but they are NOT real credentials.
+# Values are PLACEHOLDERS (valid-shaped, so `terraform validate` passes)
+# except the "CCC connection" block, which holds the real values every
+# customer uses. Nothing here is a credential.
 # -----------------------------------------------------------------------------
 
 # Management/payer account this deployment may touch. Both providers refuse to
@@ -24,26 +25,27 @@ enable_data_deletion = false
 # Region for the default provider (bucket + IAM).
 aws_region = "eu-west-1"
 
-# Lowercase customer identifier (letters, digits, hyphens).
+# Customer identifier issued by SoftwareOne at contract signing (lowercase
+# letters, digits, hyphens). Used in the export and report names, not the bucket.
 customer_id = "example-customer"
 
 # Owner tag value.
 owner = "team/finops"
 
-# CCC External_Principal — supplied by SoftwareOne. 12-digit account ID.
-external_principal_account_id = "000000000000"
-external_principal_role_name  = "CCCExternalPrincipalRole"
+# CCC connection — the SAME REAL VALUES for every customer (not placeholders).
+# The current CCC pipelines can only fetch data through exactly these; do not
+# change them. See docs/PREREQUISITES.md, "CCC connection values".
+ingestion_role_name           = "CrayonFinOpsAccess"
+external_principal_account_id = "084528496314"
+external_principal_role_name  = "GetCostFromExternalAccount-role-l9sq95cg"
 
-# Management-account role name CCC assumes. Supplied by SoftwareOne at contract signing.
-ingestion_role_name = "CCCIngestionRole"
+# false while the CCC ingestion cannot send an ExternalId (approved exception,
+# see CHANGELOG, Known debt); external_id stays unset.
+require_external_id = false
 
-# Keep true. false is an approved exception only while CCC cannot send an
-# ExternalId; in that case remove the external_id line below.
-require_external_id = true
-
-# Shared secret for sts:ExternalId — supplied by SoftwareOne. MUST be >= 16 chars.
-# Replace with the real value; do not commit it.
-external_id = "REPLACE_WITH_REAL_EXTERNAL_ID_MIN_16_CHARS"
+# Only if SoftwareOne asks you to enforce an ExternalId: set
+# require_external_id = true and uncomment. MUST be >= 16 chars; do not commit it.
+# external_id = "REPLACE_WITH_REAL_EXTERNAL_ID_MIN_16_CHARS"
 
 # Region of the export bucket (usually the same as aws_region).
 bucket_region = "eu-west-1"
@@ -51,11 +53,11 @@ bucket_region = "eu-west-1"
 # --- Optional settings (module defaults shown; remove or change as needed) ---
 
 # Exports: Cost Optimization Hub needs COH enabled in the Organization.
-enable_optimization_enrollment = true  # Cost Optimization Hub + Compute Optimizer, never opted out on destroy
-enable_coh_export        = true
-enable_csv_output        = false # false = Parquet, true = gzip CSV (CUR 2.0 / COH)
-enable_legacy_cur_export = true  # legacy CUR to cur/; on until the CCC pipelines read CUR 2.0
-legacy_cur_format        = "textORcsv"
+enable_optimization_enrollment     = true # Cost Optimization Hub + Compute Optimizer, never opted out on destroy
+enable_coh_export                  = true
+enable_csv_output                  = false # false = Parquet, true = gzip CSV (CUR 2.0 / COH)
+enable_legacy_cur_export           = true  # legacy CUR to cur/; on until the CCC pipelines read CUR 2.0
+legacy_cur_format                  = "textORcsv"
 legacy_cur_compression             = "ZIP"               # ZIP or GZIP for CSV; Parquet for Parquet
 legacy_cur_report_versioning       = "CREATE_NEW_REPORT" # one <assemblyId>/ subfolder per delivery
 legacy_cur_include_split_cost_data = false               # resource IDs only

@@ -22,7 +22,7 @@ infrastructure** (no Lambda, Glue, EC2, ECS/EKS or Step Functions), and nothing 
 | Legacy CUR (on by default) | `cur/`, CSV in ZIP, one timestamped subfolder per delivery |
 | Cost Optimization Hub export | `coh/`, Parquet |
 | Optimization enrollment | Cost Optimization Hub and Compute Optimizer, all accounts and regions; stays on after removal |
-| Role for CCC | `CCCIngestionRole` (name configurable), read-only, assumable only by the CCC role |
+| Role for CCC | `CrayonFinOpsAccess` (the `ingestion_role_name` every customer currently uses), read-only, assumable only by the CCC role |
 
 ### What CCC can read
 

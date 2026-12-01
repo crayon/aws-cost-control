@@ -37,14 +37,14 @@ All inputs are declared in `variables.tf`. Security-critical inputs have **no de
 
 | Name | Type | Default | Required | Purpose |
 | ---- | ---- | ------- | -------- | ------- |
-| `customer_id` | string | — | yes | Lowercase customer identifier embedded in the bucket name and the `CustomerId` tag. Must match `^[a-z0-9-]+$`. |
+| `customer_id` | string | — | yes | Lowercase customer identifier issued by SoftwareOne, used in the export and report names (`ccc-cur2-`, `ccc-coh-`, `ccc-cur-legacy-<customer_id>`) and the `CustomerId` tag. Not part of the bucket name (`swo-ccc-<account ID>`). Must match `^[a-z0-9-]+$`. |
 | `environment` | string | `Production` | no | Value of the `Environment` tag. One of `Production`, `Staging`, `Development`, `Test`. |
 | `owner` | string | — | yes | Team/individual recorded in the `Owner` tag. Must be non-empty. |
-| `external_principal_account_id` | string | — | yes | AWS account ID (12 digits) of the CCC principal allowed to assume the `Ingestion_Role`. |
-| `external_principal_role_name` | string | — | yes | IAM role name of the CCC principal; combined with the account ID to form the trust principal ARN. |
+| `external_principal_account_id` | string | — | yes | AWS account ID (12 digits) of the CCC principal allowed to assume the `Ingestion_Role`. Currently `084528496314` for every customer. |
+| `external_principal_role_name` | string | — | yes | IAM role name of the CCC principal; combined with the account ID to form the trust principal ARN. Currently `GetCostFromExternalAccount-role-l9sq95cg` for every customer. |
 | `require_external_id` | bool | `true` | no | `true` adds the `sts:ExternalId` trust condition. `false` is an approved exception (see CHANGELOG, Unreleased) for while CCC cannot send an ExternalId: the trust pins the principal role ARN with no condition. |
 | `external_id` | string (sensitive) | `null` | conditional | Shared secret enforced via the `sts:ExternalId` trust condition. Minimum 16 characters. Required when `require_external_id = true`; must be unset when `false`. |
-| `ingestion_role_name` | string | — | yes | Name of the management-account `Ingestion_Role`. Supplied by SoftwareOne at contract signing; must match the role name the CCC ingestion calls. |
+| `ingestion_role_name` | string | — | yes | Name of the management-account `Ingestion_Role`; must match the role name the CCC ingestion calls. Currently `CrayonFinOpsAccess` for every customer ([PREREQUISITES.md](PREREQUISITES.md#ccc-connection-values)). |
 | `enable_csv_output` | bool | `false` | no | `true` delivers exports as gzip CSV (`TEXT_OR_CSV`/`GZIP`); `false` uses Parquet (`PARQUET`/`PARQUET`). |
 | `enable_optimization_enrollment` | bool | `true` | no | Enrolls the Organization (management + all member accounts, all regions) in Cost Optimization Hub and Compute Optimizer so AWS produces the recommendations CCC reads. Never opted out on destroy or when set to `false` (`lifecycle { destroy = false }`). |
 | `enable_coh_export` | bool | `true` | no | `true` provisions the Cost Optimization Hub export to `coh/`; `false` omits it from the plan entirely. Requires `enable_optimization_enrollment = true` (validated). |

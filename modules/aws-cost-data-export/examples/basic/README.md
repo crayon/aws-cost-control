@@ -14,8 +14,11 @@ account**:
   730-day lifecycle;
 - the CUR 2.0 Data Export and the Cost Optimization Hub (COH) export, both
   created in `us-east-1`;
-- the `CCCIngestionRole` (cross-account, ExternalId-protected) and its scoped
-  read policy.
+- the `CrayonFinOpsAccess` role (read-only, assumable only by the CCC
+  principal role; ExternalId enforced only when `require_external_id = true`)
+  and its scoped read policy;
+- the legacy CUR report and the organization enrollment in Cost Optimization
+  Hub and Compute Optimizer.
 
 The example requires `environment` (so a test deploy is never tagged with the
 module default of `Production`) and exposes `enable_data_deletion` (default
@@ -43,8 +46,12 @@ different account.
 - **Management-account credentials** available via the standard AWS credential
   chain. `terraform plan`/`apply` read `data.aws_caller_identity.current` (an STS
   `GetCallerIdentity` call), so they cannot complete without credentials.
-- The `external_id`, `external_principal_account_id`, and
-  `external_principal_role_name` values supplied by SoftwareOne.
+- The `customer_id` issued by SoftwareOne. `terraform.tfvars.example` already
+  holds the CCC connection values every customer uses (`CrayonFinOpsAccess`,
+  `084528496314`, `GetCostFromExternalAccount-role-l9sq95cg`,
+  `require_external_id = false`); see
+  [PREREQUISITES.md](../../docs/PREREQUISITES.md#ccc-connection-values).
+- An `external_id` only if SoftwareOne asks you to enforce one.
 
 ## How to run
 

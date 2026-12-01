@@ -46,17 +46,27 @@ Creating a `COST_OPTIMIZATION_RECOMMENDATIONS` export requires the Data Exports 
 
 Source: [AWS — Getting started with rightsizing recommendations](https://docs.aws.amazon.com/cost-management/latest/userguide/rr-getting-started.html).
 
-## Values supplied by SoftwareOne at contract signing
+## CCC connection values
 
-CCC only reads data from accounts under contract. With the contract, SoftwareOne hands over these inputs; pass them as variables exactly as given:
+CCC only reads data from accounts under contract. Pass these inputs exactly as given.
 
-- **`customer_id`** — your unique customer identifier. It ends up in the export and report names, and CCC uses it to confirm the account belongs to your contract before the first pull.
-- **`external_principal_account_id`** — the CCC `External_Principal` AWS account ID (12 digits).
-- **`external_principal_role_name`** — the CCC `External_Principal` IAM role name.
-- **`ingestion_role_name`** — the name of the role this module creates for CCC; it must match what the CCC ingestion calls.
-- **`external_id`** (only when SoftwareOne asks you to enforce it, `require_external_id = true`) — the per-customer ExternalId, at least 16 characters, delivered separately and never committed. While the CCC ingestion cannot send one, use `require_external_id = false` and leave it unset (approved exception; see CHANGELOG, Known debt).
+### Same for every customer (current CCC pipelines)
 
-The account ID and role names combine into the `Ingestion_Role` trust policy.
+Use these values unchanged. The current CCC pipelines can only reach your account through them; any other value means CCC cannot fetch your data. SoftwareOne will announce it if they ever change.
+
+| Input | Value |
+|---|---|
+| `ingestion_role_name` | `CrayonFinOpsAccess` |
+| `external_principal_account_id` | `084528496314` |
+| `external_principal_role_name` | `GetCostFromExternalAccount-role-l9sq95cg` |
+| `require_external_id` | `false` (leave `external_id` unset; approved exception, see CHANGELOG, Known debt) |
+
+The account ID and role names combine into the `Ingestion_Role` trust policy: the role `CrayonFinOpsAccess` in your management account, assumable only by `arn:aws:iam::084528496314:role/GetCostFromExternalAccount-role-l9sq95cg`.
+
+### Issued to you by SoftwareOne at contract signing
+
+- **`customer_id`** — your unique customer identifier. It ends up in the export and report names (`ccc-cur2-<customer_id>`, `ccc-coh-<customer_id>`, `ccc-cur-legacy-<customer_id>`) and the `CustomerId` tag, not in the bucket name. CCC uses it to confirm the account belongs to your contract before the first pull.
+- **`external_id`** — only if SoftwareOne asks you to enforce one (`require_external_id = true`): the per-customer ExternalId, at least 16 characters, delivered separately and never committed.
 
 ## Two AWS provider configurations
 

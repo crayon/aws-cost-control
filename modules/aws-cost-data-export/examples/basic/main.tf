@@ -58,13 +58,16 @@ module "cost_data_export" {
   environment = var.environment
   owner       = var.owner
 
-  # Cross-account trust (values supplied by SoftwareOne)
+  # Cross-account trust. Currently the same for every customer
+  # (084528496314 / GetCostFromExternalAccount-role-l9sq95cg, no ExternalId);
+  # see docs/PREREQUISITES.md, "CCC connection values".
   external_principal_account_id = var.external_principal_account_id
   external_principal_role_name  = var.external_principal_role_name
   require_external_id           = var.require_external_id
   external_id                   = var.external_id
 
-  # Name of the management-account role CCC assumes (module default CCCIngestionRole).
+  # Name of the management-account role CCC assumes. Required, no module
+  # default; currently CrayonFinOpsAccess for every customer.
   ingestion_role_name = var.ingestion_role_name
 
   # Region of the export bucket
