@@ -36,7 +36,7 @@ variable "enable_data_deletion" {
 
 variable "customer_id" {
   type        = string
-  description = "Stable, lowercase customer identifier embedded in the export bucket name and the CustomerId tag."
+  description = "Stable, lowercase customer identifier issued by SoftwareOne, used in the export and report names (ccc-cur2-, ccc-coh-, ccc-cur-legacy-{customer_id}) and the CustomerId tag. Not part of the bucket name (swo-ccc-{account ID})."
 }
 
 variable "owner" {
@@ -46,12 +46,12 @@ variable "owner" {
 
 variable "external_principal_account_id" {
   type        = string
-  description = "12-digit AWS account ID of the CCC External_Principal permitted to assume the Ingestion_Role. Supplied by SoftwareOne."
+  description = "12-digit AWS account ID of the CCC External_Principal permitted to assume the Ingestion_Role. Currently 084528496314 for every customer."
 }
 
 variable "external_principal_role_name" {
   type        = string
-  description = "IAM role name of the CCC External_Principal that assumes the Ingestion_Role. Supplied by SoftwareOne."
+  description = "IAM role name of the CCC External_Principal that assumes the Ingestion_Role. Currently GetCostFromExternalAccount-role-l9sq95cg for every customer."
 }
 
 variable "enable_coh_export" {
@@ -135,7 +135,7 @@ variable "external_id" {
 
 variable "ingestion_role_name" {
   type        = string
-  description = "Name of the management-account Ingestion_Role that CCC assumes. Supplied by SoftwareOne at contract signing; must match the role ARN the CCC ingestion calls sts:AssumeRole on."
+  description = "Name of the management-account Ingestion_Role that CCC assumes; must match the role ARN the CCC ingestion calls sts:AssumeRole on. Currently CrayonFinOpsAccess for every customer."
 }
 
 variable "bucket_region" {
