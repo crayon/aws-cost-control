@@ -19,15 +19,26 @@
 
 variable "customer_id" {
   type        = string
-  description = "Stable, lowercase customer identifier used in the export and legacy report names (ccc-cur2-{customer_id}, ccc-cur-legacy-{customer_id}) and the CustomerId standard tag. Security-critical: no default — must be supplied explicitly."
+  description = "Stable, lowercase customer identifier issued by SoftwareOne, used in the export and legacy report names (ccc-cur2-{customer_id}, ccc-coh-{customer_id}, ccc-cur-legacy-{customer_id}) and the CustomerId standard tag. Not part of the bucket name (swo-ccc-{account ID}). At most 119 characters. Security-critical: no default — must be supplied explicitly."
 
   validation {
-    # Must be non-empty and contain ONLY lowercase letters, digits, and hyphens
-    # because it is embedded directly in the S3 bucket name (steering rule 31),
-    # which permits only lowercase alphanumerics and hyphens. The `+` quantifier
-    # also rejects the empty string.
+    # Must be non-empty and contain ONLY lowercase letters, digits, and hyphens.
+    # It is used verbatim in the Data Exports and legacy CUR report names; this
+    # character set is valid in both. The `+` quantifier also rejects the empty
+    # string.
     condition     = can(regex("^[a-z0-9-]+$", var.customer_id))
     error_message = "customer_id must be non-empty and contain only lowercase letters, digits, and hyphens (^[a-z0-9-]+$), because it is used verbatim in the export and report names."
+  }
+
+  validation {
+    # AWS Data Exports export names allow at most 128 characters; the longest
+    # prefix, "ccc-cur2-", is 9, leaving 119. Checked here so a too-long value
+    # fails at plan time instead of at CreateExport. The legacy CUR report name
+    # ("ccc-cur-legacy-" + id, max 256) and tag values (max 256) are looser.
+    # TODO(debt): tighten to the legacy CCC pipeline's customer_id limit once the
+    # pipeline team confirms it (CHANGELOG, Known debt).
+    condition     = length(var.customer_id) <= 119
+    error_message = "customer_id must be at most 119 characters, because the export name ccc-cur2-{customer_id} must fit the 128-character AWS Data Exports name limit."
   }
 }
 

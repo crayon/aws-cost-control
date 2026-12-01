@@ -76,7 +76,9 @@ tests/
     ├── externalid-missing.tfvars      → external_id required while require_external_id = true
     ├── externalid-set-while-disabled.tfvars → external_id rejected when require_external_id = false
     ├── legacy-cur-bad-format.tfvars   → legacy_cur_format must be textORcsv or Parquet
-    └── legacy-cur-zip-with-parquet.tfvars → compression must match the legacy CUR format
+    ├── legacy-cur-zip-with-parquet.tfvars → compression must match the legacy CUR format
+    ├── coh-without-enrollment.tfvars  → COH export requires the optimization enrollment
+    └── customer-id-too-long.tfvars    → customer_id must be ≤ 119 chars
 ```
 
 The `.synthetic_*.json` files are synthesized `terraform show -json` outputs
@@ -173,6 +175,8 @@ valid values, so that **exactly one** guard trips.
 | `externalid-set-while-disabled.tfvars` | `external_id must not be set when require_external_id is false …`   |
 | `legacy-cur-bad-format.tfvars`   | `legacy_cur_format must be one of: textORcsv, Parquet.`                   |
 | `legacy-cur-zip-with-parquet.tfvars` | `legacy_cur_compression must be Parquet when legacy_cur_format is Parquet …` |
+| `coh-without-enrollment.tfvars`  | `enable_coh_export requires enable_optimization_enrollment = true …`      |
+| `customer-id-too-long.tfvars`    | `customer_id must be at most 119 characters …`                            |
 
 ### Automated runner — `validate_negative.sh` (task 13.2)
 
