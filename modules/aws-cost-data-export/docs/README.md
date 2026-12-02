@@ -37,7 +37,7 @@ All inputs are declared in `variables.tf`. Security-critical inputs have **no de
 
 | Name | Type | Default | Required | Purpose |
 | ---- | ---- | ------- | -------- | ------- |
-| `customer_id` | string | — | yes | Lowercase customer identifier issued by SoftwareOne, recorded in the `CustomerId` tag; CCC reads it for the [onboarding verification](#onboarding-verification-softwareone-side). Not part of any name: the exports (`ccc-cur2`, `ccc-coh`), the legacy report (`ccc-cur-legacy`) and the bucket (`swo-ccc-<account ID>`) are named the same in every setup. Must match `^[a-z0-9-]+$`, at most 34 characters (legacy CCC pipeline limit). |
+| `customer_id` | string | — | yes | Lowercase customer identifier issued by SoftwareOne, recorded in the `CustomerId` tag; CCC reads it for the [onboarding verification](#onboarding-verification-softwareone-side). Not part of any name: the exports (`ccc-cur2`, `ccc-coh`), the legacy report (`ccc-cur-legacy`) and the bucket (`swo-ccc-<account ID>`) are named the same in every setup. Must match `^[a-z0-9-]+$`, at most 256 characters (AWS tag-value limit). |
 | `environment` | string | `Production` | no | Value of the `Environment` tag. One of `Production`, `Staging`, `Development`, `Test`. |
 | `owner` | string | — | yes | Team/individual recorded in the `Owner` tag. Must be non-empty. |
 | `external_principal_account_id` | string | — | yes | AWS account ID (12 digits) of the CCC principal allowed to assume the `Ingestion_Role`. Currently `084528496314` for every customer. |

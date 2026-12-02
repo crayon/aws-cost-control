@@ -19,7 +19,7 @@
 
 variable "customer_id" {
   type        = string
-  description = "Stable, lowercase customer identifier issued by SoftwareOne, recorded in the CustomerId standard tag on every resource; CCC reads it from the exports to confirm account ownership at onboarding. Not part of any resource name (export, report and bucket names are fixed). At most 34 characters. Security-critical: no default — must be supplied explicitly."
+  description = "Stable, lowercase customer identifier issued by SoftwareOne, recorded in the CustomerId standard tag on every resource; CCC reads it from the exports to confirm account ownership at onboarding. Not part of any resource name (export, report and bucket names are fixed). At most 256 characters (AWS tag-value limit). Security-critical: no default — must be supplied explicitly."
 
   validation {
     # Must be non-empty and contain ONLY lowercase letters, digits, and hyphens,
@@ -30,10 +30,11 @@ variable "customer_id" {
   }
 
   validation {
-    # The legacy CCC pipeline accepts a customer_id of at most 34 characters
-    # (pipeline team, 2026-11-26). Far inside the AWS tag-value limit of 256.
-    condition     = length(var.customer_id) <= 34
-    error_message = "customer_id must be at most 34 characters, the limit of the legacy CCC pipeline."
+    # customer_id is only used as the CustomerId tag value, and AWS tag values
+    # allow at most 256 characters (IAM, S3, Data Exports, CUR). Checked here so
+    # a too-long value fails at plan time instead of at apply.
+    condition     = length(var.customer_id) <= 256
+    error_message = "customer_id must be at most 256 characters, the AWS tag-value limit (it is the CustomerId tag)."
   }
 }
 

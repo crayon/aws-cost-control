@@ -48,7 +48,7 @@ terraform plan -input=false -var-file=../fixtures/<fixture>.tfvars
 - [ ] **`legacy-cur-bad-format.tfvars`** → `legacy_cur_format must be one of: textORcsv, Parquet.`
 - [ ] **`legacy-cur-zip-with-parquet.tfvars`** → `legacy_cur_compression must be Parquet when legacy_cur_format is Parquet …`
 - [ ] **`coh-without-enrollment.tfvars`** → `enable_coh_export requires enable_optimization_enrollment = true …`
-- [ ] **`customer-id-too-long.tfvars`** → `customer_id must be at most 34 characters …`
+- [ ] **`customer-id-too-long.tfvars`** → `customer_id must be at most 256 characters …`
 
 ## 3. Plan-based checks — `tests/plan_checks.sh`
 

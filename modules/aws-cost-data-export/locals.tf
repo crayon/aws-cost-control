@@ -73,7 +73,7 @@ locals {
 
   # ---------------------------------------------------------------------------
   # bucket_name — swo-ccc-{management account ID} (steering rule 31, approved
-  # 2026-11-25). Always 20 characters, inside the legacy CCC SQL limit of 35,
+  # 2026-11-25). Always 20 characters, inside the legacy CCC SQL limit of 34,
   # and derivable by the CCC pipelines from the account ID alone. Globally
   # unique because account IDs are. A name someone else already holds makes the
   # create fail loudly; nothing is ever written to a bucket this module did not

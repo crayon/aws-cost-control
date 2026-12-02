@@ -16,7 +16,7 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
 ### Added
 
 - **Hardened S3 export bucket** (`s3.tf`), named `swo-ccc-{management account ID}` (always 20
-  characters; within the 35-character limit of the legacy CCC pipelines, which derive the name from
+  characters; within the 34-character limit of the legacy CCC pipelines, which derive the name from
   the account ID):
   - all four public-access-block flags `true`; `BucketOwnerEnforced` (ACLs disabled);
   - SSE-S3 (`AES256`) by default, optional SSE-KMS (`enable_kms_encryption` + `kms_key_arn`);
@@ -69,8 +69,8 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
   `ccc-cur-legacy`, so files land in `cur2/ccc-cur2/`, `coh/ccc-coh/` and `cur/ccc-cur-legacy/`.
   `customer_id` is not part of any name; it is the `CustomerId` tag, which CCC reads from the
   `ccc-cur2` export to verify account ownership at onboarding.
-- **`customer_id` checks at plan time**: lowercase letters, digits and hyphens only, at most 34
-  characters (the legacy CCC pipeline limit).
+- **`customer_id` checks at plan time**: lowercase letters, digits and hyphens only, at most 256
+  characters (the AWS tag-value limit).
 - **Tests** (`tests/`): 10 negative-path fixtures, plan-JSON assertions and an offline assertion
   self-test; `./verify.sh` runs all offline gates.
 - **Runnable example** (`examples/basic`) that forwards every module input and guards the target

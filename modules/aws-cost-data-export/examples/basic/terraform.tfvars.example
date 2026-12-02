@@ -26,7 +26,7 @@ enable_data_deletion = false
 aws_region = "eu-west-1"
 
 # Customer identifier issued by SoftwareOne at contract signing (lowercase
-# letters, digits, hyphens; at most 34 characters). Recorded in the CustomerId
+# letters, digits, hyphens; at most 256 characters). Recorded in the CustomerId
 # tag; not part of any resource name.
 customer_id = "example-customer"
 

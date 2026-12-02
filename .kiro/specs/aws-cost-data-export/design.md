@@ -383,7 +383,7 @@ security-critical inputs (steering rules 6–12).
 
 | Variable | Type | Default | Validation | Sensitive |
 |----------|------|---------|------------|-----------|
-| `customer_id` | string | — | non-empty, `^[a-z0-9-]+$`, length ≤ 34 (legacy CCC limit; used only in the `CustomerId` tag, names are fixed) | no |
+| `customer_id` | string | — | non-empty, `^[a-z0-9-]+$`, length ≤ 256 (AWS tag-value limit; used only in the `CustomerId` tag, names are fixed) | no |
 | `environment` | string | `Production` | one of allowed env values | no |
 | `owner` | string | — | non-empty | no |
 | `external_principal_account_id` | string | — | 12-digit account ID regex | no |
