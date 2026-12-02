@@ -58,15 +58,15 @@ Both modes are served by the same `Ingestion_Role` — no extra roles:
 ```
 s3://swo-ccc-{management account ID}/
 ├── cur2/                       # CUR 2.0 export root
-│   └── ccc-cur2-{customer_id}/
+│   └── ccc-cur2/
 │       ├── metadata/           # manifest + schema
 │       └── data/               # Parquet (or CSV.gz) partitions
 ├── cur/                        # Legacy CUR root (enable_legacy_cur_export, default true)
-│   └── ccc-cur-legacy-{customer_id}/
+│   └── ccc-cur-legacy/
 │       └── {yyyymmdd}-{yyyymmdd}/  # per billing period: Manifest.json (points to the latest assembly)
 │           └── {assemblyId}/       # one per delivery (CREATE_NEW_REPORT), a timestamp such as 20261127T032501Z: .csv.zip
 └── coh/                        # Cost Optimization Hub export root (when enabled)
-    └── ccc-coh-{customer_id}/
+    └── ccc-coh/
         ├── metadata/
         └── data/
 ```

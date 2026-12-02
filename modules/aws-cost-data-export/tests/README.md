@@ -78,7 +78,7 @@ tests/
     ├── legacy-cur-bad-format.tfvars   → legacy_cur_format must be textORcsv or Parquet
     ├── legacy-cur-zip-with-parquet.tfvars → compression must match the legacy CUR format
     ├── coh-without-enrollment.tfvars  → COH export requires the optimization enrollment
-    └── customer-id-too-long.tfvars    → customer_id must be ≤ 19 chars
+    └── customer-id-too-long.tfvars    → customer_id must be ≤ 34 chars
 ```
 
 The `.synthetic_*.json` files are synthesized `terraform show -json` outputs
@@ -176,7 +176,7 @@ valid values, so that **exactly one** guard trips.
 | `legacy-cur-bad-format.tfvars`   | `legacy_cur_format must be one of: textORcsv, Parquet.`                   |
 | `legacy-cur-zip-with-parquet.tfvars` | `legacy_cur_compression must be Parquet when legacy_cur_format is Parquet …` |
 | `coh-without-enrollment.tfvars`  | `enable_coh_export requires enable_optimization_enrollment = true …`      |
-| `customer-id-too-long.tfvars`    | `customer_id must be at most 19 characters …`                             |
+| `customer-id-too-long.tfvars`    | `customer_id must be at most 34 characters …`                             |
 
 ### Automated runner — `validate_negative.sh` (task 13.2)
 

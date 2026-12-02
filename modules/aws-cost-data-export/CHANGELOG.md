@@ -65,10 +65,12 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
   `versions.tf`: Terraform `>= 1.16.0` (CI tests on the newest stable release, 1.17.2), AWS `~> 6.0`
   (locked at 6.74.0, the newest 6.x; moved from 5.x after a schema diff, the bucket region is read
   from `bucket_region`). Dependabot proposes updates weekly.
-- **`customer_id` checks at plan time**: lowercase letters, digits and hyphens only, and at most 19
-  characters. The legacy CCC pipeline accepts names of at most 34 characters, prefix included, and
-  the longest name, `ccc-cur-legacy-<customer_id>`, has a 15-character prefix. This is also well
-  inside the AWS name limits, so a value the pipeline or AWS would reject fails at `plan`.
+- **Fixed names, the same in every CCC setup**: exports `ccc-cur2` and `ccc-coh`, legacy report
+  `ccc-cur-legacy`, so files land in `cur2/ccc-cur2/`, `coh/ccc-coh/` and `cur/ccc-cur-legacy/`.
+  `customer_id` is not part of any name; it is the `CustomerId` tag, which CCC reads from the
+  `ccc-cur2` export to verify account ownership at onboarding.
+- **`customer_id` checks at plan time**: lowercase letters, digits and hyphens only, at most 34
+  characters (the legacy CCC pipeline limit).
 - **Tests** (`tests/`): 10 negative-path fixtures, plan-JSON assertions and an offline assertion
   self-test; `./verify.sh` runs all offline gates.
 - **Runnable example** (`examples/basic`) that forwards every module input and guards the target

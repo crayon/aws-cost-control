@@ -44,11 +44,21 @@ locals {
   legacy_cur_prefix = "cur"  # Legacy CUR report root (optional, Requirement 17)
 
   # ---------------------------------------------------------------------------
+  # Export and report names — fixed, the same in every CCC setup (owner
+  # decision 2026-11-26), so files always land in cur2/ccc-cur2/, coh/ccc-coh/
+  # and cur/ccc-cur-legacy/. Names are unique per account, and this module is
+  # deployed once per management account (the bucket name is per account too).
+  # customer_id is carried by the CustomerId tag instead (onboarding check).
+  # ---------------------------------------------------------------------------
+  cur_export_name = "ccc-cur2"
+  coh_export_name = "ccc-coh"
+
+  # ---------------------------------------------------------------------------
   # Legacy CUR (aws_cur_report_definition) — optional, Requirement 17.
   # Resource IDs are always included; split cost allocation data only on
   # request (the legacy template does not carry those columns).
   # ---------------------------------------------------------------------------
-  legacy_cur_report_name = "ccc-cur-legacy-${var.customer_id}"
+  legacy_cur_report_name = "ccc-cur-legacy"
   legacy_cur_schema_elements = concat(
     ["RESOURCES"],
     var.legacy_cur_include_split_cost_data ? ["SPLIT_COST_ALLOCATION_DATA"] : [],

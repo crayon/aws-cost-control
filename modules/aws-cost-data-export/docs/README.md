@@ -37,7 +37,7 @@ All inputs are declared in `variables.tf`. Security-critical inputs have **no de
 
 | Name | Type | Default | Required | Purpose |
 | ---- | ---- | ------- | -------- | ------- |
-| `customer_id` | string | — | yes | Lowercase customer identifier issued by SoftwareOne, used in the export and report names (`ccc-cur2-`, `ccc-coh-`, `ccc-cur-legacy-<customer_id>`) and the `CustomerId` tag. Not part of the bucket name (`swo-ccc-<account ID>`). Must match `^[a-z0-9-]+$`, at most 19 characters (the legacy CCC pipeline accepts names of up to 34 characters, and `ccc-cur-legacy-` takes 15). |
+| `customer_id` | string | — | yes | Lowercase customer identifier issued by SoftwareOne, recorded in the `CustomerId` tag; CCC reads it for the [onboarding verification](#onboarding-verification-softwareone-side). Not part of any name: the exports (`ccc-cur2`, `ccc-coh`), the legacy report (`ccc-cur-legacy`) and the bucket (`swo-ccc-<account ID>`) are named the same in every setup. Must match `^[a-z0-9-]+$`, at most 34 characters (legacy CCC pipeline limit). |
 | `environment` | string | `Production` | no | Value of the `Environment` tag. One of `Production`, `Staging`, `Development`, `Test`. |
 | `owner` | string | — | yes | Team/individual recorded in the `Owner` tag. Must be non-empty. |
 | `external_principal_account_id` | string | — | yes | AWS account ID (12 digits) of the CCC principal allowed to assume the `Ingestion_Role`. Currently `084528496314` for every customer. |
@@ -68,7 +68,7 @@ All outputs are declared in `outputs.tf`; every output carries a `description`.
 | `management_account_id` | `data.aws_caller_identity.current.account_id` — the deployment target account | no |
 | `export_bucket_name` | `aws_s3_bucket.export.bucket` | no |
 | `export_prefixes` | `{ cur2 = "cur2", coh = "coh" }`, plus `cur_legacy = "cur"` when the legacy CUR is enabled | no |
-| `legacy_cur_report_name` | `ccc-cur-legacy-{customer_id}` when enabled, else `null` | no |
+| `legacy_cur_report_name` | `ccc-cur-legacy` when enabled, else `null` | no |
 | `export_bucket_region` | `aws_s3_bucket.export.region` — the bucket's region (the export `s3_region`) | no |
 | `control_plane_region` | `"us-east-1"` — fixed Data Exports control-plane region | no |
 | `ingestion_role_arn` | `aws_iam_role.ingestion.arn` | no |
@@ -129,15 +129,18 @@ Anyone can deploy this public module, and CCC's trust principal is the same for 
 Until the ingestion sends a per-customer ExternalId, CCC must therefore confirm ownership **before the first pull**:
 
 1. SoftwareOne issues a unique `customer_id` with the contract.
-2. After assuming the role in the account the customer named, CCC lists the exports (read access already granted):
+2. After assuming the role in the account the customer named, CCC reads the `CustomerId` tag of the CUR 2.0 export `ccc-cur2` (read access already granted through `bcm-data-exports:List*`):
 
    ```bash
-   aws bcm-data-exports list-exports --region us-east-1 --query 'Exports[].ExportName' --output text
+   ARN=$(aws bcm-data-exports list-exports --region us-east-1 \
+     --query "Exports[?ExportName=='ccc-cur2'].ExportArn" --output text)
+   aws bcm-data-exports list-tags-for-resource --region us-east-1 --resource-arn "$ARN" \
+     --query "ResourceTags[?Key=='CustomerId'].Value" --output text
    ```
 
-3. The account is verified only if it contains `ccc-cur2-<customer_id>` for **that contract's** `customer_id` (the legacy report `ccc-cur-legacy-<customer_id>` must match too). Any other value means the account belongs to someone else: stop and do not pull.
+3. The account is verified only if the export `ccc-cur2` exists and its `CustomerId` tag equals **that contract's** `customer_id`. A missing export, a missing tag or any other value means the account belongs to someone else: stop and do not pull.
 
-This works because only the account owner can deploy into the account with that `customer_id`. The check is a CCC process step; the module only makes it possible. A per-customer ExternalId (see CHANGELOG, Known debt) replaces it as the long-term control.
+This works because only the account owner can deploy into the account with that `customer_id`; the export, report and bucket names are the same in every account, so they prove nothing on their own. The check is a CCC process step; the module only makes it possible. A per-customer ExternalId (see CHANGELOG, Known debt) replaces it as the long-term control.
 
 ## Offboarding and teardown
 

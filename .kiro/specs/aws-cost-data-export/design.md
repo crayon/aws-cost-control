@@ -206,7 +206,7 @@ All onboarding outputs; `external_id` marked sensitive (Requirement 12).
 
 ```hcl
 export {
-  name        = "ccc-cur2-${var.customer_id}"
+  name        = local.cur_export_name # "ccc-cur2", fixed in every setup
   description = "CCC CUR 2.0 full-column export"
 
   data_query {
@@ -281,11 +281,11 @@ setting it changes only the format/compression fields.
 ```
 s3://swo-ccc-{management account ID}/
 ├── cur2/                       # CUR 2.0 export root (Req 2)
-│   └── ccc-cur2-{customer_id}/
+│   └── ccc-cur2/
 │       ├── metadata/           # manifest + schema (BILLING_PERIOD partitioned)
 │       └── data/               # Parquet (or CSV.gz) partitions
 └── coh/                        # Cost Optimization Hub export root (Req 4.2)
-    └── ccc-coh-{customer_id}/
+    └── ccc-coh/
         ├── metadata/
         └── data/
 ```
@@ -383,7 +383,7 @@ security-critical inputs (steering rules 6–12).
 
 | Variable | Type | Default | Validation | Sensitive |
 |----------|------|---------|------------|-----------|
-| `customer_id` | string | — | non-empty, `^[a-z0-9-]+$`, length ≤ 19 (legacy CCC name limit 34 minus the `ccc-cur-legacy-` prefix; used in export/report names and tags) | no |
+| `customer_id` | string | — | non-empty, `^[a-z0-9-]+$`, length ≤ 34 (legacy CCC limit; used only in the `CustomerId` tag, names are fixed) | no |
 | `environment` | string | `Production` | one of allowed env values | no |
 | `owner` | string | — | non-empty | no |
 | `external_principal_account_id` | string | — | 12-digit account ID regex | no |
