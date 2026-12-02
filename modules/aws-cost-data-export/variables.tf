@@ -19,26 +19,22 @@
 
 variable "customer_id" {
   type        = string
-  description = "Stable, lowercase customer identifier issued by SoftwareOne, used in the export and legacy report names (ccc-cur2-{customer_id}, ccc-coh-{customer_id}, ccc-cur-legacy-{customer_id}) and the CustomerId standard tag. Not part of the bucket name (swo-ccc-{account ID}). At most 19 characters (legacy CCC pipeline name limit of 34, prefix included). Security-critical: no default — must be supplied explicitly."
+  description = "Stable, lowercase customer identifier issued by SoftwareOne, recorded in the CustomerId standard tag on every resource; CCC reads it from the exports to confirm account ownership at onboarding. Not part of any resource name (export, report and bucket names are fixed). At most 256 characters (AWS tag-value limit). Security-critical: no default — must be supplied explicitly."
 
   validation {
-    # Must be non-empty and contain ONLY lowercase letters, digits, and hyphens.
-    # It is used verbatim in the Data Exports and legacy CUR report names; this
-    # character set is valid in both. The `+` quantifier also rejects the empty
-    # string.
+    # Must be non-empty and contain ONLY lowercase letters, digits, and hyphens,
+    # the identifier format SoftwareOne issues and the CCC pipelines store. The
+    # `+` quantifier also rejects the empty string.
     condition     = can(regex("^[a-z0-9-]+$", var.customer_id))
-    error_message = "customer_id must be non-empty and contain only lowercase letters, digits, and hyphens (^[a-z0-9-]+$), because it is used verbatim in the export and report names."
+    error_message = "customer_id must be non-empty and contain only lowercase letters, digits, and hyphens (^[a-z0-9-]+$), the format SoftwareOne issues."
   }
 
   validation {
-    # The legacy CCC pipeline accepts names of at most 34 characters, prefix
-    # included (pipeline team, 2026-11-26). The longest name built from
-    # customer_id is the legacy report "ccc-cur-legacy-" (15) + id, leaving 19:
-    #   ccc-cur-legacy-{id} <= 34, ccc-cur2-{id} <= 28, ccc-coh-{id} <= 27.
-    # This is far inside the AWS limits (Data Exports name 128, CUR report
-    # name 256, tag value 256), so it also guarantees AWS accepts the names.
-    condition     = length(var.customer_id) <= 19
-    error_message = "customer_id must be at most 19 characters, because the longest name built from it, ccc-cur-legacy-{customer_id}, must fit the 34-character limit of the legacy CCC pipeline."
+    # customer_id is only used as the CustomerId tag value, and AWS tag values
+    # allow at most 256 characters (IAM, S3, Data Exports, CUR). Checked here so
+    # a too-long value fails at plan time instead of at apply.
+    condition     = length(var.customer_id) <= 256
+    error_message = "customer_id must be at most 256 characters, the AWS tag-value limit (it is the CustomerId tag)."
   }
 }
 

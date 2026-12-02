@@ -65,7 +65,7 @@ The account ID and role names combine into the `Ingestion_Role` trust policy: th
 
 ### Issued to you by SoftwareOne at contract signing
 
-- **`customer_id`** — your unique customer identifier: lowercase letters, digits and hyphens, at most 19 characters. It ends up in the export and report names (`ccc-cur2-<customer_id>`, `ccc-coh-<customer_id>`, `ccc-cur-legacy-<customer_id>`) and the `CustomerId` tag, not in the bucket name. CCC uses it to confirm the account belongs to your contract before the first pull.
+- **`customer_id`** — your unique customer identifier: lowercase letters, digits and hyphens, at most 256 characters. It is recorded in the `CustomerId` tag on every resource; CCC reads it from the exports to confirm the account belongs to your contract before the first pull. It is not part of any name: the exports (`ccc-cur2`, `ccc-coh`), the legacy report (`ccc-cur-legacy`) and the bucket (`swo-ccc-<account ID>`) are named the same for every customer.
 - **`external_id`** — only if SoftwareOne asks you to enforce one (`require_external_id = true`): the per-customer ExternalId, at least 16 characters, delivered separately and never committed.
 
 ## Two AWS provider configurations

@@ -193,7 +193,7 @@ terraform output -json for_softwareone
 
 Send the result to your SoftwareOne contact. It contains no secrets. In the same message, **confirm that rightsizing recommendations are enabled** (the Step 2.1 check passed); Terraform cannot report this setting, so SoftwareOne relies on your confirmation. CCC then:
 
-1. checks that the account belongs to your contract: the exports in the account must carry your `customer_id` (see [README.md](README.md#onboarding-verification-softwareone-side));
+1. checks that the account belongs to your contract: the CUR 2.0 export in the account must carry your `customer_id` in its `CustomerId` tag (see [README.md](README.md#onboarding-verification-softwareone-side));
 2. starts pulling data once the first delivery has arrived.
 
 ## Step 8 — Check the first delivery (after up to 24 hours)

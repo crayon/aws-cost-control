@@ -60,7 +60,7 @@ resource "aws_bcmdataexports_export" "cur" {
   depends_on = [aws_s3_bucket_policy.export] # service principals can write on first refresh
 
   export {
-    name        = "ccc-cur2-${var.customer_id}"
+    name        = local.cur_export_name
     description = "CCC CUR 2.0 full-column export"
 
     # data_query — the explicit SELECT over the fully-enumerated CUR 2.0 column
@@ -164,7 +164,7 @@ resource "aws_bcmdataexports_export" "coh" {
   depends_on = [aws_s3_bucket_policy.export, aws_costoptimizationhub_enrollment_status.org]
 
   export {
-    name        = "ccc-coh-${var.customer_id}"
+    name        = local.coh_export_name
     description = "CCC Cost Optimization Hub recommendations export"
 
     # data_query — the explicit SELECT over the fully-enumerated COH column set

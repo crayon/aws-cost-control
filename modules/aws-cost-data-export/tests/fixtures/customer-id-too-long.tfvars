@@ -2,16 +2,16 @@
 # NEGATIVE FIXTURE — MUST FAIL VALIDATION
 #
 # Targeted guard : customer_id length guard (variables.tf)
-# Expected error : "customer_id must be at most 19 characters"
+# Expected error : "customer_id must be at most 256 characters"
 #
-# Trips EXACTLY this guard: customer_id is 20 characters (one over the limit,
-# so ccc-cur-legacy-{customer_id} would be 35 > 34) and uses only allowed
-# characters, so the character-set guard passes. Every other variable below is
-# valid so only the length guard fails.
+# Trips EXACTLY this guard: customer_id is 257 characters (one over the AWS
+# tag-value limit) and uses only allowed characters, so the character-set
+# guard passes. Every other variable below is valid so only the length guard
+# fails.
 # =============================================================================
 
-# --- The targeted-invalid value (20 characters) -------------------------------
-customer_id = "abcdefghij0123456789"
+# --- The targeted-invalid value (257 characters) ------------------------------
+customer_id = "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefg"
 
 # --- Otherwise-valid required inputs -----------------------------------------
 owner                         = "team/finops"
