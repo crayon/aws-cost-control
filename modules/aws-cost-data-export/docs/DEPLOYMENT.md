@@ -111,7 +111,7 @@ module "cost_data_export" {
 
   # CCC connection: the same for every customer. Do not change these values,
   # or CCC cannot fetch your data.
-  ingestion_role_name           = "CrayonFinOpsAccess"
+  ingestion_role_name           = "SoftwareOneFinOpsConnector"
   external_principal_account_id = "084528496314"
   external_principal_role_name  = "GetCostFromExternalAccount-role-l9sq95cg"
   require_external_id           = false   # true only if SoftwareOne gave you an external_id

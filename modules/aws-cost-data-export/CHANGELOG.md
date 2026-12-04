@@ -45,7 +45,7 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
   after the enrollment (validated: the export requires it). `FILTER = "{}"` is set explicitly,
   because AWS stores it when omitted and the provider then reports an inconsistent result.
 - **Least-privilege `Ingestion_Role`** (`iam.tf`), named by the required `ingestion_role_name` input
-  (currently `CrayonFinOpsAccess` for every customer, trusted principal `084528496314` /
+  (currently `SoftwareOneFinOpsConnector` for every customer, trusted principal `084528496314` /
   `GetCostFromExternalAccount-role-l9sq95cg`; no default, so a wrong name cannot deploy silently):
   - trust: only the parameterized CCC `External_Principal` role ARN, `sts:AssumeRole` only, with an
     `sts:ExternalId` condition unless `require_external_id = false` (see Known debt);

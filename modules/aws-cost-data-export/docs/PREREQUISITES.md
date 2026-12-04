@@ -56,12 +56,12 @@ Use these values unchanged. The current CCC pipelines can only reach your accoun
 
 | Input | Value |
 |---|---|
-| `ingestion_role_name` | `CrayonFinOpsAccess` |
+| `ingestion_role_name` | `SoftwareOneFinOpsConnector` |
 | `external_principal_account_id` | `084528496314` |
 | `external_principal_role_name` | `GetCostFromExternalAccount-role-l9sq95cg` |
 | `require_external_id` | `false` (leave `external_id` unset; approved exception, see CHANGELOG, Known debt) |
 
-The account ID and role names combine into the `Ingestion_Role` trust policy: the role `CrayonFinOpsAccess` in your management account, assumable only by `arn:aws:iam::084528496314:role/GetCostFromExternalAccount-role-l9sq95cg`.
+The account ID and role names combine into the `Ingestion_Role` trust policy: the role `SoftwareOneFinOpsConnector` in your management account, assumable only by `arn:aws:iam::084528496314:role/GetCostFromExternalAccount-role-l9sq95cg`.
 
 ### Issued to you by SoftwareOne at contract signing
 

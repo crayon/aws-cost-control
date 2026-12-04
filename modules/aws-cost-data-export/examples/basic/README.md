@@ -14,7 +14,7 @@ account**:
   730-day lifecycle;
 - the CUR 2.0 Data Export and the Cost Optimization Hub (COH) export, both
   created in `us-east-1`;
-- the `CrayonFinOpsAccess` role (read-only, assumable only by the CCC
+- the `SoftwareOneFinOpsConnector` role (read-only, assumable only by the CCC
   principal role; ExternalId enforced only when `require_external_id = true`)
   and its scoped read policy;
 - the legacy CUR report and the organization enrollment in Cost Optimization
@@ -47,7 +47,7 @@ different account.
   chain. `terraform plan`/`apply` read `data.aws_caller_identity.current` (an STS
   `GetCallerIdentity` call), so they cannot complete without credentials.
 - The `customer_id` issued by SoftwareOne. `terraform.tfvars.example` already
-  holds the CCC connection values every customer uses (`CrayonFinOpsAccess`,
+  holds the CCC connection values every customer uses (`SoftwareOneFinOpsConnector`,
   `084528496314`, `GetCostFromExternalAccount-role-l9sq95cg`,
   `require_external_id = false`); see
   [PREREQUISITES.md](../../docs/PREREQUISITES.md#ccc-connection-values).
