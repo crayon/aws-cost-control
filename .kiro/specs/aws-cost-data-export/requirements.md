@@ -95,7 +95,7 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 5. THE Module SHALL grant the Ingestion_Role the Organizations read action `organizations:ListAccounts` only.
 6. THE Module SHALL grant the Ingestion_Role the Data Exports read actions `bcm-data-exports:Get*` and `bcm-data-exports:List*` so that exports and manifests can be enumerated.
 7. THE Module SHALL NOT attach the `ReadOnlyAccess` or `SecurityAudit` AWS managed policies to the Ingestion_Role. *(Negative form required: explicit prohibition from steering.)*
-8. THE Module SHALL NOT include wildcard actions in any Allow statement of the Ingestion_Role policy.
+8. THE Module SHALL NOT include blanket wildcard actions (`*` or `service:*`) in any Allow statement of the Ingestion_Role policy. The read-verb prefixes required by 5.3, 5.4 and 5.6 (`compute-optimizer:Get*`/`Describe*`, `cost-optimization-hub:Get*`/`List*`, `bcm-data-exports:Get*`/`List*`) are the only permitted prefix wildcards (steering rule 29, owner decision 2026-12-04).
 9. WHERE KMS encryption is enabled on the Export_Bucket, THE Module SHALL grant the Ingestion_Role KMS decrypt access scoped by a `kms:ViaService` condition matching `s3.{Control_Plane_Region or bucket region}.amazonaws.com`.
 10. THE Module SHALL grant the Ingestion_Role the carbon emissions read actions `sustainability:GetEstimatedCarbonEmissions` and `sustainability:GetEstimatedCarbonEmissionsDimensionValues`.
 

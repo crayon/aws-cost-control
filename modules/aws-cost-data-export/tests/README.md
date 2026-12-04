@@ -59,6 +59,9 @@ tests/
 ├── .synthetic_wild.json   ← self-test fixture: a DELIBERATELY-violating
 │                            plan (wildcard Allow action) to prove the least-
 │                            privilege assertion catches it (no trivial pass)
+├── .synthetic_prefix.json ← self-test fixture: a DELIBERATELY-violating
+│                            plan (prefix wildcard ec2:Describe* outside the
+│                            steering rule 29 allowlist)
 ├── harness/               ← tiny reusable root module that wires both providers
 │   ├── providers.tf       ← provider "aws" + provider "aws" { alias = us_east_1 }
 │   ├── variables.tf       ← pass-through variables (NO validation of their own)
@@ -109,6 +112,10 @@ committed `.synthetic_*.json` fixtures and asserts:
 - `.synthetic_wild.json` (a deliberate wildcard `*` Allow action) → **exactly**
   the least-privilege assertion FAILS and everything else passes — proving the
   checks are not trivial passes.
+- `.synthetic_prefix.json` (a deliberate `ec2:Describe*`) → **exactly** the
+  least-privilege assertion FAILS: the only prefix wildcards allowed are the six
+  read-verb prefixes of steering rule 29 (`compute-optimizer:Get*`/`Describe*`,
+  `cost-optimization-hub:Get*`/`List*`, `bcm-data-exports:Get*`/`List*`).
 
 Both engines are exercised when present. It needs **no AWS credentials and no
 terraform**, so it runs in the blocking PR path (CI job `selftest`) and as an

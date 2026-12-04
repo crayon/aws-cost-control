@@ -229,7 +229,6 @@ data "aws_iam_policy_document" "ingestion_permissions" {
       actions = [
         "kms:Decrypt",
         "kms:DescribeKey",
-        "kms:GenerateDataKey*",
       ]
 
       resources = [var.kms_key_arn]

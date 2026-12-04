@@ -318,7 +318,7 @@ applied to every taggable resource (bucket, role, exports).
 - ExternalId is a **sensitive** variable, validated to ≥ 16 chars (Requirements 6.3, 6.4).
 - **No IAM user, no access key** is ever created — role assumption only (Requirement 6.5).
 
-### Permissions policy (scoped, no wildcard actions in Allow — Requirement 5.8, steering rule 29)
+### Permissions policy (scoped, no blanket wildcard actions in Allow — Requirement 5.8, steering rule 29)
 
 | Sid | Actions | Resource scope | Req |
 |-----|---------|----------------|-----|
@@ -329,13 +329,14 @@ applied to every taggable resource (bucket, role, exports).
 | `CostOptimizationHubRead` | `cost-optimization-hub:Get*`, `cost-optimization-hub:List*` | `*` | 4.3, 5.4 |
 | `OrganizationsRead` | `organizations:ListAccounts` | `*` | 5.5 |
 | `DataExportsRead` | `bcm-data-exports:Get*`, `bcm-data-exports:List*` | `*` | 5.6 |
-| `KmsDecryptViaS3` (conditional) | `kms:Decrypt`, `kms:DescribeKey`, `kms:GenerateDataKey*` | `var.kms_key_arn` | 5.9 |
+| `KmsDecryptViaS3` (conditional) | `kms:Decrypt`, `kms:DescribeKey` | `var.kms_key_arn` | 5.9 |
 
 Notes on least-privilege compliance:
-- **No wildcard `*` actions** appear in any Allow statement. Service-prefixed scoped patterns
-  (`ce:Get*`) are explicit allowed actions per requirements, not the prohibited bare `"*"`. The
-  prohibition (5.8 / rule 29) targets `Action = "*"` / `Action = "service:*"`-style blanket grants;
-  the enumerated `Get*`/`List*`/`Describe*` patterns are exactly what Requirements 5.2–5.6 mandate.
+- **No blanket wildcard actions** (`*` or `service:*`) appear in any Allow statement. The only
+  prefix wildcards are the six read-verb prefixes Requirements 5.3, 5.4 and 5.6 mandate
+  (`compute-optimizer:Get*`/`Describe*`, `cost-optimization-hub:Get*`/`List*`,
+  `bcm-data-exports:Get*`/`List*`; steering rule 29, owner decision 2026-12-04). Cost Explorer,
+  carbon emissions, Organizations, S3 and KMS use exact actions.
 - **No `ReadOnlyAccess` / `SecurityAudit`** managed policies are attached (Requirement 5.7).
 - `Resource = "*"` is used **only** for services that do not support resource-level permissions
   (CE, Compute Optimizer, COH, Organizations, Data Exports). S3 and KMS are tightly scoped.

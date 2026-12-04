@@ -166,7 +166,12 @@ expect_case "GOOD plan (COH disabled)" ".synthetic_nocoh.json" \
 # DELIBERATE violation — a wildcard "*" Allow action. Exactly the least-privilege
 # assertion must FAIL; everything else must still pass.
 expect_case "VIOLATING plan (wildcard Allow)" ".synthetic_wild.json" \
-  90 1 PARQUET PARQUET 1 "least-privilege: no Allow"
+  90 1 PARQUET PARQUET 1 "least-privilege: no blanket wildcard"
+
+# DELIBERATE violation — a prefix wildcard outside the rule-29 allowlist
+# (ec2:Describe*). Exactly the least-privilege assertion must FAIL.
+expect_case "VIOLATING plan (prefix wildcard not allowlisted)" ".synthetic_prefix.json" \
+  90 1 PARQUET PARQUET 1 "least-privilege: no blanket wildcard"
 
 printf '\n=== SUMMARY ===\n'
 printf 'self-test checks passed: %d   failed: %d\n' "${ST_OK}" "${ST_BAD}"
