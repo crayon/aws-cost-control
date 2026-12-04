@@ -36,7 +36,7 @@ owner = "team/finops"
 # CCC connection — the SAME REAL VALUES for every customer (not placeholders).
 # The current CCC pipelines can only fetch data through exactly these; do not
 # change them. See docs/PREREQUISITES.md, "CCC connection values".
-ingestion_role_name           = "CrayonFinOpsAccess"
+ingestion_role_name           = "SoftwareOneFinOpsConnector"
 external_principal_account_id = "084528496314"
 external_principal_role_name  = "GetCostFromExternalAccount-role-l9sq95cg"
 
