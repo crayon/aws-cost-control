@@ -87,6 +87,10 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
   `CreateExport` rejects prefix-scoped write grants, because its permission check writes a test
   object at the bucket root; the schema uses `product_instancesku` and `recommendation_id` in
   lowercase.
+- **No "bring your own bucket" option** (owner decision 2026-12-04). The module always creates its
+  own bucket: the CCC pipelines need the data in its layout, and a second bucket costs little.
+  Customers moving from the previous CloudFormation setup run both side by side, then remove the
+  old stack (`docs/MIGRATION.md`).
 - **Supersedes the internal `modules/aws_cc` prototype**, whose export schema did not match the AWS
   provider.
 
