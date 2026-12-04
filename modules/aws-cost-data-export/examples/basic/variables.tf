@@ -135,7 +135,7 @@ variable "external_id" {
 
 variable "ingestion_role_name" {
   type        = string
-  description = "Name of the management-account Ingestion_Role that CCC assumes; must match the role ARN the CCC ingestion calls sts:AssumeRole on. Currently CrayonFinOpsAccess for every customer."
+  description = "Name of the management-account Ingestion_Role that CCC assumes; must match the role ARN the CCC ingestion calls sts:AssumeRole on. The current value is in docs/PREREQUISITES.md (CCC connection values)."
 }
 
 variable "bucket_region" {
