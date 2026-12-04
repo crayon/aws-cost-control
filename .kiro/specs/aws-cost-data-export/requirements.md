@@ -88,7 +88,7 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 
 #### Acceptance Criteria
 
-1. THE Module SHALL grant the Ingestion_Role S3 read access (`s3:GetObject`, `s3:ListBucket`) scoped to the Export_Bucket and its export prefixes only.
+1. THE Module SHALL grant the Ingestion_Role `s3:GetObject` scoped to the export prefixes of the Export_Bucket only, and `s3:ListBucket` on the Export_Bucket (no prefix condition, so future CCC folders need no policy change; owner decision 2026-12-04).
 2. THE Module SHALL grant the Ingestion_Role exactly the Cost Explorer read actions the CCC ingestion calls: `ce:GetCostForecast`, `ce:GetReservationPurchaseRecommendation`, `ce:GetRightsizingRecommendation`, `ce:GetSavingsPlansPurchaseRecommendation`.
 3. THE Module SHALL grant the Ingestion_Role the Compute Optimizer read actions `compute-optimizer:Get*` and `compute-optimizer:Describe*`.
 4. THE Module SHALL grant the Ingestion_Role the Cost Optimization Hub read actions `cost-optimization-hub:Get*` and `cost-optimization-hub:List*`.
