@@ -399,23 +399,27 @@ readonly JQ_TRUST_POLICY='(('"${JQ_RESOURCES}"' | map(select(.type=="aws_iam_rol
 
 # --- Least-privilege (Requirements 5.7, 5.8; steering rule 29) ---------------
 assert_no_wildcard_allow() {
-  local desc="least-privilege: no Allow statement has Action \"*\" or \"<service>:*\""
+  local desc="least-privilege: no blanket wildcard Allow; prefix wildcards only from the rule-29 allowlist"
   # The ingestion_permissions inline policy JSON is (known after apply) because
   # it embeds the export bucket ARN (random suffix), so it is NOT reliably
   # readable from planned_values. The DECLARED actions, however, are literal
   # constants — read them from the authoritative .configuration section (part of
   # `terraform show -json`), which resolves regardless of post-apply values.
   # Each Allow action must be neither the bare "*" nor a service-wide
-  # "<service>:*" blanket grant. Enumerated patterns like ce:Get* /
-  # kms:GenerateDataKey* are allowed (the "*" is not the whole action segment).
+  # "<service>:*" blanket grant, and any action containing "*" must be one of
+  # the six read-verb prefixes the spec requires (steering rule 29,
+  # requirements 5.3/5.4/5.6): compute-optimizer:Get*/Describe*,
+  # cost-optimization-hub:Get*/List*, bcm-data-exports:Get*/List*.
   local prog='
     [ .configuration.root_module.module_calls[]?.module.resources[]?
       | select(.type=="aws_iam_policy_document" and .name=="ingestion_permissions")
       | .expressions.statement[]?
       | select((.effect.constant_value // "Allow") == "Allow")
       | .actions.constant_value[]? ] as $acts
+    | ["compute-optimizer:Get*","compute-optimizer:Describe*","cost-optimization-hub:Get*","cost-optimization-hub:List*","bcm-data-exports:Get*","bcm-data-exports:List*"] as $allowed
     | ($acts | length) >= 1
-      and ($acts | all(. != "*" and (test("^[A-Za-z0-9-]+:\\*$") | not)))'
+      and ($acts | all(. != "*" and (test("^[A-Za-z0-9-]+:\\*$") | not)))
+      and ($acts | all((contains("*") | not) or (. as $a | $allowed | index($a) != null)))'
   if jq_true "${prog}"; then
     c_pass "${desc}"
   else
@@ -829,6 +833,12 @@ def config_module_resources(cfg):
             yield r
 
 wildcard_re = _re.compile(r"^[A-Za-z0-9-]+:\*$")
+# Steering rule 29 / requirements 5.3, 5.4, 5.6: the only permitted prefix wildcards.
+allowed_prefix_wildcards = {
+    "compute-optimizer:Get*", "compute-optimizer:Describe*",
+    "cost-optimization-hub:Get*", "cost-optimization-hub:List*",
+    "bcm-data-exports:Get*", "bcm-data-exports:List*",
+}
 allow_actions = []
 for r in config_module_resources(plan.get("configuration", {})):
     if r.get("type") == "aws_iam_policy_document" and r.get("name") == "ingestion_permissions":
@@ -837,10 +847,14 @@ for r in config_module_resources(plan.get("configuration", {})):
             if effect == "Allow":
                 acts = (s.get("actions", {}) or {}).get("constant_value", []) or []
                 allow_actions.extend(acts)
-if allow_actions and all(a != "*" and not wildcard_re.match(a) for a in allow_actions):
-    pas("least-privilege: no Allow statement has Action \"*\" or \"<service>:*\"")
+_lp_desc = "least-privilege: no blanket wildcard Allow; prefix wildcards only from the rule-29 allowlist"
+if allow_actions and all(
+    a != "*" and not wildcard_re.match(a) and ("*" not in a or a in allowed_prefix_wildcards)
+    for a in allow_actions
+):
+    pas(_lp_desc)
 else:
-    fai("least-privilege: no Allow statement has Action \"*\" or \"<service>:*\"")
+    fai(_lp_desc)
     print("        declared Allow actions: %s" % json.dumps(allow_actions))
 
 # --- Least-privilege: no ReadOnlyAccess/SecurityAudit attachment ---

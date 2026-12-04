@@ -113,12 +113,12 @@ The `Ingestion_Role` (`iam.tf`) grants exactly the scoped read access CCC needs 
 - **Cost Optimization Hub** — `cost-optimization-hub:Get*`, `cost-optimization-hub:List*`.
 - **Organizations** — `organizations:ListAccounts` only (no `Describe*`, so SCP contents are not readable).
 - **Data Exports** — `bcm-data-exports:Get*`, `bcm-data-exports:List*`.
-- **KMS (conditional)** — emitted **only** when `enable_kms_encryption = true`, scoped to the single `kms_key_arn` and guarded by `kms:ViaService = s3.{bucket_region}.amazonaws.com`. When KMS is off the statement does not exist (no `Resource = "*"` KMS fallback).
+- **KMS (conditional)** — `kms:Decrypt` and `kms:DescribeKey`, emitted **only** when `enable_kms_encryption = true`, scoped to the single `kms_key_arn` and guarded by `kms:ViaService = s3.{bucket_region}.amazonaws.com`. When KMS is off the statement does not exist (no `Resource = "*"` KMS fallback).
 
 Non-negotiables enforced in code:
 
 - **No `ReadOnlyAccess` and no `SecurityAudit`** managed policies are attached.
-- **No wildcard `Action = "*"` / `service:*` blanket grant** appears in any `Allow` statement. `Resource = "*"` is used only for services with no resource-level ARNs (CE, Compute Optimizer, COH, Organizations, Data Exports); S3 and KMS are tightly scoped.
+- **No wildcard `Action = "*"` / `service:*` blanket grant** appears in any `Allow` statement. The only prefix wildcards are the six read-verb prefixes the spec requires (Compute Optimizer `Get*`/`Describe*`, Cost Optimization Hub `Get*`/`List*`, Data Exports `Get*`/`List*`); the plan checks reject any other. `Resource = "*"` is used only for services with no resource-level ARNs (CE, Compute Optimizer, COH, Organizations, Data Exports); S3 and KMS are tightly scoped.
 - **Trust is restricted** to the parameterized `External_Principal` ARN with an `sts:ExternalId` condition; the action is `sts:AssumeRole` only. Under the approved `require_external_id = false` exception the ExternalId condition is omitted, and CCC must verify customer ownership of the account ID at onboarding.
 - **No IAM user and no long-lived access key** are created — access is via role assumption only.
 
