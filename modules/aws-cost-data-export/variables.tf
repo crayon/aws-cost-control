@@ -121,7 +121,7 @@ variable "external_id" {
 
 variable "ingestion_role_name" {
   type        = string
-  description = "Name of the management-account Ingestion_Role that CCC assumes to read cost data; it must match the role name the CCC ingestion calls (currently CrayonFinOpsAccess for every customer, see docs/PREREQUISITES.md). No default: a wrong default would deploy a role CCC can never reach."
+  description = "Name of the management-account Ingestion_Role that CCC assumes to read cost data; it must match the role name the CCC ingestion calls (see docs/PREREQUISITES.md, CCC connection values). No default: a wrong default would deploy a role CCC can never reach."
 
   validation {
     condition     = can(regex("^[\\w+=,.@-]+$", var.ingestion_role_name))

@@ -67,7 +67,7 @@ module "cost_data_export" {
   external_id                   = var.external_id
 
   # Name of the management-account role CCC assumes. Required, no module
-  # default; currently CrayonFinOpsAccess for every customer.
+  # default; the current value is in docs/PREREQUISITES.md.
   ingestion_role_name = var.ingestion_role_name
 
   # Region of the export bucket
