@@ -22,6 +22,7 @@ Location: [`modules/aws-cost-data-export/`](../modules/aws-cost-data-export/)
 | [docs/ARCHITECTURE.md](../modules/aws-cost-data-export/docs/ARCHITECTURE.md) | What is deployed, how, and why — data-flow diagram, region topology, consumption modes, component map |
 | [docs/PREREQUISITES.md](../modules/aws-cost-data-export/docs/PREREQUISITES.md) | Everything required before deploying |
 | [docs/DEPLOYMENT.md](../modules/aws-cost-data-export/docs/DEPLOYMENT.md) | Customer tutorial: prepare, configure, deploy, hand off to SoftwareOne, verify, troubleshoot, tear down |
+| [docs/MIGRATION.md](../modules/aws-cost-data-export/docs/MIGRATION.md) | Moving from the previous CloudFormation setup: deploy side by side, confirm, remove the old stack |
 | [CHANGELOG.md](../modules/aws-cost-data-export/CHANGELOG.md) | Version history (SemVer; version owned by `local.module_version`) |
 | [RELEASE_NOTES.md](../modules/aws-cost-data-export/RELEASE_NOTES.md) | Customer-facing release summary and known limitations |
 | [TESTING_CHECKLIST.md](../modules/aws-cost-data-export/TESTING_CHECKLIST.md) | QA gates, negative fixtures, plan-checks, sandbox/teardown checklist |

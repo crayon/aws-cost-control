@@ -2,7 +2,7 @@
 
 A step-by-step guide to deploying `aws-cost-data-export` in your AWS Organization so that SoftwareOne Cloud Cost Control ("CCC") can pick up your cost data. Hands-on time is about 30 minutes; the first data arrives within 24 hours.
 
-For what gets deployed and why, see [README.md](README.md). For the full list of requirements, see [PREREQUISITES.md](PREREQUISITES.md).
+For what gets deployed and why, see [README.md](README.md). For the full list of requirements, see [PREREQUISITES.md](PREREQUISITES.md). Moving from the previous CloudFormation setup? Start with [MIGRATION.md](MIGRATION.md).
 
 > [!IMPORTANT]
 > **One required step is manual.** Cost Explorer rightsizing recommendations must be switched on in the AWS console ([Step 2.1](#21-enable-cost-explorer-rightsizing-recommendations-required)). AWS offers no API or Terraform resource for it, so the module cannot do it for you.

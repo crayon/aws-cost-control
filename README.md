@@ -9,7 +9,7 @@ Terraform module that lets an AWS customer share cost and usage data with **Soft
 ## Get started
 
 1. Sign a CCC contract with SoftwareOne and receive your onboarding values.
-2. Follow the **[deployment tutorial](modules/aws-cost-data-export/docs/DEPLOYMENT.md)** (about 30 minutes).
+2. Follow the **[deployment tutorial](modules/aws-cost-data-export/docs/DEPLOYMENT.md)** (about 30 minutes). Already on the previous CloudFormation setup? Follow the **[migration guide](modules/aws-cost-data-export/docs/MIGRATION.md)** instead.
 3. Send the outputs to SoftwareOne. The first data arrives within 24 hours.
 
 > [!IMPORTANT]
