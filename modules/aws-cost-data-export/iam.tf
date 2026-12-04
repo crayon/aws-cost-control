@@ -106,10 +106,13 @@ resource "aws_iam_role" "ingestion" {
 # -----------------------------------------------------------------------------
 data "aws_iam_policy_document" "ingestion_permissions" {
   # --- S3 read: bucket listing + object reads scoped to the export prefixes ---
-  # Requirement 5.1 / 13.1 (one-time snapshot pull) and 13.2 (live pull). Reads
-  # are limited to the bucket itself (for ListBucket) and the cur2/* and coh/*
-  # object prefixes, plus cur/* only when the legacy CUR export is enabled
-  # (local.readable_prefixes) — never other keys.
+  # Requirement 5.1 / 13.1 (one-time snapshot pull) and 13.2 (live pull).
+  # s3:GetObject is limited to the cur2/* and coh/* object prefixes, plus cur/*
+  # only when the legacy CUR export is enabled (local.readable_prefixes); no
+  # other object can be read. s3:ListBucket applies to the bucket ARN without a
+  # prefix condition, so CCC can list every key name in this bucket (owner
+  # decision 2026-12-04: future CCC folders must not need a policy change; the
+  # bucket holds only cost exports).
   statement {
     sid    = "ReadExportBucket"
     effect = "Allow"

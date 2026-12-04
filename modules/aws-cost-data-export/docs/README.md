@@ -106,7 +106,7 @@ Constraints live only in `versions.tf`: Terraform `>= 1.16.0`, AWS provider `~> 
 
 The `Ingestion_Role` (`iam.tf`) grants exactly the scoped read access CCC needs and nothing more:
 
-- **S3** — `s3:GetObject`, `s3:ListBucket`, scoped to the bucket ARN plus the `cur2/*`, `coh/*` and (with the legacy CUR) `cur/*` prefixes only (never the whole bucket keyspace).
+- **S3** — `s3:GetObject` on the `cur2/*`, `coh/*` and (with the legacy CUR) `cur/*` prefixes only; no other object can be read. `s3:ListBucket` on the export bucket without a prefix condition, so CCC can list all key names in this bucket (it holds only cost exports), which leaves room for future CCC folders without a policy change.
 - **Cost Explorer** — exactly `ce:GetCostForecast`, `ce:GetReservationPurchaseRecommendation`, `ce:GetRightsizingRecommendation`, `ce:GetSavingsPlansPurchaseRecommendation`.
 - **Carbon emissions** — `sustainability:GetEstimatedCarbonEmissions`, `sustainability:GetEstimatedCarbonEmissionsDimensionValues` (the service supports no resource ARNs).
 - **Compute Optimizer** — `compute-optimizer:Get*`, `compute-optimizer:Describe*`.
