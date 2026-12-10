@@ -7,7 +7,7 @@
   // NOTE ON SECURITY SCANNING (deliberately no extension):
   // The CI security-scan gate is the open-source Checkov CLI (Apache-2.0, no
   // account/API key), version-pinned and run in
-  // .github/workflows/terraform-module.yml. We intentionally do NOT recommend an
+  // .github/workflows/aws-cost-data-export.yml. We intentionally do NOT recommend an
   // in-editor scanner — the archived "Bridgecrew.checkov" VS Code extension
   // requires a PrismaCloud key and is a different thing from the CLI. Scanning
   // is a CI gate, not an editor add-on.

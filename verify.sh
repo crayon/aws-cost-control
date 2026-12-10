@@ -15,7 +15,7 @@
 #     so there is nothing to action locally -> no noise.
 #
 # Philosophy (project-standards Unit 1 / Unit 9): fail-fast, no silent failures,
-# no noise. This mirrors the CI workflow (.github/workflows/terraform-module.yml)
+# no noise. This mirrors the CI workflow (.github/workflows/aws-cost-data-export.yml)
 # so "green locally" means the deterministic gates are green. It delegates to
 # the canonical test scripts under modules/aws-cost-data-export/tests (one
 # source of truth; Unit 1 "No Duplicates"). Pure bash + terraform.
