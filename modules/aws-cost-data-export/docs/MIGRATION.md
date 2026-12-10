@@ -9,7 +9,7 @@ For customers who onboarded with the earlier CloudFormation template. The Terraf
 | Role CCC assumes | A role with the AWS managed policies `ReadOnlyAccess` and `SecurityAudit` | `SoftwareOneFinOpsConnector`, read-only, exactly the billing and recommendation reads CCC uses |
 | Bucket | Created by the stack, or an existing bucket of yours | Always its own bucket, `swo-ccc-<management account ID>` |
 | Cost reports | One legacy CUR report | Legacy CUR (`cur/ccc-cur-legacy/`), CUR 2.0 (`cur2/ccc-cur2/`) and Cost Optimization Hub (`coh/ccc-coh/`) |
-| Member accounts | Optional StackSet with a read-only role in every member account | Separate opt-in add-on (`aws-cost-member-inventory`), scoped to the reads CCC needs |
+| Member accounts | Optional StackSet with a read-only role in every member account | Separate opt-in add-on, scoped to the reads CCC needs (not released yet) |
 | Trusted principal | `arn:aws:iam::084528496314:role/GetCostFromExternalAccount-role-l9sq95cg` | Unchanged |
 
 The names do not overlap, so deploying the module does not touch the previous stack.
@@ -55,7 +55,7 @@ After the first delivery (within 24 hours), SoftwareOne switches your account to
 
 ## Step 4 — Member accounts (only if the stack contains a StackSet)
 
-If Step 1 listed an `AWS::CloudFormation::StackSet`, the previous setup also gives CCC access to your member accounts. Removing the stack removes that access. Deploy the member-account add-on (`aws-cost-member-inventory`) first and wait for SoftwareOne's confirmation, or accept that the unused-resource reports stop.
+If Step 1 listed an `AWS::CloudFormation::StackSet`, the previous setup also gives CCC access to your member accounts. Removing the stack removes that access. The member-account add-on that replaces it is not released yet. If you rely on the unused-resource reports, keep the previous stack until SoftwareOne releases the add-on and confirms it; otherwise accept that those reports stop.
 
 ## Step 5 — Remove the previous stack
 

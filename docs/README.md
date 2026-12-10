@@ -54,6 +54,12 @@ These constraints are encoded in the module's design (see [requirements.md](../.
 ([TESTING_CHECKLIST.md](../modules/aws-cost-data-export/TESTING_CHECKLIST.md)). The specification documents
 trace every implementation decision back to a binding requirement and architectural rationale.
 
+## Releases and versions
+
+Version tags are named after the module, for example `aws-cost-data-export-v1.0.0`, so further
+modules in this repository can be versioned on their own. Pin the module source to one of them (see
+the root [README](../README.md)).
+
 ## Start here
 
 - Deploying as a customer? Follow the [deployment tutorial](../modules/aws-cost-data-export/docs/DEPLOYMENT.md),

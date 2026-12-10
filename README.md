@@ -4,7 +4,7 @@ Terraform module that lets an AWS customer share cost and usage data with **Soft
 
 - **What it creates:** one private S3 bucket (`swo-ccc-<account ID>`), AWS cost exports (CUR 2.0 and the legacy CUR), and one read-only IAM role for CCC. Nothing in member accounts, no compute.
 - **What CCC can read:** the export files, cost forecasts, Reserved Instance and Savings Plans recommendations, rightsizing recommendations, carbon emissions and the account list. No resource inventory, no write access.
-- **Not included:** unused-resource reports. They need access inside each member account and are offered as a separate, opt-in add-on.
+- **Not included:** unused-resource reports. They need access inside each member account and are offered as a separate, opt-in add-on (not released yet).
 
 ## Get started
 
@@ -15,10 +15,10 @@ Terraform module that lets an AWS customer share cost and usage data with **Soft
 > [!IMPORTANT]
 > **One required step is manual:** enable Cost Explorer rightsizing recommendations in the AWS console ([tutorial Step 2.1](modules/aws-cost-data-export/docs/DEPLOYMENT.md#21-enable-cost-explorer-rightsizing-recommendations-required)). AWS has no API for it, so Terraform cannot do it.
 
-Use a released version of the module, for example:
+Use a released version. Version tags are named after the module (`aws-cost-data-export-vX.Y.Z`):
 
 ```hcl
-source = "git::https://github.com/micfilip/AWS_CCC.git//modules/aws-cost-data-export?ref=v1.0.0"
+source = "git::https://github.com/crayon/aws-cost-control.git//modules/aws-cost-data-export?ref=aws-cost-data-export-v1.0.0"
 ```
 
 ## Documentation

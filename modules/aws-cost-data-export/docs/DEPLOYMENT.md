@@ -99,7 +99,7 @@ provider "aws" {
 }
 
 module "cost_data_export" {
-  source = "git::https://github.com/micfilip/AWS_CCC.git//modules/aws-cost-data-export?ref=v1.0.0"
+  source = "git::https://github.com/crayon/aws-cost-control.git//modules/aws-cost-data-export?ref=aws-cost-data-export-v1.0.0"
 
   providers = {
     aws           = aws
