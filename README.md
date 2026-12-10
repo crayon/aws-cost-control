@@ -1,6 +1,6 @@
 # AWS Cost Control — cost data export for SoftwareOne CCC
 
-Terraform module that lets an AWS customer share cost and usage data with **SoftwareOne Cloud Cost Control (CCC)**. You deploy it once in your AWS Organization's management (payer) account; CCC then reads your billing data with a read-only role.
+Terraform module for SoftwareOne customers: it shares the cost and usage data of your AWS Organization with **SoftwareOne Cloud Cost Control (CCC)**. You deploy it once in your AWS Organization's management (payer) account; CCC then reads your billing data with a read-only role.
 
 - **What it creates:** one private S3 bucket (`swo-ccc-<account ID>`), AWS cost exports (CUR 2.0 and the legacy CUR), and one read-only IAM role for CCC. Nothing in member accounts, no compute.
 - **What CCC can read:** the export files, cost forecasts, Reserved Instance and Savings Plans recommendations, rightsizing recommendations, carbon emissions and the account list. No resource inventory, no write access.
