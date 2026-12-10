@@ -1,0 +1,24 @@
+# Terraform build artifacts / local state — outputs, never source (steering Unit 5).
+# The provider cache and plan/state files are regenerable and must not be tracked.
+.terraform/
+*.tfplan
+tfplan
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Keep the dependency lock file tracked for reproducible provider resolution.
+!.terraform.lock.hcl
+
+# macOS Finder metadata — never source.
+.DS_Store
+**/.DS_Store
+
+# Local cross-project analytics tool — kept on disk, not part of this repo.
+repo_line_stats.py
+.churn_cache.json
+.statsignore
+
+# Project-specific steering rules — kept local only, not tracked in public repo.
+.kiro/steering/

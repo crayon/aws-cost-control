@@ -1,0 +1,247 @@
+# =============================================================================
+# terraform-module.yml — CI for the aws-cost-data-export Terraform module.
+#
+# Implements spec tasks 15.1, 15.2, 15.3 (Requirements 3.3, 15.1, 15.2, 15.3,
+# 15.5, 15.6, 16.1, 16.2) and the steering CI gates:
+#   * project-standards Unit 1  — no fallbacks / no silent failures
+#   * project-standards Unit 9  — verification workflow / definition of done
+#   * terraform-standards Unit 12 "CI Gates (Blocking)":
+#       - terraform fmt -check + terraform validate must pass
+#       - checkov (open-source CLI, version-pinned) must report no high-severity findings
+#
+# The module declares `configuration_aliases = [aws, aws.us_east_1]` and so
+# CANNOT be validated standalone — it is validated THROUGH the test harness
+# (tests/harness) and through the runnable example (examples/basic), both of
+# which supply the two required providers.
+#
+# All action refs and tool versions are pinned (deterministic toolchain —
+# project-standards Unit 2). Bump deliberately, never float.
+#
+# JOBS
+#   static          (task 15.1) fmt, init+validate (harness + example), Checkov CLI scan
+#   negative-path   (task 15.2) tests/validate_negative.sh — every negative fixture MUST fail validation
+#   alias-region    (task 15.3) tests/check_provider_aliases.sh — pre-apply alias/region gate
+#   selftest        (offline)   tests/plan_checks_selftest.sh — exercises the plan_checks.sh
+#                               assertion helpers (3.3/4.2/13.1/6.3) against synthetic plan JSON;
+#                               needs NO AWS credentials, so it runs in the blocking PR path.
+#   plan-checks     (optional)  tests/plan_checks.sh — full plan-JSON assertions; needs AWS
+#                               credentials, so it is GATED (manual/secret-guarded), never
+#                               run in the credential-less PR job and never faked.
+# =============================================================================
+
+name: terraform-module
+
+on:
+  # No path filters, by design: these jobs are REQUIRED status checks on main,
+  # so they must ALWAYS report on a PR. If they were path-filtered, a PR that
+  # doesn't touch the module path (e.g. docs/steering/spec edits) would never
+  # trigger them and would deadlock on a permanently-pending required check.
+  # A few extra CI minutes on unrelated PRs is the accepted trade for
+  # deterministic required checks (project-standards Unit 9).
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Manual trigger enables the optional, credential-gated plan-checks job below.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Single source of truth for paths + pinned Terraform version (newest stable; floor >= 1.16.0 per
+  # terraform-standards rule 1; 1.9.x chosen as the pinned CI toolchain).
+  TF_VERSION: "1.17.2"
+  MODULE_DIR: "modules/aws-cost-data-export"
+  HARNESS_DIR: "modules/aws-cost-data-export/tests/harness"
+  EXAMPLE_DIR: "modules/aws-cost-data-export/examples/basic"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # TASK 15.1 — static gates: fmt, validate (via harness + example), security scan.
+  # ---------------------------------------------------------------------------
+  static:
+    name: "15.1 fmt / validate / security scan"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7 # pinned: major tag
+
+      - name: Set up Terraform ${{ env.TF_VERSION }}
+        uses: hashicorp/setup-terraform@v4 # pinned: major tag
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      # --- fmt (terraform-standards CI gate) ---------------------------------
+      - name: terraform fmt -check -recursive
+        run: terraform fmt -check -recursive "${MODULE_DIR}"
+
+      # --- validate THROUGH the harness --------------------------------------
+      # The module can't validate standalone (configuration_aliases); the harness
+      # supplies both the default and us-east-1 aliased providers. Offline init.
+      - name: terraform init (harness, no backend)
+        run: terraform -chdir="${HARNESS_DIR}" init -backend=false -input=false
+
+      - name: terraform validate (harness)
+        run: terraform -chdir="${HARNESS_DIR}" validate
+
+      # --- validate the runnable example -------------------------------------
+      - name: terraform init (example, no backend)
+        run: terraform -chdir="${EXAMPLE_DIR}" init -backend=false -input=false
+
+      - name: terraform validate (example)
+        run: terraform -chdir="${EXAMPLE_DIR}" validate
+
+      # --- security scan: Checkov CLI (OSS, no account/API), fail on HIGH/CRITICAL
+      # This is the open-source Checkov *CLI* (Apache-2.0) — NOT the archived VS
+      # Code extension. It needs no PrismaCloud key/account; it scans locally with
+      # its bundled policy library. Pinned for a deterministic toolchain
+      # (project-standards Unit 2). `--hard-fail-on HIGH,CRITICAL` makes only
+      # high/critical findings block the build; lower severities are surfaced but
+      # never mask a genuine failure (Unit 1: no silent failures).
+      - name: Set up Python
+        uses: actions/setup-python@v7 # pinned: major tag
+        with:
+          python-version: "3.12"
+
+      - name: Install Checkov (pinned)
+        run: pip install "checkov==3.2.334"
+
+      - name: Checkov scan (fail on HIGH/CRITICAL)
+        run: |
+          checkov \
+            --directory "${MODULE_DIR}" \
+            --framework terraform \
+            --compact \
+            --soft-fail \
+            --hard-fail-on HIGH,CRITICAL
+
+  # ---------------------------------------------------------------------------
+  # TASK 15.2 — negative-path validation tests. Every negative fixture MUST
+  # fail terraform variable validation (each with its own targeted error).
+  # Runs FULLY OFFLINE (validation fires before any AWS API call) — no creds.
+  # ---------------------------------------------------------------------------
+  negative-path:
+    name: "15.2 negative-path validation"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7 # pinned: major tag
+
+      - name: Set up Terraform ${{ env.TF_VERSION }}
+        uses: hashicorp/setup-terraform@v4 # pinned: major tag
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      # Requires exit 0: the script returns 0 only when ALL negative fixtures fail
+      # validation as expected; any unexpected pass / wrong-reason failure -> 1.
+      - name: Run validate_negative.sh (all fixtures must fail as expected)
+        run: bash "${MODULE_DIR}/tests/validate_negative.sh"
+
+  # ---------------------------------------------------------------------------
+  # TASK 15.3 — pre-apply alias/region gate. Asserts every caller passes BOTH
+  # provider aliases and that aws.us_east_1 maps to a provider pinned to
+  # us-east-1. Deterministic .tf parse, no AWS calls. Fails loudly on any
+  # missing/mis-pointed alias — no silent fallback.
+  # ---------------------------------------------------------------------------
+  alias-region:
+    name: "15.3 provider alias/region gate"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7 # pinned: major tag
+
+      - name: Run check_provider_aliases.sh (example + harness)
+        run: bash "${MODULE_DIR}/tests/check_provider_aliases.sh"
+
+  # ---------------------------------------------------------------------------
+  # OFFLINE — plan-checks assertion self-test (tests/plan_checks_selftest.sh).
+  #
+  # plan_checks.sh runs its full assertions only WITH AWS credentials, so its
+  # logic would otherwise never be exercised in the credential-less PR path.
+  # This self-test sources the assertion helpers and runs every suite (tasks
+  # 3.3 + 4.2 + 13.1 + 6.3) against the committed synthetic `terraform show
+  # -json` fixtures — proving the checks PASS on good plans and correctly FAIL
+  # on a deliberately-violating plan, in BOTH the jq and python3 engines. It
+  # needs no AWS credentials and no terraform, so it is a blocking PR gate.
+  # (ubuntu-latest ships jq; python3 is pinned via setup-python for a
+  # deterministic toolchain — project-standards Unit 2.)
+  # ---------------------------------------------------------------------------
+  selftest:
+    name: "offline plan-checks assertion self-test"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7 # pinned: major tag
+
+      - name: Set up Python
+        uses: actions/setup-python@v7 # pinned: major tag
+        with:
+          python-version: "3.12"
+
+      # Requires exit 0: the runner returns 0 only when every assertion behaves
+      # as expected across both engines; any mismatch -> 1 (project-standards
+      # Unit 1: no silent failures).
+      - name: Run plan_checks_selftest.sh (offline assertion self-test)
+        run: bash "${MODULE_DIR}/tests/plan_checks_selftest.sh"
+
+  # ---------------------------------------------------------------------------
+  # OPTIONAL — full plan-JSON correctness checks (tests/plan_checks.sh).
+  #
+  # plan_checks.sh needs REAL AWS credentials at plan time (the module's bucket
+  # policy reads data.aws_caller_identity.current / aws_partition.current), so it
+  # CANNOT run in the credential-less PR jobs above and MUST NOT be faked
+  # (project-standards Unit 1). This job is therefore GATED:
+  #   * it only runs on a manual `workflow_dispatch`, AND
+  #   * it self-skips unless the repo provides an AWS role to assume
+  #     (secrets.AWS_SANDBOX_ROLE_ARN) for a sandbox/CI account.
+  #
+  # In a sandbox, plan_checks.sh exits 0 only when every plan-JSON assertion
+  # passes. Offline it would exit 2 (DEFERRED) — which is why it is not wired
+  # into the blocking PR path. Configure AWS_SANDBOX_ROLE_ARN + AWS_REGION and
+  # OIDC (id-token: write) to enable it.
+  # ---------------------------------------------------------------------------
+  plan-checks:
+    name: "optional plan-JSON checks (sandbox, gated)"
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    permissions:
+      contents: read
+      id-token: write # for OIDC role assumption into the sandbox account
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7 # pinned: major tag
+
+      - name: Guard — require a sandbox role (skip cleanly otherwise)
+        id: guard
+        env:
+          SANDBOX_ROLE: ${{ secrets.AWS_SANDBOX_ROLE_ARN }}
+        run: |
+          if [ -z "${SANDBOX_ROLE}" ]; then
+            echo "AWS_SANDBOX_ROLE_ARN not set — skipping credential-only plan checks."
+            echo "run=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "run=true" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Set up Terraform ${{ env.TF_VERSION }}
+        if: ${{ steps.guard.outputs.run == 'true' }}
+        uses: hashicorp/setup-terraform@v4 # pinned: major tag
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: Configure AWS credentials (sandbox, OIDC)
+        if: ${{ steps.guard.outputs.run == 'true' }}
+        uses: aws-actions/configure-aws-credentials@v5 # pinned: major tag
+        with:
+          role-to-assume: ${{ secrets.AWS_SANDBOX_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      # Requires exit 0: with credentials, plan_checks.sh runs the FULL task
+      # 3.3 + 4.2 + 13.1 + 6.3 assertion suite and exits 0 only when all pass.
+      - name: Run plan_checks.sh (full plan-JSON assertions)
+        if: ${{ steps.guard.outputs.run == 'true' }}
+        run: bash "${MODULE_DIR}/tests/plan_checks.sh"
