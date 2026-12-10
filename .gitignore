@@ -21,4 +21,4 @@ repo_line_stats.py
 .statsignore
 
 # Project-specific steering rules — kept local only, not tracked in public repo.
-.kiro/steering/
+.kiro/
