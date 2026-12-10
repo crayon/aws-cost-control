@@ -1,5 +1,4 @@
-# Terraform build artifacts / local state — outputs, never source.
-# The provider cache and plan/state files are regenerable and must not be tracked.
+# Terraform build artifacts and local state — outputs, never source.
 .terraform/
 *.tfplan
 tfplan
@@ -7,18 +6,20 @@ tfplan
 *.tfstate.*
 crash.log
 crash.*.log
+terraform.tfvars
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
 
 # Keep the dependency lock file tracked for reproducible provider resolution.
 !.terraform.lock.hcl
 
-# macOS Finder metadata — never source.
+# Editor, IDE and assistant folders — local to each contributor.
+.vscode/
+.idea/
+.kiro/
+
+# OS metadata.
 .DS_Store
 **/.DS_Store
-
-# Local cross-project analytics tool — kept on disk, not part of this repo.
-repo_line_stats.py
-.churn_cache.json
-.statsignore
-
-# Local planning files — never part of this repository.
-.kiro/
