@@ -1,5 +1,5 @@
 # EditorConfig — consistent whitespace across contributors and tools.
-# Supports the deterministic-environment doctrine (project-standards Unit 2).
+# Supports the deterministic-environment doctrine.
 root = true
 
 [*]

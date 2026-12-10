@@ -1,9 +1,9 @@
 # =============================================================================
-# NEGATIVE FIXTURE — MUST FAIL VALIDATION (task 2.3)
+# NEGATIVE FIXTURE — MUST FAIL VALIDATION
 #
 # Targeted guard : external_id length guard (variables.tf)
 # Expected error : "external_id must be at least 16 characters long
-#                   (confused-deputy protection, steering rule 26)."
+#                   (confused-deputy protection)."
 #
 # Trips EXACTLY this guard: external_id = "short" is 5 characters (< 16). Every
 # other variable below is valid so only the external_id length guard fails.

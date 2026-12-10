@@ -1,6 +1,6 @@
 # -----------------------------------------------------------------------------
 # exports.tf — the native AWS Data Exports (CUR 2.0 today; Cost Optimization Hub
-# added by task 7.1). One-concern-per-file (project-standards Unit 2 (Separation of Concerns)): this file
+# added by task 7.1). One-concern-per-file: this file
 # owns the aws_bcmdataexports_export resources ONLY.
 #
 # SCHEMA PROVENANCE (verified — NOT the fabricated schema of the now-removed legacy aws_cc module):
@@ -46,14 +46,14 @@
 # aws_bcmdataexports_export.cur — the CUR 2.0 (COST_AND_USAGE_REPORT) export.
 #
 # - provider = aws.us_east_1: the Data Exports control plane lives ONLY in
-#   us-east-1 regardless of where the bucket lives (steering rule 5,
-#   Requirements 3.1, 3.3). The bucket's own region flows into s3_region below.
+#   us-east-1 regardless of where the bucket lives. The bucket's own region
+#   flows into s3_region below.
 # - depends_on the bucket policy: the export's service principals
 #   (bcm-data-exports.amazonaws.com) must be authorised to write to the
 #   bucket BEFORE the first synchronous refresh runs, otherwise the initial
 #   delivery fails. Terraform cannot infer this ordering from an attribute
 #   reference (the export does not reference the policy), so an explicit
-#   depends_on is warranted here (steering rule 17).
+#   depends_on is warranted here.
 # -----------------------------------------------------------------------------
 resource "aws_bcmdataexports_export" "cur" {
   provider   = aws.us_east_1
@@ -64,18 +64,18 @@ resource "aws_bcmdataexports_export" "cur" {
     description = "CCC CUR 2.0 full-column export"
 
     # data_query — the explicit SELECT over the fully-enumerated CUR 2.0 column
-    # set (local.cur_query_statement; Data Exports SQL forbids SELECT *,
-    # Requirement 2.2) against the fixed COST_AND_USAGE_REPORT table.
+    # set (local.cur_query_statement; Data Exports SQL forbids SELECT *)
+    # against the fixed COST_AND_USAGE_REPORT table.
     data_query {
       query_statement = local.cur_query_statement
 
       # table_configurations is a map(map(string)) attribute keyed by the table
       # name, hence `=` and map literals (NOT block syntax). Every key AWS
       # requires for COST_AND_USAGE_REPORT is set explicitly (no silent
-      # defaults, project-standards Unit 1 (No Silent Failures / No Fallbacks)):
-      #   TIME_GRANULARITY = DAILY                      (Requirement 2.3)
-      #   INCLUDE_RESOURCES = TRUE                       (Requirement 2.4)
-      #   INCLUDE_SPLIT_COST_ALLOCATION_DATA = TRUE      (Requirement 2.5)
+      # defaults):
+      #   TIME_GRANULARITY = DAILY
+      #   INCLUDE_RESOURCES = TRUE
+      #   INCLUDE_SPLIT_COST_ALLOCATION_DATA = TRUE
       #   INCLUDE_MANUAL_DISCOUNT_COMPATIBILITY = FALSE  (keeps discount cols;
       #     the column list in locals.tf is coupled to these flags)
       #   BILLING_VIEW_ARN = local.billing_view_arn      (required for CUR;
@@ -94,7 +94,7 @@ resource "aws_bcmdataexports_export" "cur" {
     # destination_configurations — where and how the export is written. The
     # bucket may live in any region; s3_region is the BUCKET's region (not the
     # us-east-1 control plane) so the control plane writes to the right place
-    # (Requirement 3.3, design "Region topology").
+    # (see docs/ARCHITECTURE.md, region topology).
     destination_configurations {
       s3_destination {
         s3_bucket = aws_s3_bucket.export.bucket
@@ -103,10 +103,9 @@ resource "aws_bcmdataexports_export" "cur" {
 
         # s3_output_configurations — all four fields are REQUIRED by the schema.
         #   output_type = CUSTOM                (Data Exports custom output)
-        #   overwrite   = OVERWRITE_REPORT       (Requirement 2.7 — one current
+        #   overwrite   = OVERWRITE_REPORT       (one current
         #                                         version per billing period)
-        #   format/compression                   (Requirements 2.6/2.9/2.10 —
-        #     coupled in locals: PARQUET/PARQUET default, TEXT_OR_CSV/GZIP when
+        #   format/compression                   (coupled in locals: PARQUET/PARQUET default, TEXT_OR_CSV/GZIP when
         #     var.enable_csv_output is true)
         s3_output_configurations {
           output_type = "CUSTOM"
@@ -118,7 +117,7 @@ resource "aws_bcmdataexports_export" "cur" {
     }
 
     # refresh_cadence — SYNCHRONOUS is the only valid frequency for this
-    # resource (Requirement 2.8). No DAILY/WEEKLY schedule exists in this API.
+    # resource. No DAILY/WEEKLY schedule exists in this API.
     refresh_cadence {
       frequency = "SYNCHRONOUS"
     }
@@ -134,24 +133,22 @@ resource "aws_bcmdataexports_export" "cur" {
 #
 # - count = var.enable_coh_export ? 1 : 0: optional resources use count so a
 #   disabled feature is ABSENT from the plan rather than present-but-broken
-#   (steering rule 18, project-standards Unit 1 (No Fallbacks) "no fallback features",
-#   Requirement 4.5). enable_coh_export = false => zero COH resources.
+#   (no fallback features). enable_coh_export = false => zero COH resources.
 # - provider = aws.us_east_1: same control-plane rule as the CUR export — the
 #   Data Exports control plane lives ONLY in us-east-1 regardless of bucket
-#   region (steering rule 5, Requirements 3.1/3.3/4.1).
+#   region.
 # - depends_on the bucket policy: identical reasoning to the CUR export — the
 #   service principal (bcm-data-exports.amazonaws.com) must be authorised
 #   to write BEFORE the first synchronous refresh, and the export carries no
-#   attribute reference to the policy for Terraform to infer the ordering
-#   (steering rule 17).
+#   attribute reference to the policy for Terraform to infer the ordering.
 #
-# SERVICE-LINKED-ROLE PREREQUISITE (design "COH export configuration"):
+# SERVICE-LINKED-ROLE PREREQUISITE (see docs/PREREQUISITES.md):
 #   Creating a COST_OPTIMIZATION_RECOMMENDATIONS export REQUIRES the Data
 #   Exports service-linked role `AWSServiceRoleForBCMDataExports` to already
 #   exist in the account. This module DOES NOT create it (creating an SLR is a
 #   one-time account bootstrap outside this module's concern). If the SLR is
-#   absent, the apply FAILS LOUDLY — there is no silent fallback or no-op
-#   (project-standards Unit 1 (No Silent Failures / No Fallbacks), Requirement 16.2). Operators must ensure the
+#   absent, the apply FAILS LOUDLY — there is no silent fallback or no-op.
+# Operators must ensure the
 #   SLR exists (see docs/README.md "COH service-linked-role prerequisite").
 #   Source: https://docs.aws.amazon.com/cur/latest/userguide/table-dictionary-cor.html
 # -----------------------------------------------------------------------------
@@ -178,7 +175,7 @@ resource "aws_bcmdataexports_export" "coh" {
       # exactly ONE relevant config key, verified against AWS docs:
       #   INCLUDE_ALL_RECOMMENDATIONS = "TRUE" (valid values TRUE/FALSE) — keeps
       #   the full recommendation set (TRUE = "Group related recommendations"
-      #   off, all recommendations retained; Requirement 4.1).
+      #   off, all recommendations retained).
       #   FILTER = "{}" — an empty filter, so no recommendations are filtered
       #   out. Set explicitly because AWS stores "{}" when it is omitted, which
       #   the provider then reports as an inconsistent result after apply
@@ -193,9 +190,9 @@ resource "aws_bcmdataexports_export" "coh" {
     }
 
     # destination_configurations — distinct `coh` prefix so the COH dataset
-    # never collides with the CUR 2.0 dataset in the bucket (Requirement 4.2).
+    # never collides with the CUR 2.0 dataset in the bucket.
     # s3_region is the BUCKET's region (not the us-east-1 control plane) so the
-    # control plane writes to the right place (Requirement 3.3).
+    # control plane writes to the right place.
     destination_configurations {
       s3_destination {
         s3_bucket = aws_s3_bucket.export.bucket
@@ -226,10 +223,10 @@ resource "aws_bcmdataexports_export" "coh" {
 }
 
 # -----------------------------------------------------------------------------
-# aws_cur_report_definition.legacy — OPTIONAL legacy Cost and Usage Report
-# (Requirement 17), for consumers that only read the legacy CUR format today.
+# aws_cur_report_definition.legacy — OPTIONAL legacy Cost and Usage Report,
+# for consumers that only read the legacy CUR format today.
 #
-# - count: absent unless var.enable_legacy_cur_export (steering rule 18).
+# - count: absent unless var.enable_legacy_cur_export.
 # - provider = aws.us_east_1: the legacy CUR API (cur:PutReportDefinition) is
 #   only served from us-east-1; s3_region is the bucket's region.
 # - Legacy CUR cannot be created through the Data Exports API, so this is the

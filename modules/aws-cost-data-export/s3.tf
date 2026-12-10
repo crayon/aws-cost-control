@@ -1,7 +1,7 @@
 # -----------------------------------------------------------------------------
 # s3.tf — the export S3 bucket.
 #
-# One-concern-per-file (project-standards Unit 2 (Separation of Concerns)): this file owns the export
+# One-concern-per-file: this file owns the export
 # bucket, its hardening sub-resources (public access block, ownership controls,
 # encryption, versioning, lifecycle) and the bucket policy (TLS deny +
 # service-principal write grant). The bucket name is built in locals.tf.
@@ -13,11 +13,11 @@
 #
 # - Owned by the DEFAULT `aws` provider: the bucket lives in the caller's region
 #   (bucket_region), NOT the us-east-1 export control plane. No provider alias.
-# - Name comes from local.bucket_name (steering rule 31) — never hardcoded.
+# - Name comes from local.bucket_name — never hardcoded.
 # - force_destroy is driven by var.enable_data_deletion (default false), so the
 #   bucket is protected from deletion while it holds objects unless deletion is
-#   explicitly enabled (Requirements 7.9, 7.10, 14.2, 14.3).
-# - common_tags applies the standard tag set (Requirement 11.1).
+#   explicitly enabled.
+# - common_tags applies the standard tag set.
 # -----------------------------------------------------------------------------
 resource "aws_s3_bucket" "export" {
   bucket        = local.bucket_name
@@ -29,7 +29,7 @@ resource "aws_s3_bucket" "export" {
 # -----------------------------------------------------------------------------
 # aws_s3_bucket_public_access_block.export — block ALL public access.
 #
-# All four flags are set true (steering rules 15, 22): the bucket is private and
+# All four flags are set true: the bucket is private and
 # may never be exposed publicly via ACL or policy. This is a hard security
 # blocker, not a tunable.
 # -----------------------------------------------------------------------------
@@ -45,7 +45,7 @@ resource "aws_s3_bucket_public_access_block" "export" {
 # -----------------------------------------------------------------------------
 # aws_s3_bucket_ownership_controls.export — disable ACLs entirely.
 #
-# BucketOwnerEnforced (steering rule 23) makes the bucket owner the owner of
+# BucketOwnerEnforced makes the bucket owner the owner of
 # every object and disables ACLs, so access is governed solely by IAM and the
 # bucket policy. This is the AWS-recommended posture for service-written data.
 # -----------------------------------------------------------------------------
@@ -60,11 +60,11 @@ resource "aws_s3_bucket_ownership_controls" "export" {
 # -----------------------------------------------------------------------------
 # aws_s3_bucket_server_side_encryption_configuration.export — encryption at rest.
 #
-# SSE-S3 (AES256) is the secure-by-default minimum (steering rules 15, 27). When
+# SSE-S3 (AES256) is the secure-by-default minimum. When
 # var.enable_kms_encryption is true the bucket uses SSE-KMS with the customer
 # key in var.kms_key_arn instead. The KMS-enabled-requires-key cross-variable
-# guard lives in variables.tf (task 2.2), so kms_key_arn is guaranteed non-null
-# here when encryption is KMS — no silent fallback (Requirements 7.1, 7.2).
+# guard lives in variables.tf, so kms_key_arn is guaranteed non-null
+# here when encryption is KMS — no silent fallback.
 # -----------------------------------------------------------------------------
 resource "aws_s3_bucket_server_side_encryption_configuration" "export" {
   bucket = aws_s3_bucket.export.id
@@ -83,7 +83,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "export" {
 # Versioning is Enabled so that the exports' OVERWRITE_REPORT behaviour (which
 # overwrites the current data for a billing period) still leaves prior versions
 # recoverable. Noncurrent versions are bounded by the lifecycle rule below so
-# history does not accumulate unbounded (Requirement 7.7).
+# history does not accumulate unbounded.
 # -----------------------------------------------------------------------------
 resource "aws_s3_bucket_versioning" "export" {
   bucket = aws_s3_bucket.export.id
@@ -97,7 +97,7 @@ resource "aws_s3_bucket_versioning" "export" {
 # aws_s3_bucket_lifecycle_configuration.export — auto-expire old data.
 #
 # A single Enabled rule expires current objects after var.retention_days
-# (steering rule 30, bounded 30–730 by variable validation) and bounds
+# (bounded 30–730 by variable validation) and bounds
 # noncurrent versions to 7 days so the versioning history above stays small.
 # The empty `filter {}` applies the rule to all objects, as required by AWS
 # provider 5.x (a filter or prefix is mandatory on every lifecycle rule).
@@ -123,7 +123,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "export" {
 
 # -----------------------------------------------------------------------------
 # Bucket policy — confused-deputy protection + TLS enforcement (Requirements
-# 7.4, 8.1, 8.2, 8.3, 8.4; steering rules 24, 25).
+# 7.4, 8.1, 8.2, 8.3, 8.4).
 #
 # Two data sources resolve the deploying account and partition so the policy
 # never hardcodes an account ID or partition (works in aws / aws-us-gov /
@@ -150,14 +150,14 @@ data "aws_partition" "current" {}
 #      ROOT, which is why any prefix restriction fails. The
 #      bucket is dedicated to these exports, and the conditions below limit
 #      writes to this account's own exports. Confused-deputy protection
-#      (steering rule 25) requires BOTH conditions on the write grant:
+# requires BOTH conditions on the write grant:
 #        - aws:SourceAccount = this account (8.3), and
 #        - aws:SourceArn ArnLike the bcm-data-exports export ARN pattern in
 #          us-east-1 for this account (8.4).
 #
 #   2. DenyNonTLS — explicit Deny of all s3:* for any principal when the request
 #      does not travel over TLS (aws:SecureTransport = false), covering both the
-#      bucket and its objects (Requirement 7.4; steering rule 24).
+#      bucket and its objects.
 # -----------------------------------------------------------------------------
 data "aws_iam_policy_document" "bucket_policy" {
   statement {
@@ -188,7 +188,7 @@ data "aws_iam_policy_document" "bucket_policy" {
     }
   }
 
-  # Legacy CUR delivery (Requirement 17) — emitted only when
+  # Legacy CUR delivery — emitted only when
   # var.enable_legacy_cur_export is true; otherwise ZERO statements exist.
   # Mirrors the AWS-documented legacy CUR bucket policy
   # (https://docs.aws.amazon.com/cur/latest/userguide/cur-s3.html): the
@@ -280,7 +280,7 @@ data "aws_iam_policy_document" "bucket_policy" {
 # -----------------------------------------------------------------------------
 # aws_s3_bucket_policy.export — attach the document above to the export bucket.
 # Terraform infers the dependency on the bucket and the policy document from the
-# references, so no explicit depends_on is needed (steering rule 17).
+# references, so no explicit depends_on is needed.
 # -----------------------------------------------------------------------------
 resource "aws_s3_bucket_policy" "export" {
   bucket = aws_s3_bucket.export.id

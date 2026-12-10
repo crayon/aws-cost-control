@@ -3,7 +3,7 @@
 #
 # Targeted guard : external_id length guard (variables.tf), null branch
 # Expected error : "external_id must be at least 16 characters long
-#                   (confused-deputy protection, steering rule 26) while
+#                   (confused-deputy protection) while
 #                   require_external_id is true."
 #
 # Trips EXACTLY this guard: require_external_id = true (the default is false)

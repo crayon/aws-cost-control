@@ -1,14 +1,14 @@
 # =============================================================================
-# POSITIVE FIXTURE — MUST PASS VALIDATION AND PRODUCE A CLEAN PLAN (tasks 3.3, 4.2)
+# POSITIVE FIXTURE — MUST PASS VALIDATION AND PRODUCE A CLEAN PLAN
 #
-# Unlike the negative fixtures in this directory (task 2.3), this is the single
+# Unlike the negative fixtures in this directory, this is the single
 # all-valid baseline used by the plan-check script (tests/plan_checks.sh) to
 # assert over the export bucket's PLANNED state:
 #
-#   - bucket hardening   (task 3.3): encryption present, all four public-access-
+#   - bucket hardening: encryption present, all four public-access-
 #     block flags true, ownership BucketOwnerEnforced, lifecycle expiration ==
 #     retention_days.
-#   - bucket policy      (task 4.2): TLS deny present; the service-principal
+#   - bucket policy: TLS deny present; the service-principal
 #     write statement carries BOTH aws:SourceAccount and aws:SourceArn; write
 #     is s3:PutObject on bucket/* only.
 #

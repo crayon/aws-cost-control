@@ -86,8 +86,7 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
   `CreateExport` rejects prefix-scoped write grants, because its permission check writes a test
   object at the bucket root; the schema uses `product_instancesku` and `recommendation_id` in
   lowercase.
-- **Prefix wildcards only where the spec requires them** (requirements 5.3, 5.4, 5.6; steering
-  rule 29 amended 2026-12-04): `compute-optimizer:Get*`/`Describe*`, `cost-optimization-hub:Get*`/
+- **Prefix wildcards only where the module needs them** (2026-12-04): `compute-optimizer:Get*`/`Describe*`, `cost-optimization-hub:Get*`/
   `List*`, `bcm-data-exports:Get*`/`List*`. Every other action is exact, never `*` or `service:*`;
   the plan checks enforce this allowlist. The optional KMS statement grants only `kms:Decrypt` and
   `kms:DescribeKey` (the read-only role never needs `kms:GenerateDataKey*`).

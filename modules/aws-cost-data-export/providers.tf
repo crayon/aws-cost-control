@@ -7,17 +7,17 @@
 # -------------------------------------------
 # This module MUST NOT configure any AWS provider internally. Hardcoding a
 # region (or any other provider setting) here would:
-#   - violate the "no hardcoded values" rule (project-standards Unit 1; Requirement 10.1),
+#   - violate the "no hardcoded values" rule,
 #   - prevent reuse across customers, regions, and credential/assume-role chains, and
 #   - take control of credentials away from the caller.
 #
 # Instead, the module REQUIRES the caller to pass TWO provider configurations
 # through the module's `providers` map. The matching `configuration_aliases`
-# declaration lives in `versions.tf` (single source of provider constraints —
-# terraform-standards rule 4); this file does NOT redeclare `required_providers`
+# declaration lives in `versions.tf` (single source of provider
+# constraints); this file does NOT redeclare `required_providers`
 # or `configuration_aliases` so it cannot conflict with `versions.tf`.
 #
-# REQUIRED CALLER WIRING (Requirements 3.1, 3.2, 3.3, 10.1)
+# REQUIRED CALLER WIRING
 # ---------------------------------------------------------
 # The caller MUST provide:
 #
@@ -35,7 +35,7 @@
 #                     (`aws_bcmdataexports_export` for CUR 2.0 and COH). These
 #                     resources MUST be created in us-east-1; binding them to a
 #                     dedicated us-east-1 alias lets deployment succeed from ANY
-#                     caller region without error (Requirements 3.1–3.3). The
+#                     caller region without error. The
 #                     export's `s3_region` is set to the bucket's region, so the
 #                     us-east-1 control plane writes to a bucket that may live
 #                     elsewhere.
@@ -67,6 +67,5 @@
 # Rationale: passing the us-east-1 alias in (rather than configuring it here)
 # keeps the module free of hardcoded regions, lets the customer control their
 # credentials and assume-role chains, and still guarantees exports land in
-# us-east-1 because the module pins those resources to `aws.us_east_1`
-# (Requirements 3.3, 10.1).
+# us-east-1 because the module pins those resources to `aws.us_east_1`.
 ###############################################################################

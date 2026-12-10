@@ -1,5 +1,5 @@
 # =============================================================================
-# NEGATIVE FIXTURE — MUST FAIL VALIDATION (task 2.3)
+# NEGATIVE FIXTURE — MUST FAIL VALIDATION
 #
 # Targeted guard : retention_days range guard (variables.tf)
 # Expected error : "retention_days must be between 30 and 730 inclusive."

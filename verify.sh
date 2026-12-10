@@ -11,10 +11,10 @@
 #   * A gate is NOT APPLICABLE here (needs AWS creds or a tool that isn't
 #     installed) -> skipped SILENTLY. These are CI/sandbox-owned gates
 #     (documented below); skipping a not-applicable, delegated check is scoping,
-#     not a silent failure (project-standards Unit 1). Nothing actually failed,
+#     not a silent failure. Nothing actually failed,
 #     so there is nothing to action locally -> no noise.
 #
-# Philosophy (project-standards Unit 1 / Unit 9): fail-fast, no silent failures,
+# Philosophy: fail-fast, no silent failures,
 # no noise. This mirrors the CI workflow (.github/workflows/aws-cost-data-export.yml)
 # so "green locally" means the deterministic gates are green. It delegates to
 # the canonical test scripts under modules/aws-cost-data-export/tests (one
@@ -150,7 +150,7 @@ run_gate "provider alias/region gate (check_provider_aliases.sh)" \
   bash "${TESTS_DIR}/check_provider_aliases.sh"
 
 # plan_checks assertion self-test — exercises the plan_checks.sh assertion
-# helpers (tasks 3.3/4.2/13.1/6.3) against the synthetic plan-JSON fixtures.
+# helpers against the synthetic plan-JSON fixtures.
 # Fully offline, but needs a JSON engine (jq or python3); if neither is present
 # it is skipped silently (CI always has both), consistent with the checkov gate.
 if has_tool jq || has_tool python3; then

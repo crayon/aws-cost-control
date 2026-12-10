@@ -2,18 +2,17 @@
 # iam.tf — the management-account Ingestion_Role that CCC assumes to read the
 # customer's cost data.
 #
-# One-concern-per-file (project-standards Unit 2 (Separation of Concerns)): this file owns the ingestion
+# One-concern-per-file: this file owns the ingestion
 # IAM role, its trust policy, and its single inline scoped-permissions policy.
-# It creates NO IAM user and NO access key — access is via role assumption ONLY
-# (Requirement 6.5, steering rule 16).
+# It creates NO IAM user and NO access key — access is via role assumption ONLY.
 #
 # Everything here uses the DEFAULT `aws` provider (no alias): IAM is a global
 # control plane, so the role is created against the caller's default provider,
 # not the us-east-1 export control plane.
 #
 # The data.aws_partition.current and data.aws_caller_identity.current sources
-# are declared once in s3.tf (task 4.1) and REFERENCED here — never redeclared
-# (project-standards Unit 1 (Hands-off Correctness): verify before creating).
+# are declared once in s3.tf and REFERENCED here — never redeclared
+# (verify before creating).
 # -----------------------------------------------------------------------------
 
 # =============================================================================
@@ -25,12 +24,12 @@
 # Ingestion_Role.
 #
 # - Principal: the CCC External_Principal role, built from the parameterized
-#   account id + role name (Requirements 6.1, 6.6, 10.1). The ARN uses the
+#   account id + role name. The ARN uses the
 #   current partition so it is correct in aws / aws-us-gov / aws-cn — NO
 #   hardcoded account id or partition.
 # - Action: sts:AssumeRole ONLY (no other trust actions).
 # - Condition: StringEquals sts:ExternalId = var.external_id — confused-deputy
-#   protection on the AssumeRole (Requirement 6.2, steering rules 16, 26). The
+#   protection on the AssumeRole. The
 #   ExternalId is a sensitive variable validated to >= 16 chars in variables.tf.
 #   Emitted only when var.require_external_id is true (the default is false).
 #
@@ -69,10 +68,10 @@ data "aws_iam_policy_document" "ingestion_trust" {
 # aws_iam_role.ingestion — the management-account role CCC assumes to read cost
 # data. Name comes from var.ingestion_role_name, which defaults to the only name
 # CCC supports and rejects any other (variables.tf, CCC connection values).
-# Standard tags applied (steering rule 14).
+# Standard tags applied.
 #
 # No aws_iam_user and no aws_iam_access_key exist anywhere in this module —
-# role assumption is the only access path (Requirement 6.5).
+# role assumption is the only access path.
 # -----------------------------------------------------------------------------
 resource "aws_iam_role" "ingestion" {
   name               = var.ingestion_role_name
@@ -89,8 +88,7 @@ resource "aws_iam_role" "ingestion" {
 # aws_iam_policy_document.ingestion_permissions — the scoped read permissions
 # CCC needs, one statement per service for readability and auditability.
 #
-# Least-privilege compliance (Requirements 5.1–5.9, 13.1, 13.2; steering rules
-# 16, 29):
+# Least-privilege compliance:
 #   - NO bare Action = "*" and NO service-wide "service:*" blanket grant appears
 #     in any Allow statement. The enumerated Get*/List*/Describe* patterns are
 #     the specific read actions the requirements mandate.
@@ -101,12 +99,11 @@ resource "aws_iam_role" "ingestion" {
 #
 # The KMS-decrypt statement is emitted via a `dynamic "statement"` block that
 # produces ZERO statements when var.enable_kms_encryption is false — so when KMS
-# is disabled the statement is ABSENT entirely (no Resource = "*" KMS fallback,
-# Requirement 5.9, steering rule 28, project-standards Unit 1 (No Fallbacks)).
+# is disabled the statement is ABSENT entirely (no Resource = "*" KMS fallback).
 # -----------------------------------------------------------------------------
 data "aws_iam_policy_document" "ingestion_permissions" {
   # --- S3 read: bucket listing + object reads scoped to the export prefixes ---
-  # Requirement 5.1 / 13.1 (one-time snapshot pull) and 13.2 (live pull).
+  # Used by both the one-time snapshot pull and the live pull.
   # s3:GetObject is limited to the cur2/* and coh/* object prefixes, plus cur/*
   # only when the legacy CUR export is enabled (local.readable_prefixes); no
   # other object can be read. s3:ListBucket applies to the bucket ARN without a
@@ -128,9 +125,9 @@ data "aws_iam_policy_document" "ingestion_permissions" {
     )
   }
 
-  # --- Cost Explorer read (Requirement 5.2) ---------------------------------
+  # --- Cost Explorer read ---------------------------------
   # Exactly the Cost Explorer actions the CCC ingestion calls (confirmed list,
-  # 2026-11-25; steering rule 29). CE has no resource-level ARNs, so
+  # 2026-11-25). CE has no resource-level ARNs, so
   # Resource = "*" is the only valid scope. Add an action here only when the
   # ingestion starts calling it.
   statement {
@@ -147,7 +144,7 @@ data "aws_iam_policy_document" "ingestion_permissions" {
     resources = ["*"]
   }
 
-  # --- Carbon emissions read (Requirement 5.10) -----------------------------
+  # --- Carbon emissions read -----------------------------
   # AWS Sustainability API, read-only. The service supports no resource ARNs
   # or condition keys, so Resource = "*" is the only valid scope:
   # https://docs.aws.amazon.com/service-authorization/latest/reference/list_sustainability.html
@@ -163,7 +160,7 @@ data "aws_iam_policy_document" "ingestion_permissions" {
     resources = ["*"]
   }
 
-  # --- Compute Optimizer read (Requirements 4.4, 5.3) -----------------------
+  # --- Compute Optimizer read -----------------------
   statement {
     sid    = "ComputeOptimizerRead"
     effect = "Allow"
@@ -176,7 +173,7 @@ data "aws_iam_policy_document" "ingestion_permissions" {
     resources = ["*"]
   }
 
-  # --- Cost Optimization Hub read (Requirements 4.3, 5.4) -------------------
+  # --- Cost Optimization Hub read -------------------
   statement {
     sid    = "CostOptimizationHubRead"
     effect = "Allow"
@@ -189,7 +186,7 @@ data "aws_iam_policy_document" "ingestion_permissions" {
     resources = ["*"]
   }
 
-  # --- Organizations read (Requirement 5.5) ---------------------------------
+  # --- Organizations read ---------------------------------
   # Only the account list. The former Describe* also allowed DescribePolicy,
   # which exposes the Organization's SCP contents; CCC does not need that.
   statement {
@@ -203,7 +200,7 @@ data "aws_iam_policy_document" "ingestion_permissions" {
     resources = ["*"]
   }
 
-  # --- Data Exports read (Requirement 5.6) ----------------------------------
+  # --- Data Exports read ----------------------------------
   statement {
     sid    = "DataExportsRead"
     effect = "Allow"
@@ -216,7 +213,7 @@ data "aws_iam_policy_document" "ingestion_permissions" {
     resources = ["*"]
   }
 
-  # --- Conditional KMS decrypt (Requirement 5.9, steering rule 28) ----------
+  # --- Conditional KMS decrypt ----------
   # Emitted ONLY when SSE-KMS is enabled. The for_each iterates an empty list
   # when KMS is disabled, so the statement does not exist at all — there is no
   # Resource = "*" KMS fallback. When enabled it is scoped to the single
@@ -249,7 +246,7 @@ data "aws_iam_policy_document" "ingestion_permissions" {
 # aws_iam_role_policy.ingestion — attach the scoped permissions as an INLINE
 # policy on the Ingestion_Role. Inline (rather than a managed policy) keeps the
 # permissions bound 1:1 to this role and prevents accidental reuse/over-grant.
-# Terraform infers the role dependency from the reference (steering rule 17).
+# Terraform infers the role dependency from the reference.
 # -----------------------------------------------------------------------------
 resource "aws_iam_role_policy" "ingestion" {
   name   = "CCCIngestionPolicy"

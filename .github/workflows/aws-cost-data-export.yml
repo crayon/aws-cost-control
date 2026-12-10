@@ -1,11 +1,10 @@
 # =============================================================================
 # aws-cost-data-export.yml — CI for the aws-cost-data-export Terraform module.
 #
-# Implements spec tasks 15.1, 15.2, 15.3 (Requirements 3.3, 15.1, 15.2, 15.3,
-# 15.5, 15.6, 16.1, 16.2) and the steering CI gates:
-#   * project-standards Unit 1  — no fallbacks / no silent failures
-#   * project-standards Unit 9  — verification workflow / definition of done
-#   * terraform-standards Unit 12 "CI Gates (Blocking)":
+# Blocking CI gates for every change:
+#   * no fallbacks / no silent failures: a gate that cannot run says so
+#   * every change is verified before merge
+#   * Terraform gates:
 #       - terraform fmt -check + terraform validate must pass
 #       - checkov (open-source CLI, version-pinned) must report no high-severity findings
 #
@@ -14,13 +13,13 @@
 # (tests/harness) and through the runnable example (examples/basic), both of
 # which supply the two required providers.
 #
-# All action refs and tool versions are pinned (deterministic toolchain —
-# project-standards Unit 2). Bump deliberately, never float.
+# All action refs and tool versions are pinned (deterministic toolchain).
+# Bump deliberately, never float.
 #
 # JOBS
-#   static          (task 15.1) fmt, init+validate (harness + example), Checkov CLI scan
-#   negative-path   (task 15.2) tests/validate_negative.sh — every negative fixture MUST fail validation
-#   alias-region    (task 15.3) tests/check_provider_aliases.sh — pre-apply alias/region gate
+#   static fmt, init+validate (harness + example), Checkov CLI scan
+#   negative-path tests/validate_negative.sh — every negative fixture MUST fail validation
+#   alias-region tests/check_provider_aliases.sh — pre-apply alias/region gate
 #   selftest        (offline)   tests/plan_checks_selftest.sh — exercises the plan_checks.sh
 #                               assertion helpers (3.3/4.2/13.1/6.3) against synthetic plan JSON;
 #                               needs NO AWS credentials, so it runs in the blocking PR path.
@@ -34,10 +33,10 @@ name: aws-cost-data-export
 on:
   # No path filters, by design: these jobs are REQUIRED status checks on main,
   # so they must ALWAYS report on a PR. If they were path-filtered, a PR that
-  # doesn't touch the module path (e.g. docs/steering/spec edits) would never
+  # doesn't touch the module path (e.g. docs-only edits) would never
   # trigger them and would deadlock on a permanently-pending required check.
   # A few extra CI minutes on unrelated PRs is the accepted trade for
-  # deterministic required checks (project-standards Unit 9).
+  # deterministic required checks.
   push:
     branches: [main]
   pull_request:
@@ -49,8 +48,8 @@ permissions:
   contents: read
 
 env:
-  # Single source of truth for paths + pinned Terraform version (newest stable; floor >= 1.16.0 per
-  # terraform-standards rule 1; 1.9.x chosen as the pinned CI toolchain).
+  # Single source of truth for paths + pinned Terraform version (newest stable;
+  # the module itself requires >= 1.16.0).
   TF_VERSION: "1.17.2"
   MODULE_DIR: "modules/aws-cost-data-export"
   HARNESS_DIR: "modules/aws-cost-data-export/tests/harness"
@@ -73,7 +72,7 @@ jobs:
           terraform_version: ${{ env.TF_VERSION }}
           terraform_wrapper: false
 
-      # --- fmt (terraform-standards CI gate) ---------------------------------
+      # --- fmt -----------------------------------------------------------------
       - name: terraform fmt -check -recursive
         run: terraform fmt -check -recursive "${MODULE_DIR}"
 
@@ -96,8 +95,8 @@ jobs:
       # --- security scan: Checkov CLI (OSS, no account/API), fail on HIGH/CRITICAL
       # This is the open-source Checkov *CLI* (Apache-2.0) — NOT the archived VS
       # Code extension. It needs no PrismaCloud key/account; it scans locally with
-      # its bundled policy library. Pinned for a deterministic toolchain
-      # (project-standards Unit 2). `--hard-fail-on HIGH,CRITICAL` makes only
+      # its bundled policy library. Pinned for a deterministic toolchain.
+      # `--hard-fail-on HIGH,CRITICAL` makes only
       # high/critical findings block the build; lower severities are surfaced but
       # never mask a genuine failure (Unit 1: no silent failures).
       - name: Set up Python
@@ -167,7 +166,7 @@ jobs:
   # on a deliberately-violating plan, in BOTH the jq and python3 engines. It
   # needs no AWS credentials and no terraform, so it is a blocking PR gate.
   # (ubuntu-latest ships jq; python3 is pinned via setup-python for a
-  # deterministic toolchain — project-standards Unit 2.)
+  # deterministic toolchain.)
   # ---------------------------------------------------------------------------
   selftest:
     name: "offline plan-checks assertion self-test"
@@ -182,8 +181,7 @@ jobs:
           python-version: "3.12"
 
       # Requires exit 0: the runner returns 0 only when every assertion behaves
-      # as expected across both engines; any mismatch -> 1 (project-standards
-      # Unit 1: no silent failures).
+      # as expected across both engines; any mismatch -> 1 (no silent failures).
       - name: Run plan_checks_selftest.sh (offline assertion self-test)
         run: bash "${MODULE_DIR}/tests/plan_checks_selftest.sh"
 
@@ -192,8 +190,8 @@ jobs:
   #
   # plan_checks.sh needs REAL AWS credentials at plan time (the module's bucket
   # policy reads data.aws_caller_identity.current / aws_partition.current), so it
-  # CANNOT run in the credential-less PR jobs above and MUST NOT be faked
-  # (project-standards Unit 1). This job is therefore GATED:
+  # CANNOT run in the credential-less PR jobs above and MUST NOT be faked.
+  # This job is therefore GATED:
   #   * it only runs on a manual `workflow_dispatch`, AND
   #   * it self-skips unless the repo provides an AWS role to assume
   #     (secrets.AWS_SANDBOX_ROLE_ARN) for a sandbox/CI account.

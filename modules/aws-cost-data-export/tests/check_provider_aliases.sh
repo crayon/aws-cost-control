@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# tests/check_provider_aliases.sh — pre-apply provider-alias/region gate
-# (spec task 15.3; Requirements 3.3, 15.6, 16.2).
+# tests/check_provider_aliases.sh — pre-apply provider-alias/region gate.
 #
 # WHAT THIS CHECKS (deterministic, OFFLINE, no AWS calls)
 # ------------------------------------------------------
@@ -23,8 +22,7 @@
 #
 # If the `aws.us_east_1` slot is MISSING, or points at an alias whose region is
 # NOT `us-east-1`, the check FAILS LOUDLY with a non-zero exit — there is NO
-# silent fallback to a default region (steering: project-standards Unit 1 "No
-# Fallbacks / No Silent Failures"; terraform-standards rule 5).
+# silent fallback to a default region.
 #
 # It parses the `.tf` files directly (awk); it makes NO AWS API calls and needs
 # NO credentials, so it is safe to run as a pre-apply CI gate.
@@ -109,7 +107,7 @@ parse_tf() {
     # count occurrences of a (string) regex pattern in str. NOTE: the pattern is
     # passed as a STRING ("[{]"), never as a /regex/ literal — a /regex/ literal
     # used as a function argument is evaluated as ($0 ~ /regex/) (0/1), which
-    # would silently break the brace count (project-standards Unit 1).
+    # would silently break the brace count.
     function count(str, pat,   c, tmp) { tmp = str; c = gsub(pat, "&", tmp); return c }
     BEGIN { mode=""; blockdepth=0; inpmap=0 }
     {
@@ -283,7 +281,7 @@ EOF
 # main
 # =============================================================================
 main() {
-  c_head "aws-cost-data-export — pre-apply provider-alias/region gate (task 15.3)"
+  c_head "aws-cost-data-export — pre-apply provider-alias/region gate"
 
   require_tooling || exit "${EXIT_SETUP}"
 

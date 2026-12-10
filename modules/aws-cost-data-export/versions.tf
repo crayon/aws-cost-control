@@ -1,7 +1,7 @@
 ###############################################################################
 # versions.tf — Single source of truth for ALL provider constraints.
 #
-# Per steering (terraform-standards rule 4), provider version constraints are
+# Provider version constraints are
 # declared ONLY in this file and nowhere else in the module.
 #
 # -----------------------------------------------------------------------------

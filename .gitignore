@@ -1,4 +1,4 @@
-# Terraform build artifacts / local state — outputs, never source (steering Unit 5).
+# Terraform build artifacts / local state — outputs, never source.
 # The provider cache and plan/state files are regenerable and must not be tracked.
 .terraform/
 *.tfplan
@@ -20,5 +20,5 @@ repo_line_stats.py
 .churn_cache.json
 .statsignore
 
-# Project-specific steering rules — kept local only, not tracked in public repo.
+# Local planning files — never part of this repository.
 .kiro/

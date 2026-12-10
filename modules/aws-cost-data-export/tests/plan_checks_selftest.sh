@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # tests/plan_checks_selftest.sh — OFFLINE self-test for the plan_checks.sh
-# assertion helpers (tasks 3.3 + 4.2 + 13.1 + 6.3).
+# assertion helpers.
 #
 # WHY THIS EXISTS
 # ---------------
@@ -25,7 +25,7 @@
 # python3 mirror (`_py_engine`). This is a genuine, no-credentials-needed check,
 # so it runs in the blocking PR path — unlike the credential-gated plan_checks.sh.
 #
-# HONESTY (project-standards Unit 1): the synthetic fixtures are clearly labelled
+# HONESTY: the synthetic fixtures are clearly labelled
 # synthesized `terraform show -json` outputs (see tests/README.md). They exercise
 # the assertion logic; they do NOT replace the credentialed sandbox run
 # (plan_checks.sh with real credentials), which remains the source of truth for

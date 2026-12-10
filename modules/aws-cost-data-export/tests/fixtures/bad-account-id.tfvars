@@ -1,5 +1,5 @@
 # =============================================================================
-# NEGATIVE FIXTURE — MUST FAIL VALIDATION (task 2.3)
+# NEGATIVE FIXTURE — MUST FAIL VALIDATION
 #
 # Targeted guard : external_principal_account_id format guard (variables.tf)
 # Expected error : "external_principal_account_id must be a 12-digit AWS account

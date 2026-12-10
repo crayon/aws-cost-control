@@ -1,5 +1,5 @@
 # =============================================================================
-# NEGATIVE FIXTURE — MUST FAIL VALIDATION (task 2.3)
+# NEGATIVE FIXTURE — MUST FAIL VALIDATION
 #
 # Targeted guard : kms_key_arn cross-variable guard (variables.tf)
 # Expected error : "kms_key_arn must be provided when enable_kms_encryption is

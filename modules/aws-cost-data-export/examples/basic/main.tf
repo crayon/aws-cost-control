@@ -30,7 +30,7 @@ terraform {
 # bucket/IAM region. Credentials come from the ambient AWS credential chain.
 # allowed_account_ids makes the provider fail fast (before any API write) if the
 # ambient credentials resolve to any account other than the intended target
-# (project-standards Unit 5: never point a configuration at the wrong target).
+# (never point a configuration at the wrong target).
 provider "aws" {
   region              = var.aws_region
   allowed_account_ids = [var.target_account_id]

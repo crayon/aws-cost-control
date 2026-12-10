@@ -1,14 +1,14 @@
 # -----------------------------------------------------------------------------
 # variables.tf — module input contract.
 #
-# One-concern-per-file (project-standards Unit 2 (Separation of Concerns)): this file declares EVERY
-# input variable from the design's "Variables Design" table. Per steering:
-#   - every variable carries a `description` (rule 6),
-#   - customer-specific inputs have NO default and must be supplied explicitly
-#     (rule 9): customer_id, owner, bucket_region,
+# One-concern-per-file: this file declares EVERY
+# input variable:
+#   - every variable carries a `description`,
+#   - customer-specific inputs have NO default and must be supplied explicitly:
+#     customer_id, owner, bucket_region,
 #   - the CCC connection values default to the only values CCC supports and
 #     reject anything else (see the CCC connection section below),
-#   - secrets are marked `sensitive = true` (rule 8): external_id.
+#   - secrets are marked `sensitive = true`: external_id.
 #
 # Validation blocks live next to the variable they check.
 # -----------------------------------------------------------------------------
@@ -71,7 +71,6 @@ variable "owner" {
 # name, ExternalId), a new module version changes the defaults and the
 # supported-value lists here, and customers see the change in their next plan.
 # nullable = false: passing null (for example from a wrapper) uses the default.
-# Amends steering rules 26, 32 and 33 for these four inputs.
 
 variable "external_principal_account_id" {
   type        = string
@@ -115,7 +114,7 @@ variable "require_external_id" {
   type        = bool
   default     = false
   nullable    = false
-  description = "When true, the Ingestion_Role trust policy requires sts:ExternalId = external_id. Defaults to false because the CCC ingestion cannot send an ExternalId yet: the trust then pins the External_Principal role ARN with no condition. Set true only when SoftwareOne gives you an external_id. Approved exception to steering rule 26 (see CHANGELOG, Known debt)."
+  description = "When true, the Ingestion_Role trust policy requires sts:ExternalId = external_id. Defaults to false because the CCC ingestion cannot send an ExternalId yet: the trust then pins the External_Principal role ARN with no condition. Set true only when SoftwareOne gives you an external_id. Approved exception (see CHANGELOG, Known debt)."
 }
 
 variable "external_id" {
@@ -125,17 +124,17 @@ variable "external_id" {
   description = "Shared secret enforced via the sts:ExternalId condition on the Ingestion_Role trust policy (confused-deputy protection). Minimum 16 characters. Required when require_external_id is true; must be null when it is false. Sensitive: never logged or shown in plan output."
 
   validation {
-    # ExternalId must be at least 16 characters (Req 6.3, steering rule 26) so
+    # ExternalId must be at least 16 characters so
     # the confused-deputy guard is not trivially guessable. Null-safe without
     # relying on && short-circuit (same pattern as the kms_key_arn guard).
     condition     = !var.require_external_id || length(var.external_id != null ? var.external_id : "") >= 16
-    error_message = "external_id must be at least 16 characters long (confused-deputy protection, steering rule 26) while require_external_id is true."
+    error_message = "external_id must be at least 16 characters long (confused-deputy protection) while require_external_id is true."
   }
 
   validation {
     # Reject a value that would not be enforced: with require_external_id =
     # false the trust policy carries no ExternalId condition, so accepting one
-    # would give a false sense of protection (steering rule 12).
+    # would give a false sense of protection.
     condition     = var.require_external_id || var.external_id == null
     error_message = "external_id must not be set when require_external_id is false, because the trust policy would not enforce it."
   }
@@ -261,7 +260,7 @@ variable "kms_key_arn" {
   }
 
   validation {
-    # Cross-variable guard (Req 7.3 / 16.1, steering rule 11): SSE-KMS cannot be
+    # Cross-variable guard: SSE-KMS cannot be
     # configured without a key. Fail loudly at plan time rather than silently
     # falling back to SSE-S3. TF >= 1.9 permits referencing other variables in
     # validation conditions (environment runs v1.12.1).
@@ -297,7 +296,7 @@ variable "retention_days" {
   description = "Number of days before exported objects are expired by the bucket lifecycle policy. Defaults to 730 (two years; the CCC pipelines need at least 13 months, and expired months cannot be reloaded); valid range 30–730 (enforced by validation)."
 
   validation {
-    # Bound the lifecycle expiration (Req 7.8, steering rule 30): at least 30
+    # Bound the lifecycle expiration: at least 30
     # days so recent data is retained, at most 730 days to cap storage cost.
     condition     = var.retention_days >= 30 && var.retention_days <= 730
     error_message = "retention_days must be between 30 and 730 inclusive."

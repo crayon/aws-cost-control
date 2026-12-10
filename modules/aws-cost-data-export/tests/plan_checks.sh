@@ -1,46 +1,45 @@
 #!/usr/bin/env bash
 # =============================================================================
 # tests/plan_checks.sh — plan-JSON assertions over the module's PLANNED state
-# (spec tasks 3.3 + 4.2; extended by task 13.1 to the FULL correctness set, and
-# by task 6.3 with the CUR 2.0 export prefix/column-set/format-coupling checks).
+# (bucket hardening and bucket policy, the full correctness set, and the CUR 2.0
+# export prefix/column-set/format-coupling checks).
 #
 # WHAT THIS CHECKS
 # ----------------
-# Task 3.3 — bucket hardening (Requirements 7.1, 7.2, 7.5, 7.6, 7.7):
+# Task 3.3 — bucket hardening:
 #   * encryption present (SSE-S3 `AES256` OR SSE-KMS `aws:kms`)
 #   * all four public-access-block flags true
 #   * ownership controls = BucketOwnerEnforced
 #   * lifecycle expiration.days == retention_days (from the fixture)
 #
-# Task 4.2 — bucket policy (Requirements 7.4, 8.1, 8.2, 8.3, 8.4):
+# Task 4.2 — bucket policy:
 #   * an explicit TLS Deny statement (aws:SecureTransport = false) is present
 #   * the service-principal write statement carries BOTH aws:SourceAccount
 #     (StringEquals) AND aws:SourceArn (ArnLike) — confused-deputy protection
 #   * the write grant is s3:PutObject on the bucket's objects (bucket/*) ONLY;
 #     Data Exports rejects prefix-scoped grants at CreateExport
 #
-# Task 13.1 — the remaining correctness properties from design.md
-# ("Mapping requirements' correctness properties → plan-based / static checks"),
-# consolidating the per-feature optional checks 7.2 and 8.3:
-#   * Least-privilege (Req 5.7, 5.8): NO Allow statement in the ingestion role
+# The remaining correctness properties,
+# consolidating the per-feature optional checks:
+#   * Least-privilege: NO Allow statement in the ingestion role
 #     inline policy has Action "*" or "<service>:*"; and NO
 #     aws_iam_role_policy_attachment references ReadOnlyAccess / SecurityAudit
 #     anywhere in the plan.
-#   * ExternalId (Req 6.2): the ingestion role assume_role_policy contains an
+#   * ExternalId: the ingestion role assume_role_policy contains an
 #     sts:ExternalId condition.
-#   * Region (Req 3.1, 3.2): both aws_bcmdataexports_export resources are planned
+#   * Region: both aws_bcmdataexports_export resources are planned
 #     via the us-east-1 aliased provider (configuration provider_config_key).
-#   * Tagging (Req 11): every taggable resource carries tags including
+#   * Tagging: every taggable resource carries tags including
 #     Product == "CloudCostControl".
-#   * Management-account-only (Req 9.2, 9.5): ZERO
+#   * Management-account-only: ZERO
 #     aws_cloudformation_stack_set / aws_cloudformation_stack_set_instance
 #     resources and no member-account IAM role (the only role is the ingestion
 #     role).
-#   * Disabled-feature / COH (Req 4.5, 16.3, 16.4): the COH export count matches
+#   * Disabled-feature / COH: the COH export count matches
 #     the fixture's enable_coh_export toggle — 1 when enabled, and ZERO when the
 #     fixture disables it (run against fixtures/passing-coh-disabled.tfvars).
 #
-# Task 6.3 — CUR 2.0 export correctness (Requirements 2.2, 2.6, 2.10, 3.1, 3.2):
+# Task 6.3 — CUR 2.0 export correctness:
 #   * Destination prefix: the CUR export writes to the "cur2" S3 prefix.
 #   * Full column set: the CUR query_statement is an explicit
 #     SELECT ... FROM COST_AND_USAGE_REPORT (never SELECT *) that includes a
@@ -49,7 +48,7 @@
 #     savings_plan_savings_plan_a_r_n, product_instancesku).
 #   * Format coupling / metamorphic: the CUR export format+compression are
 #     derived from the single var.enable_csv_output toggle — PARQUET/PARQUET
-#     when unset (the default, Req 2.6/2.10) and TEXT_OR_CSV/GZIP when set. The
+#     when unset (the default) and TEXT_OR_CSV/GZIP when set. The
 #     expected pair is read from the fixture, so running against passing.tfvars
 #     (PARQUET) and passing-csv.tfvars (CSV/GZIP) proves ONLY format/compression
 #     change while the prefix and column set stay constant (the metamorphic
@@ -57,8 +56,7 @@
 #     (The us-east-1 region property for both exports is asserted by the task
 #     13.1 region check above.)
 #
-# TWO MODES (honest, per steering — no faked passes, no fallbacks that mask
-# failure; see .kiro/steering/project-standards.md Unit 1 (No Silent Failures / No Fallbacks)):
+# TWO MODES (honest — no faked passes, no fallbacks that mask failure):
 #
 #   (a) CREDENTIALS mode  — when a `terraform plan` completes (AWS credentials
 #       available in a sandbox/CI). The module's bucket policy reads
@@ -209,7 +207,7 @@ run_plan() {
     return 0
   fi
 
-  # Plan failed — print the full output (steering: report all command output).
+  # Plan failed — print the full output.
   cat "${plan_log}"
 
   # Distinguish the KNOWN, EXPECTED offline blocker (credential-requiring data
@@ -228,7 +226,7 @@ run_plan() {
 }
 
 # =============================================================================
-# Assertion helpers — bucket hardening (task 3.3)
+# Assertion helpers — bucket hardening
 # Each helper prints PASS/FAIL and updates the counters. They are intentionally
 # small and single-purpose so task 13.1 can add sibling helpers.
 # =============================================================================
@@ -297,7 +295,7 @@ assert_lifecycle_expiration() {
 }
 
 # =============================================================================
-# Assertion helpers — bucket policy (task 4.2)
+# Assertion helpers — bucket policy
 # The policy is a JSON string on aws_s3_bucket_policy.values.policy; we parse it
 # with `fromjson` and assert over its statements.
 # =============================================================================
@@ -385,7 +383,7 @@ assert_write_scoped_to_prefixes() {
 }
 
 # =============================================================================
-# Assertion helpers — full correctness set (task 13.1)
+# Assertion helpers — full correctness set
 # These consolidate the per-feature optional checks (7.2 least-privilege /
 # ExternalId, 8.3 disabled-feature) into the complete design correctness map.
 # All read the same `terraform show -json` plan (planned_values + configuration)
@@ -397,7 +395,7 @@ assert_write_scoped_to_prefixes() {
 # no dependency on post-apply values; `fromjson` parses it).
 readonly JQ_TRUST_POLICY='(('"${JQ_RESOURCES}"' | map(select(.type=="aws_iam_role" and .name=="ingestion"))[0].values.assume_role_policy) | fromjson)'
 
-# --- Least-privilege (Requirements 5.7, 5.8; steering rule 29) ---------------
+# --- Least-privilege ---------------
 assert_no_wildcard_allow() {
   local desc="least-privilege: no blanket wildcard Allow; prefix wildcards only from the rule-29 allowlist"
   # The ingestion_permissions inline policy JSON is (known after apply) because
@@ -407,8 +405,7 @@ assert_no_wildcard_allow() {
   # `terraform show -json`), which resolves regardless of post-apply values.
   # Each Allow action must be neither the bare "*" nor a service-wide
   # "<service>:*" blanket grant, and any action containing "*" must be one of
-  # the six read-verb prefixes the spec requires (steering rule 29,
-  # requirements 5.3/5.4/5.6): compute-optimizer:Get*/Describe*,
+  # the six allowed read-verb prefixes: compute-optimizer:Get*/Describe*,
   # cost-optimization-hub:Get*/List*, bcm-data-exports:Get*/List*.
   local prog='
     [ .configuration.root_module.module_calls[]?.module.resources[]?
@@ -446,7 +443,7 @@ assert_no_managed_admin_attachment() {
   fi
 }
 
-# --- ExternalId (Requirement 6.2; steering rule 26) --------------------------
+# --- ExternalId --------------------------
 assert_externalid_condition() {
   local desc="ExternalId: trust policy has an sts:ExternalId condition"
   local prog="${JQ_TRUST_POLICY}"'
@@ -459,7 +456,7 @@ assert_externalid_condition() {
   fi
 }
 
-# --- Region (Requirements 3.1, 3.2; steering rule 5) -------------------------
+# --- Region -------------------------
 assert_exports_in_us_east_1() {
   local desc="region: both aws_bcmdataexports_export resources use the us-east-1 aliased provider"
   # The alias binding lives in .configuration (planned_values does not carry
@@ -482,7 +479,7 @@ assert_exports_in_us_east_1() {
 }
 
 # =============================================================================
-# Assertion helpers — CUR 2.0 export correctness (task 6.3)
+# Assertion helpers — CUR 2.0 export correctness
 # Prefix, full column set, and the format/compression coupling (metamorphic).
 # The us-east-1 region property is asserted by assert_exports_in_us_east_1 (13.1).
 # =============================================================================
@@ -492,7 +489,7 @@ readonly JQ_CUR_OUTPUT="${JQ_RESOURCES}"'
   | map(select(.type=="aws_bcmdataexports_export" and .name=="cur"))[0]
   | .values.export[0].destination_configurations[0].s3_destination[0]'
 
-# --- Destination prefix (Requirement 2, design "Export S3 prefixes") ---------
+# --- Destination prefix --------------------------------------------------------
 assert_cur_destination_prefix() {
   local desc="CUR export destination prefix == \"cur2\""
   local prog="${JQ_CUR_OUTPUT} | .s3_prefix == \"cur2\""
@@ -505,7 +502,7 @@ assert_cur_destination_prefix() {
   fi
 }
 
-# --- Full column set present (Requirement 2.2) -------------------------------
+# --- Full column set present -------------------------------
 # The CUR query_statement is built from the enumerated local.cur_columns and is
 # fully known at plan time. Rather than duplicate all ~126 columns here (which
 # would violate the No-Duplicates rule and drift from locals.tf), assert the
@@ -572,7 +569,7 @@ assert_cur_column_set_complete() {
   fi
 }
 
-# --- Format coupling / metamorphic (Requirements 2.6, 2.10) ------------------
+# --- Format coupling / metamorphic ------------------
 # The format+compression pair is derived from the single var.enable_csv_output
 # toggle in locals.tf. This assertion is fixture-aware: the caller passes the
 # expected pair (PARQUET/PARQUET when CSV unset — the default; TEXT_OR_CSV/GZIP
@@ -596,7 +593,7 @@ assert_cur_format_coupling() {
   fi
 }
 
-# --- Tagging (Requirement 11) ------------------------------------------------
+# --- Tagging ------------------------------------------------
 assert_tagging_product() {
   local desc="tagging: every taggable resource carries Product==CloudCostControl"
   # Consider every planned resource that actually declares a `tags` map. All of
@@ -616,7 +613,7 @@ assert_tagging_product() {
   fi
 }
 
-# --- Management-account-only (Requirements 9.2, 9.5) -------------------------
+# --- Management-account-only -------------------------
 assert_management_account_only() {
   local desc="management-account-only: no StackSet resources and no non-ingestion IAM role"
   # (a) zero CloudFormation StackSet / StackSet-instance resources, and
@@ -635,7 +632,7 @@ assert_management_account_only() {
   fi
 }
 
-# --- Disabled-feature / COH (Requirements 4.5, 16.3, 16.4) -------------------
+# --- Disabled-feature / COH -------------------
 assert_coh_count() {
   local expected="$1" # 0 when the fixture disables COH, 1 when enabled
   local desc="disabled-feature (COH): aws_bcmdataexports_export.coh count == ${expected}"
@@ -804,7 +801,7 @@ else:
             print("        granted write resources: %s" % json.dumps(s.get("Resource")))
 
 # =============================================================================
-# Full correctness set (task 13.1) — mirrors the jq assert_* helpers.
+# Full correctness set — mirrors the jq assert_* helpers.
 # =============================================================================
 import re as _re
 
@@ -833,7 +830,7 @@ def config_module_resources(cfg):
             yield r
 
 wildcard_re = _re.compile(r"^[A-Za-z0-9-]+:\*$")
-# Steering rule 29 / requirements 5.3, 5.4, 5.6: the only permitted prefix wildcards.
+# The only permitted prefix wildcards (read-only recommendation and export services).
 allowed_prefix_wildcards = {
     "compute-optimizer:Get*", "compute-optimizer:Describe*",
     "cost-optimization-hub:Get*", "cost-optimization-hub:List*",
@@ -1062,7 +1059,7 @@ run_cur_export_assertions() {
 # main
 # =============================================================================
 main() {
-  c_head "aws-cost-data-export — plan-based bucket checks (tasks 3.3 + 4.2)"
+  c_head "aws-cost-data-export — plan-based bucket checks"
   c_info "fixture: ${FIXTURE}"
 
   if [ ! -f "${FIXTURE}" ]; then
@@ -1100,23 +1097,23 @@ Run this script again with AWS credentials available (sandbox/CI) to execute the
 full task 3.3 + 4.2 + 13.1 + 6.3 assertions.
 
 Deferred assertions:
-  [3.3]  encryption present (SSE-S3 or SSE-KMS)
-  [3.3]  all four public-access-block flags true
-  [3.3]  ownership BucketOwnerEnforced
-  [3.3]  lifecycle expiration == retention_days
-  [4.2]  TLS deny present
-  [4.2]  service-principal write carries SourceAccount AND SourceArn
-  [4.2]  write is s3:PutObject on bucket/* only
-  [13.1] least-privilege: no wildcard Allow action
-  [13.1] least-privilege: no ReadOnlyAccess/SecurityAudit attachment
-  [13.1] ExternalId: sts:ExternalId condition on the trust policy
-  [13.1] region: both exports via the us-east-1 aliased provider
-  [13.1] tagging: Product=CloudCostControl on every taggable resource
-  [13.1] management-account-only: no StackSet / no member-account IAM role
-  [13.1] disabled-feature (COH): coh export count matches enable_coh_export
-  [6.3]  CUR export destination prefix == cur2
-  [6.3]  CUR full column set present (no SELECT *, all families + verbatim cols)
-  [6.3]  CUR format/compression coupled to enable_csv_output (metamorphic)
+  [bucket]  encryption present (SSE-S3 or SSE-KMS)
+  [bucket]  all four public-access-block flags true
+  [bucket]  ownership BucketOwnerEnforced
+  [bucket]  lifecycle expiration == retention_days
+  [policy]  TLS deny present
+  [policy]  service-principal write carries SourceAccount AND SourceArn
+  [policy]  write is s3:PutObject on bucket/* only
+  [access]  least-privilege: no wildcard Allow action
+  [access]  least-privilege: no ReadOnlyAccess/SecurityAudit attachment
+  [access]  ExternalId: sts:ExternalId condition on the trust policy
+  [access]  region: both exports via the us-east-1 aliased provider
+  [access]  tagging: Product=CloudCostControl on every taggable resource
+  [access]  management-account-only: no StackSet / no member-account IAM role
+  [access]  disabled-feature (COH): coh export count matches enable_coh_export
+  [cur2]    CUR export destination prefix == cur2
+  [cur2]    CUR full column set present (no SELECT *, all families + verbatim cols)
+  [cur2]    CUR format/compression coupled to enable_csv_output (metamorphic)
 EOF
     cleanup
     exit "${EXIT_DEFERRED}"
@@ -1169,7 +1166,7 @@ EOF
 
 cleanup() {
   # Remove the binary plan and the temp JSON; leave .terraform/ (init cache) in
-  # place so re-runs are fast. Temp plan artifacts must not linger (steering).
+  # place so re-runs are fast. Temp plan artifacts must not linger.
   rm -f "${HARNESS_DIR}/${PLAN_BIN}"
   [ -n "${PLAN_JSON_FILE}" ] && rm -f "${PLAN_JSON_FILE}"
 }

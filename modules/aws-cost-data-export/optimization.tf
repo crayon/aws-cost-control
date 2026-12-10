@@ -1,6 +1,6 @@
 # -----------------------------------------------------------------------------
 # optimization.tf — Organization enrollment in Cost Optimization Hub and
-# Compute Optimizer (Requirement 18).
+# Compute Optimizer.
 #
 # Both are management-account settings (Tier 1 scope): they grant CCC nothing
 # new, because the Ingestion_Role can already read both services. They are

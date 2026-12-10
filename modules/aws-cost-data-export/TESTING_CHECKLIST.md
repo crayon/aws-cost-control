@@ -1,6 +1,6 @@
 # Testing Checklist — aws-cost-data-export (v2.0.0)
 
-QA validation steps for the module. The verification bar is static per steering: `terraform fmt
+QA validation steps for the module. The verification bar is static: `terraform fmt
 -check`, `terraform validate`, a clean `terraform plan` against the pinned provider set, plus a
 `checkov` CLI scan with no high-severity findings. Because this module is IaC (declarative
 configuration, not a pure function), correctness is enforced through **expected `terraform validate`
@@ -23,7 +23,7 @@ All test assets live under `tests/` (see [tests/README.md](tests/README.md)).
       Must pass. The module declares `configuration_aliases = [aws, aws.us_east_1]`, so it cannot be
       validated standalone — the harness provides both providers.
 - [ ] **`checkov` CLI (open-source; no account/API key)** — no high-severity findings.
-      Not installed locally by default; this is the CI gate (task 15.1). Record the CI result here.
+      Not installed locally by default; this is the CI gate. Record the CI result here.
 
 ## 2. Negative-path fixtures (must FAIL validation, one guard each)
 

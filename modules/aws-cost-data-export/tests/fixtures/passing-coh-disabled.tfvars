@@ -2,12 +2,11 @@
 # POSITIVE FIXTURE (COH DISABLED) — MUST PASS VALIDATION AND PRODUCE A CLEAN PLAN
 #
 # Second passing baseline used by tests/plan_checks.sh to assert the
-# DISABLED-FEATURE invariant (design "Correctness Properties" → disabled-feature;
-# Requirements 4.5, 16.3, 16.4):
+# DISABLED-FEATURE invariant:
 #
 #   with enable_coh_export = false, ZERO aws_bcmdataexports_export.coh resources
 #   are planned — the optional feature is ABSENT from the plan rather than
-#   present-but-broken (steering rule 18, project-standards Unit 1 "No Fallbacks").
+#   present-but-broken (no fallbacks).
 #
 # It is identical to fixtures/passing.tfvars EXCEPT enable_coh_export = false, so
 # the ONLY planned-graph difference the script observes is the removal of the COH

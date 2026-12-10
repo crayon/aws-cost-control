@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# tests/validate_negative.sh — negative-path validation harness (spec task 13.2).
+# tests/validate_negative.sh — negative-path validation harness.
 #
 # WHAT THIS CHECKS
 # ----------------
@@ -8,12 +8,11 @@
 # `terraform plan` in the tests/harness root module and asserts that EACH one
 # FAILS with its OWN specific, targeted variable-validation error_message.
 #
-# Every fixture is engineered to trip EXACTLY ONE guard (variables.tf, task 2.2)
+# Every fixture is engineered to trip EXACTLY ONE guard (variables.tf)
 # while supplying otherwise-valid required inputs. A fixture is only "correct"
 # when the plan fails for its intended reason — a failure for a DIFFERENT reason
 # (e.g., an unknown variable, or a missing required variable) is a BUG in the
-# fixture and is reported as FAIL, never masked (steering: project-standards
-# Unit 1 "No Silent Failures / No Fallbacks").
+# fixture and is reported as FAIL, never masked (no silent failures).
 #
 # OFFLINE BY DESIGN
 # -----------------
@@ -59,8 +58,8 @@ readonly HARNESS_DIR="${SCRIPT_DIR}/harness"
 
 # ---- fixture → expected-error mapping ---------------------------------------
 # Each entry is "fixture_filename|expected error_message substring". The
-# substring is a verbatim excerpt of the guard's error_message in variables.tf
-# (task 2.2). Keep these in lockstep with variables.tf — if a guard's message
+# substring is a verbatim excerpt of the guard's error_message in variables.tf.
+# Keep these in lockstep with variables.tf — if a guard's message
 # changes, update it here too (no silent drift).
 FIXTURES=(
   "kms-without-key.tfvars|kms_key_arn must be provided when enable_kms_encryption is true."

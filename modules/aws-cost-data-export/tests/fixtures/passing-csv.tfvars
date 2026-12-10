@@ -2,8 +2,7 @@
 # POSITIVE FIXTURE (CSV OUTPUT) — MUST PASS VALIDATION AND PRODUCE A CLEAN PLAN
 #
 # Third passing baseline used by tests/plan_checks.sh for the CUR-export
-# METAMORPHIC invariant (spec task 6.3; design "Correctness Properties" →
-# format-default / metamorphic; Requirements 2.6, 2.10):
+# METAMORPHIC invariant (format default vs CSV):
 #
 #   enabling var.enable_csv_output flips BOTH the CUR export format AND
 #   compression together (PARQUET/PARQUET -> TEXT_OR_CSV/GZIP) and changes

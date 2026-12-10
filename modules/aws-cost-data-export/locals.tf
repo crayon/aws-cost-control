@@ -1,7 +1,7 @@
 # -----------------------------------------------------------------------------
 # locals.tf — computed values, shared logic, and the standard tag set.
 #
-# One-concern-per-file (project-standards Unit 2 (Separation of Concerns)). This file owns the module's
+# One-concern-per-file. This file owns the module's
 # locals.
 # -----------------------------------------------------------------------------
 
@@ -11,8 +11,8 @@ locals {
   #
   # This value is the ONLY place the version is declared. It is consumed by:
   #   - the `Version` standard tag (local.common_tags below), and
-  #   - the `template_version` output (task 10.1).
-  # No other file may hardcode the version string (Requirement 10.1).
+  #   - the `template_version` output.
+  # No other file may hardcode the version string.
   # Keep this in sync with CHANGELOG / RELEASE_NOTES on every version bump.
   # ---------------------------------------------------------------------------
   module_version = "1.0.0"
@@ -20,7 +20,6 @@ locals {
   # ---------------------------------------------------------------------------
   # common_tags — the Standard_Tags map, computed once and applied to every
   # taggable resource (bucket, IAM role, exports).
-  # Requirements 11.1, 11.2, 11.3 and steering rule 14.
   #
   # NOTE: var.customer_id, var.environment, and var.owner are defined by
   # task 2.1 (variables.tf). They resolve once variables.tf exists; this file
@@ -39,9 +38,9 @@ locals {
   # Export S3 prefixes — distinct roots for each native AWS Data Export so the
   # CUR 2.0 and Cost Optimization Hub datasets never collide in the bucket.
   # ---------------------------------------------------------------------------
-  cur_prefix        = "cur2" # CUR 2.0 export root (Requirement 2)
-  coh_prefix        = "coh"  # Cost Optimization Hub export root (Requirement 4.2)
-  legacy_cur_prefix = "cur"  # Legacy CUR report root (optional, Requirement 17)
+  cur_prefix        = "cur2" # CUR 2.0 export root
+  coh_prefix        = "coh"  # Cost Optimization Hub export root
+  legacy_cur_prefix = "cur"  # Legacy CUR report root (optional)
 
   # ---------------------------------------------------------------------------
   # Export and report names — fixed, the same in every CCC setup (owner
@@ -54,7 +53,7 @@ locals {
   coh_export_name = "ccc-coh"
 
   # ---------------------------------------------------------------------------
-  # Legacy CUR (aws_cur_report_definition) — optional, Requirement 17.
+  # Legacy CUR (aws_cur_report_definition) — optional.
   # Resource IDs are always included; split cost allocation data only on
   # request (the legacy template does not carry those columns).
   # ---------------------------------------------------------------------------
@@ -72,7 +71,7 @@ locals {
   )
 
   # ---------------------------------------------------------------------------
-  # bucket_name — swo-ccc-{management account ID} (steering rule 31, approved
+  # bucket_name — swo-ccc-{management account ID} (owner decision
   # 2026-11-25). Always 20 characters, inside the legacy CCC SQL limit of 34,
   # and derivable by the CCC pipelines from the account ID alone. Globally
   # unique because account IDs are. A name someone else already holds makes the
@@ -83,11 +82,11 @@ locals {
   bucket_name = "swo-ccc-${data.aws_caller_identity.current.account_id}"
 
   # ===========================================================================
-  # CUR 2.0 (COST_AND_USAGE_REPORT) column enumeration — task 6.1 / Requirement 2.2
+  # CUR 2.0 (COST_AND_USAGE_REPORT) column enumeration
   # ===========================================================================
   #
   # THIS LIST IS THE SINGLE AUTHORITATIVE DEFINITION OF CUR 2.0 COLUMN
-  # COMPLETENESS for this module (Requirement 2.2). AWS Data Exports SQL does
+  # COMPLETENESS for this module. AWS Data Exports SQL does
   # NOT support `SELECT *`, so every column that must appear in the export has
   # to be listed explicitly here.
   #
@@ -129,10 +128,10 @@ locals {
   #   * `product_servicename` is intentionally ABSENT: it is NOT part of the CUR
   #     2.0 static schema — it lives inside the `product` map column, so it is
   #     captured by selecting `product`. Listing it as a top-level column would
-  #     be a fabricated name (the SELECT would fail). Flagged per steering.
+  #     be a fabricated name (the SELECT would fail).
   #
   # TABLE-CONFIG COUPLING — the column set below matches the table_configurations
-  # this module sets on the CUR export (task 6.2):
+  # this module sets on the CUR export:
   #   * INCLUDE_RESOURCES = TRUE                  -> `line_item_resource_id` present.
   #   * INCLUDE_SPLIT_COST_ALLOCATION_DATA = TRUE -> `split_line_item_*` present.
   #   * INCLUDE_MANUAL_DISCOUNT_COMPATIBILITY = FALSE -> `discount` /
@@ -143,7 +142,7 @@ locals {
   #   * INCLUDE_CAPACITY_RESERVATION_DATA is NOT set -> `capacity_reservation_*`
   #     columns are deliberately EXCLUDED for the same reason.
   # If a future change toggles any of these configs, this list MUST be updated in
-  # lockstep (no silent drift — project-standards Unit 1 (No Silent Failures / No Fallbacks)).
+  # lockstep (no silent drift).
   # ---------------------------------------------------------------------------
   cur_columns = [
     # --- Identity (2) --------------------------------------------------------
@@ -299,14 +298,14 @@ locals {
   # ---------------------------------------------------------------------------
   # cur_query_statement — the fully-explicit SELECT over the enumerated column
   # set. Data Exports SQL forbids `SELECT *`, so the complete list above is the
-  # source of column completeness (Requirement 2.2). Table name is the fixed
+  # source of column completeness. Table name is the fixed
   # CUR 2.0 SQL table `COST_AND_USAGE_REPORT`.
   # ---------------------------------------------------------------------------
   cur_query_statement = "SELECT ${join(", ", local.cur_columns)} FROM COST_AND_USAGE_REPORT"
 
   # ---------------------------------------------------------------------------
   # export_format / export_compression — coupled by the aws_bcmdataexports_export
-  # API (Requirements 2.6, 2.9, 2.10). Parquet (columnar, cost-efficient) is the
+  # API. Parquet (columnar, cost-efficient) is the
   # default; enabling var.enable_csv_output switches BOTH fields together to
   # gzip-compressed CSV. There is no valid mixed combination, so the two locals
   # are derived from the single toggle to keep them in lockstep.
@@ -318,15 +317,15 @@ locals {
 
   # ---------------------------------------------------------------------------
   # billing_view_arn — the primary billing view ARN required by the CUR 2.0
-  # table_configurations BILLING_VIEW_ARN key (task 6.2). Built from the current
-  # partition and account with no hardcoded values (Requirement 10.1). The
+  # table_configurations BILLING_VIEW_ARN key. Built from the current
+  # partition and account with no hardcoded values. The
   # data.aws_partition.current and data.aws_caller_identity.current sources are
-  # declared in s3.tf (task 4.1) — referenced here, not redeclared.
+  # declared in s3.tf — referenced here, not redeclared.
   # ---------------------------------------------------------------------------
   billing_view_arn = "arn:${data.aws_partition.current.partition}:billing::${data.aws_caller_identity.current.account_id}:billingview/primary"
 
   # ===========================================================================
-  # Cost Optimization Hub (COH) column enumeration — task 7.1 / Requirement 4.1
+  # Cost Optimization Hub (COH) column enumeration
   # ===========================================================================
   #
   # THIS LIST IS THE SINGLE AUTHORITATIVE DEFINITION OF COH COLUMN COMPLETENESS
