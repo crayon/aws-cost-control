@@ -12,6 +12,5 @@
 require_external_id = false
 external_id         = "test-external-id-0123456789"
 # --- Otherwise-valid required inputs -----------------------------------------
-customer_id   = "acme-corp"
-owner         = "team/finops"
-bucket_region = "us-east-1"
+customer_id = "acme-corp"
+owner       = "team/finops"

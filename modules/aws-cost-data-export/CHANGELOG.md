@@ -63,7 +63,7 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
 - **Two-provider contract** (`configuration_aliases = [aws, aws.us_east_1]`) and pinning in
   `versions.tf`: Terraform `>= 1.16.0` (CI tests on the newest stable release, 1.17.2), AWS `~> 6.0`
   (locked at 6.74.0, the newest 6.x; moved from 5.x after a schema diff, the bucket region is read
-  from `bucket_region`). Dependabot proposes updates weekly.
+  from the bucket's `bucket_region` attribute). Dependabot proposes updates weekly.
 - **Fixed names, the same in every CCC setup**: exports `ccc-cur2` and `ccc-coh`, legacy report
   `ccc-cur-legacy`, so files land in `cur2/ccc-cur2/`, `coh/ccc-coh/` and `cur/ccc-cur-legacy/`.
   `customer_id` is not part of any name; it is the `CustomerId` tag, which SoftwareOne reads to
@@ -94,8 +94,12 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
   `ingestion_role_name`, `external_principal_account_id` and `external_principal_role_name` default
   to CCC's values and reject any other at `plan`, so a typo cannot deploy a role CCC can never
   assume; `require_external_id` defaults to `false` (see Known debt). Customers enter only
-  `customer_id`, `owner`, `environment` and `bucket_region`. New CCC values come with a new module
+  `customer_id`, `owner` and `environment`. New CCC values come with a new module
   version.
+- **No `bucket_region` input** (review of the public PR, 2026-12-10): the bucket is created in the
+  default provider's region, and the exports, the `export_bucket_region` output and the KMS
+  `kms:ViaService` condition all read the bucket's actual region. A separate input could disagree
+  with it and silently leave CCC unable to decrypt SSE-KMS files.
 - **No "bring your own bucket" option** (owner decision 2026-12-04). The module always creates its
   own bucket: the CCC pipelines need the data in its layout, and a second bucket costs little.
   Customers moving from the previous CloudFormation setup run both side by side, then remove the

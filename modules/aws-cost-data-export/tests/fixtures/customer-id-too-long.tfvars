@@ -14,5 +14,4 @@
 customer_id = "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefg"
 
 # --- Otherwise-valid required inputs -----------------------------------------
-owner         = "team/finops"
-bucket_region = "us-east-1"
+owner = "team/finops"

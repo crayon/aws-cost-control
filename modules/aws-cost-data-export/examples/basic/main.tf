@@ -65,9 +65,6 @@ module "cost_data_export" {
   require_external_id = var.require_external_id
   external_id         = var.external_id
 
-  # Region of the export bucket
-  bucket_region = var.bucket_region
-
   # Teardown control — false (default) retains a non-empty bucket on destroy.
   enable_data_deletion = var.enable_data_deletion
 

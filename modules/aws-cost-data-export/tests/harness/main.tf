@@ -48,7 +48,6 @@ module "cost_data_export" {
   kms_key_arn           = var.kms_key_arn
 
   # Region & lifecycle
-  bucket_region        = var.bucket_region
   retention_days       = var.retention_days
   enable_data_deletion = var.enable_data_deletion
 }

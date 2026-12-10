@@ -11,6 +11,5 @@
 enable_legacy_cur_export = true
 legacy_cur_format        = "csv"
 # --- Otherwise-valid required inputs -----------------------------------------
-customer_id   = "acme-corp"
-owner         = "team/finops"
-bucket_region = "us-east-1"
+customer_id = "acme-corp"
+owner       = "team/finops"

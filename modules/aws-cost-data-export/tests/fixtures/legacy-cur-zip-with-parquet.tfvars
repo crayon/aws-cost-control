@@ -13,6 +13,5 @@ enable_legacy_cur_export = true
 legacy_cur_format        = "Parquet"
 # legacy_cur_compression left at its default (ZIP) — the failure under test.
 # --- Otherwise-valid required inputs -----------------------------------------
-customer_id   = "acme-corp"
-owner         = "team/finops"
-bucket_region = "us-east-1"
+customer_id = "acme-corp"
+owner       = "team/finops"

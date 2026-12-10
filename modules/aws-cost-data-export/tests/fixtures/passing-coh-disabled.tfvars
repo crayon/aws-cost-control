@@ -35,7 +35,6 @@ external_id         = "test-external-id-0123456789"
 enable_kms_encryption = false
 
 # --- Region & lifecycle ------------------------------------------------------
-bucket_region  = "eu-west-1"
 retention_days = 90
 
 # --- Feature toggles ---------------------------------------------------------

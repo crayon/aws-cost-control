@@ -12,7 +12,7 @@
 # Optimization Hub Data Exports.
 #
 # - Owned by the DEFAULT `aws` provider: the bucket lives in the caller's region
-#   (bucket_region), NOT the us-east-1 export control plane. No provider alias.
+#   (the default provider's region), NOT the us-east-1 export control plane. No provider alias.
 # - Name comes from local.bucket_name — never hardcoded.
 # - force_destroy is driven by var.enable_data_deletion (default false), so the
 #   bucket is protected from deletion while it holds objects unless deletion is

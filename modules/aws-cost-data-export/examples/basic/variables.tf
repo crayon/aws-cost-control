@@ -123,7 +123,3 @@ variable "external_id" {
   description = "Shared secret enforced via sts:ExternalId on the Ingestion_Role trust policy (min 16 chars). Required when require_external_id is true; leave unset when false. Keep out of version control."
 }
 
-variable "bucket_region" {
-  type        = string
-  description = "Region of the export S3 bucket (used for s3_region and the kms:ViaService condition). Typically the same as aws_region."
-}

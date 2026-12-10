@@ -55,7 +55,6 @@ All inputs are declared in `variables.tf`. Customer-specific inputs have **no de
 | `legacy_cur_include_split_cost_data` | bool | `false` | no | Adds split cost allocation data (ECS/EKS) to the legacy CUR. Default: resource IDs only. |
 | `enable_kms_encryption` | bool | `false` | no | `true` encrypts the bucket with SSE-KMS using `kms_key_arn`; `false` uses SSE-S3 (AES256). Requires `kms_key_arn` when true. |
 | `kms_key_arn` | string | `null` | conditional | Customer-managed KMS key ARN for SSE-KMS and the scoped KMS-decrypt statement. Required only when `enable_kms_encryption = true`. |
-| `bucket_region` | string | — | yes | Region of the export bucket; used for the export `s3_region` and the `kms:ViaService` condition. Must match `^[a-z]{2}-[a-z]+-[0-9]$`. |
 | `retention_days` | number | `730` | no | Lifecycle expiration for exported objects (default two years; the CCC pipelines need at least 13 months). Valid range 30–730 inclusive. |
 | `enable_data_deletion` | bool | `false` | no | Drives bucket `force_destroy`. `false` protects a non-empty bucket from deletion; set `true` only to permit teardown of a non-empty bucket. |
 
@@ -69,7 +68,7 @@ All outputs are declared in `outputs.tf`; every output carries a `description`.
 | `export_bucket_name` | `aws_s3_bucket.export.bucket` | no |
 | `export_prefixes` | `{ cur2 = "cur2", coh = "coh" }`, plus `cur_legacy = "cur"` when the legacy CUR is enabled | no |
 | `legacy_cur_report_name` | `ccc-cur-legacy` when enabled, else `null` | no |
-| `export_bucket_region` | `aws_s3_bucket.export.region` — the bucket's region (the export `s3_region`) | no |
+| `export_bucket_region` | `aws_s3_bucket.export.bucket_region` — the bucket's region (the export `s3_region`), set by the default provider | no |
 | `control_plane_region` | `"us-east-1"` — fixed Data Exports control-plane region | no |
 | `ingestion_role_arn` | `aws_iam_role.ingestion.arn` | no |
 | `external_id` | `var.external_id` (`null` when not enforced) | **yes** |
@@ -99,7 +98,7 @@ The one syntactic trap: `data_query.table_configurations` is a **map** attribute
 Constraints live only in `versions.tf`: Terraform `>= 1.16.0`, AWS provider `~> 6.0` (locked to the newest 6.x, 6.74.0 at release). The random provider is not used.
 
 - `~> 6.0` means `>= 6.0.0, < 7.0.0`; Dependabot proposes new 6.x releases weekly, and CI must pass before they are merged.
-- The module moved from 5.x on 2026-11-28 after diffing the 5.100.0 and 6.74.0 schemas for every resource it uses. The only relevant change: `aws_s3_bucket.region` now means the region the resource is managed in, so the module reads the bucket's own region from `bucket_region`.
+- The module moved from 5.x on 2026-11-28 after diffing the 5.100.0 and 6.74.0 schemas for every resource it uses. The only relevant change: `aws_s3_bucket.region` now means the region the resource is managed in, so the module reads the bucket's own region from its `bucket_region` attribute.
 - Before a move to **7.x**, diff the schemas again for `aws_s3_bucket*`, `aws_bcmdataexports_export`, `aws_cur_report_definition`, `aws_iam_role*`, the two enrollment resources and the `aws_caller_identity` / `aws_partition` / `aws_iam_policy_document` data sources, read the upgrade guide, and plan against a test account.
 
 ## Least-privilege rationale (for security reviewers)
@@ -113,7 +112,7 @@ The `Ingestion_Role` (`iam.tf`) grants exactly the scoped read access CCC needs 
 - **Cost Optimization Hub** — `cost-optimization-hub:Get*`, `cost-optimization-hub:List*`.
 - **Organizations** — `organizations:ListAccounts` only (no `Describe*`, so SCP contents are not readable).
 - **Data Exports** — `bcm-data-exports:Get*`, `bcm-data-exports:List*`.
-- **KMS (conditional)** — `kms:Decrypt` and `kms:DescribeKey`, emitted **only** when `enable_kms_encryption = true`, scoped to the single `kms_key_arn` and guarded by `kms:ViaService = s3.{bucket_region}.amazonaws.com`. When KMS is off the statement does not exist (no `Resource = "*"` KMS fallback).
+- **KMS (conditional)** — `kms:Decrypt` and `kms:DescribeKey`, emitted **only** when `enable_kms_encryption = true`, scoped to the single `kms_key_arn` and guarded by `kms:ViaService = s3.<the bucket's region>.amazonaws.com`, read from the bucket itself so it always matches. When KMS is off the statement does not exist (no `Resource = "*"` KMS fallback).
 
 Non-negotiables enforced in code:
 

@@ -82,6 +82,6 @@ The exact wiring is shown in [DEPLOYMENT.md](DEPLOYMENT.md#step-3--write-the-con
 Only if you intend to set `enable_kms_encryption = true`:
 
 - Provide a **customer-managed KMS key ARN** in `kms_key_arn`. It is required when KMS encryption is enabled (validation fails loudly if it is missing) and must be a valid KMS key ARN.
-- The key is used for SSE-KMS on the bucket and for the scoped KMS-decrypt statement on the `Ingestion_Role`, which is guarded by `kms:ViaService = s3.{bucket_region}.amazonaws.com`. Ensure the key policy permits the account to use it via S3.
+- The key is used for SSE-KMS on the bucket and for the scoped KMS-decrypt statement on the `Ingestion_Role`, which is guarded by `kms:ViaService = s3.<the bucket's region>.amazonaws.com`, read from the bucket itself. Ensure the key policy permits the account to use it via S3.
 
 When `enable_kms_encryption = false` (default), the bucket uses SSE-S3 (AES256) and no KMS key is needed.

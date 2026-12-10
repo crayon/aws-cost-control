@@ -41,9 +41,6 @@ owner = "team/finops"
 # require_external_id = true
 # external_id = "REPLACE_WITH_REAL_EXTERNAL_ID_MIN_16_CHARS"
 
-# Region of the export bucket (usually the same as aws_region).
-bucket_region = "eu-west-1"
-
 # --- Optional settings (module defaults shown; remove or change as needed) ---
 
 # Exports: Cost Optimization Hub needs COH enabled in the Organization.

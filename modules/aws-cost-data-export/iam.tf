@@ -236,7 +236,7 @@ data "aws_iam_policy_document" "ingestion_permissions" {
       condition {
         test     = "StringEquals"
         variable = "kms:ViaService"
-        values   = ["s3.${var.bucket_region}.amazonaws.com"]
+        values   = ["s3.${aws_s3_bucket.export.bucket_region}.amazonaws.com"]
       }
     }
   }

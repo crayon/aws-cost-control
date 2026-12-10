@@ -14,6 +14,5 @@
 external_principal_account_id = "12345"
 
 # --- Otherwise-valid required inputs -----------------------------------------
-customer_id   = "acme-corp"
-owner         = "team/finops"
-bucket_region = "us-east-1"
+customer_id = "acme-corp"
+owner       = "team/finops"

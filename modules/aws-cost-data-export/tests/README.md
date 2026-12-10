@@ -169,7 +169,7 @@ terraform plan -input=false -var-file=../fixtures/bad-account-id.tfvars
 A fixture is **correct** when the plan fails with that fixture's targeted
 `error_message`. A fixture failing for a *missing required variable* (or any
 other reason) is a **bug in the fixture** — every fixture intentionally supplies
-all required variables (`customer_id`, `owner`, `bucket_region`) with otherwise
+all required variables (`customer_id`, `owner`) with otherwise
 valid values and leaves the CCC connection values at their defaults, so that
 **exactly one** guard trips.
 

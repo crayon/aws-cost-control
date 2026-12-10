@@ -11,7 +11,7 @@
 # for every resource and data source this module uses. The only change that
 # affected the module: aws_s3_bucket `region` now means "region the resource is
 # managed in" (Enhanced Region Support); the bucket's own region is
-# `bucket_region`, which exports.tf and outputs.tf now use. Everything else used
+# the `bucket_region` attribute, which exports.tf, iam.tf and outputs.tf use. Everything else used
 # here is unchanged or only gained optional arguments.
 #
 # Upgrade guidance: when moving to the next major (7.x), diff the provider

@@ -41,10 +41,10 @@ flowchart TB
 
 The module configures no provider internally (no hardcoded regions) and instead requires the caller to pass two provider configurations via the `providers` map. `versions.tf` declares them with `configuration_aliases = [aws, aws.us_east_1]`.
 
-- **`aws` (default provider)** owns the **S3 bucket and all IAM resources**. IAM is a global control plane, and the bucket may live in any region (`bucket_region`).
+- **`aws` (default provider)** owns the **S3 bucket and all IAM resources**. IAM is a global control plane, and the bucket is created in that provider's region.
 - **`aws.us_east_1` (aliased)** owns the **Data Exports control-plane resources** (`aws_bcmdataexports_export` for CUR 2.0 and COH). These must be created in `us-east-1` regardless of the caller's region, so binding them to a dedicated `us-east-1` alias lets deployment succeed from any region.
 
-The export's `s3_region` argument is set to the **bucket's** region (`aws_s3_bucket.export.region`), so the `us-east-1` control plane writes to a bucket that may live elsewhere. This is why `control_plane_region` (always `us-east-1`) and `export_bucket_region` are distinct outputs.
+The export's `s3_region` argument is set to the **bucket's** region (`aws_s3_bucket.export.bucket_region`), so the `us-east-1` control plane writes to a bucket that may live elsewhere. This is why `control_plane_region` (always `us-east-1`) and `export_bucket_region` are distinct outputs.
 
 ## Consumption modes (one role, two paths)
 

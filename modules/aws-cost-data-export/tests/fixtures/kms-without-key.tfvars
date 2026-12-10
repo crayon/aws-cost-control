@@ -15,6 +15,5 @@ enable_kms_encryption = true
 # kms_key_arn intentionally omitted (null) — this is the failure under test.
 
 # --- Otherwise-valid required inputs -----------------------------------------
-customer_id   = "acme-corp"
-owner         = "team/finops"
-bucket_region = "us-east-1"
+customer_id = "acme-corp"
+owner       = "team/finops"

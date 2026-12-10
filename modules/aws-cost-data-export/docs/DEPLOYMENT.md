@@ -113,9 +113,8 @@ module "cost_data_export" {
   # module defaults, the only values CCC supports. Nothing to set here.
 
   # Yours
-  owner         = "<team or email that owns this>"
-  environment   = "Production"
-  bucket_region = "eu-west-1"            # same as the provider region above
+  owner       = "<team or email that owns this>"
+  environment = "Production"
 
   # Optional (defaults shown)
   # enable_legacy_cur_export = true      # needed by the current CCC pipelines

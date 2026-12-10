@@ -133,11 +133,6 @@ variable "kms_key_arn" {
 
 # --- Region & lifecycle ------------------------------------------------------
 
-variable "bucket_region" {
-  type        = string
-  description = "Pass-through: export bucket region (no module default)."
-}
-
 variable "retention_days" {
   type        = number
   default     = 730

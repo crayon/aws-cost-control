@@ -5,7 +5,7 @@
 # input variable:
 #   - every variable carries a `description`,
 #   - customer-specific inputs have NO default and must be supplied explicitly:
-#     customer_id, owner, bucket_region,
+#     customer_id, owner,
 #   - the CCC connection values default to the only values CCC supports and
 #     reject anything else (see the CCC connection section below),
 #   - secrets are marked `sensitive = true`: external_id.
@@ -277,18 +277,6 @@ variable "kms_key_arn" {
 }
 
 # --- Region & lifecycle ------------------------------------------------------
-
-variable "bucket_region" {
-  type        = string
-  description = "Region of the export S3 bucket. Used for the export s3_region argument and the kms:ViaService condition (s3.{bucket_region}.amazonaws.com). Security-critical: no default — must be supplied explicitly."
-
-  validation {
-    # Validate the standard AWS region shape (e.g., eu-west-1, us-east-1) so a
-    # malformed region cannot reach the kms:ViaService condition or s3_region.
-    condition     = can(regex("^[a-z]{2}-[a-z]+-[0-9]$", var.bucket_region))
-    error_message = "bucket_region must be a valid AWS region of the form ^[a-z]{2}-[a-z]+-[0-9]$ (e.g., us-east-1, eu-west-1)."
-  }
-}
 
 variable "retention_days" {
   type        = number

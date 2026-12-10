@@ -13,6 +13,5 @@
 ingestion_role_name = "CrayonFinOpsAccess"
 
 # --- Otherwise-valid required inputs -----------------------------------------
-customer_id   = "acme-corp"
-owner         = "team/finops"
-bucket_region = "us-east-1"
+customer_id = "acme-corp"
+owner       = "team/finops"
