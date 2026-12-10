@@ -13,7 +13,7 @@ For what gets deployed and why, see [README.md](README.md). For the full list of
 |---|---|
 | A signed CCC contract | SoftwareOne. CCC only reads data from accounts under contract |
 | `customer_id` | SoftwareOne, issued at contract signing |
-| `ingestion_role_name`, `external_principal_account_id`, `external_principal_role_name` | The same for every customer; already filled in at Step 3 ([PREREQUISITES.md](PREREQUISITES.md#ccc-connection-values)) |
+| CCC connection values (role name, CCC account and role, ExternalId setting) | Nothing to enter: the module defaults to the only values CCC supports ([PREREQUISITES.md](PREREQUISITES.md#ccc-connection-values)) |
 | `external_id` (only when SoftwareOne asks you to enforce it) | SoftwareOne, delivered separately |
 | Administrator access to your **management (payer) account** | You |
 | Console access to the management account, to enable rightsizing recommendations | You (Step 2.1, required) |
@@ -109,12 +109,8 @@ module "cost_data_export" {
   # From SoftwareOne (issued at contract signing)
   customer_id = "<customer_id>"
 
-  # CCC connection: the same for every customer. Do not change these values,
-  # or CCC cannot fetch your data.
-  ingestion_role_name           = "SoftwareOneFinOpsConnector"
-  external_principal_account_id = "084528496314"
-  external_principal_role_name  = "GetCostFromExternalAccount-role-l9sq95cg"
-  require_external_id           = false   # true only if SoftwareOne gave you an external_id
+  # CCC connection (role name, CCC account and role, ExternalId) uses the
+  # module defaults, the only values CCC supports. Nothing to set here.
 
   # Yours
   owner         = "<team or email that owns this>"
@@ -143,7 +139,7 @@ output "for_softwareone" {
 }
 ```
 
-If SoftwareOne gave you an `external_id`, set `require_external_id = true`, add `external_id = var.external_id` to the module block, and add this to `main.tf`:
+Only if SoftwareOne gave you an `external_id`: add `require_external_id = true` and `external_id = var.external_id` to the module block, and add this to `main.tf`:
 
 ```hcl
 variable "external_id" {

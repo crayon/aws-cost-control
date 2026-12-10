@@ -73,6 +73,9 @@ FIXTURES=(
   "legacy-cur-zip-with-parquet.tfvars|legacy_cur_compression must be Parquet when legacy_cur_format is Parquet"
   "coh-without-enrollment.tfvars|enable_coh_export requires enable_optimization_enrollment = true"
   "customer-id-too-long.tfvars|customer_id must be at most 256 characters"
+  "ingestion-role-unsupported.tfvars|ingestion_role_name is not supported by CCC"
+  "principal-account-unsupported.tfvars|external_principal_account_id is not supported by CCC"
+  "principal-role-unsupported.tfvars|external_principal_role_name is not supported by CCC"
 )
 
 # Wrong-reason markers: if a plan fails but the output matches one of these

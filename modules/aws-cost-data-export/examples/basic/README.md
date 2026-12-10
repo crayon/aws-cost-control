@@ -25,9 +25,10 @@ module default of `Production`) and exposes `enable_data_deletion` (default
 `false`) for teardown. Every other module input is passed through with the
 module's default (`enable_csv_output`, `enable_coh_export`,
 `enable_legacy_cur_export` / `legacy_cur_format`, `retention_days`,
-`enable_kms_encryption` / `kms_key_arn`, `ingestion_role_name`,
-`require_external_id` / `external_id`), so every setting is changed in
-`terraform.tfvars`, not in `main.tf`. The module validates the values.
+`enable_kms_encryption` / `kms_key_arn`, `require_external_id` /
+`external_id`), so every setting is changed in `terraform.tfvars`, not in
+`main.tf`. The CCC connection values are not passed at all: the module defaults
+to the only values CCC supports. The module validates the values.
 
 ## Providers
 
@@ -46,10 +47,8 @@ different account.
 - **Management-account credentials** available via the standard AWS credential
   chain. `terraform plan`/`apply` read `data.aws_caller_identity.current` (an STS
   `GetCallerIdentity` call), so they cannot complete without credentials.
-- The `customer_id` issued by SoftwareOne. `terraform.tfvars.example` already
-  holds the CCC connection values every customer uses (`SoftwareOneFinOpsConnector`,
-  `084528496314`, `GetCostFromExternalAccount-role-l9sq95cg`,
-  `require_external_id = false`); see
+- The `customer_id` issued by SoftwareOne. The CCC connection values come from
+  the module defaults; see
   [PREREQUISITES.md](../../docs/PREREQUISITES.md#ccc-connection-values).
 - An `external_id` only if SoftwareOne asks you to enforce one.
 

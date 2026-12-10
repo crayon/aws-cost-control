@@ -313,8 +313,8 @@ applied to every taggable resource (bucket, role, exports).
   6.6, 10.1).
 - Action: `sts:AssumeRole` only.
 - Condition: `StringEquals { "sts:ExternalId" = var.external_id }` (Requirements 6.2), emitted only when
-  `require_external_id = true` (default). `false` is the approved exception while CCC cannot send an
-  ExternalId; `external_id` must then be null (plan-time guards both ways).
+  `require_external_id = true`. The default is `false`, the approved exception while CCC cannot send
+  an ExternalId; `external_id` must then be null (plan-time guards both ways).
 - ExternalId is a **sensitive** variable, validated to ≥ 16 chars (Requirements 6.3, 6.4).
 - **No IAM user, no access key** is ever created — role assumption only (Requirement 6.5).
 
@@ -379,19 +379,20 @@ Both `SourceAccount` and `SourceArn` are always present on the service-principal
 ## Variables Design (Requirements 10, 16)
 
 Every variable has a `description`; every constrained variable has a `validation` block with an
-actionable `error_message`; sensitive variables are `sensitive = true`. No defaults for
-security-critical inputs (steering rules 6–12).
+actionable `error_message`; sensitive variables are `sensitive = true`. Customer-specific inputs have
+no default; the CCC connection values default to the only supported values and reject any other
+(owner decision 2026-12-10).
 
 | Variable | Type | Default | Validation | Sensitive |
 |----------|------|---------|------------|-----------|
 | `customer_id` | string | — | non-empty, `^[a-z0-9-]+$`, length ≤ 256 (AWS tag-value limit; used only in the `CustomerId` tag, names are fixed) | no |
 | `environment` | string | `Production` | one of allowed env values | no |
 | `owner` | string | — | non-empty | no |
-| `external_principal_account_id` | string | — | 12-digit account ID regex | no |
-| `external_principal_role_name` | string | — | non-empty IAM role name | no |
-| `require_external_id` | bool | `true` | — (approved exception when `false`) | no |
+| `external_principal_account_id` | string | `084528496314` | 12-digit regex; only the default accepted | no |
+| `external_principal_role_name` | string | `GetCostFromExternalAccount-role-l9sq95cg` | IAM role name regex; only the default accepted | no |
+| `require_external_id` | bool | `false` | — (default is the approved exception) | no |
 | `external_id` | string | `null` | length ≥ 16 when required; null when not (Req 6.3) | **yes** |
-| `ingestion_role_name` | string | — (SWO-supplied) | IAM name regex | no |
+| `ingestion_role_name` | string | `SoftwareOneFinOpsConnector` | IAM name regex; only the default accepted | no |
 | `enable_csv_output` | bool | `false` | — | no |
 | `enable_coh_export` | bool | `true` | — | no |
 | `enable_legacy_cur_export` | bool | `true` | — (Req 17) | no |
@@ -495,7 +496,8 @@ substitutes a silent default and never emits a broken resource.
 | ExternalId < 16 chars | variable `validation` | 6.3, 16.1 |
 | Account ID / role name / region malformed | per-variable regex `validation` | 10.4 |
 | Optional features disabled | `count`/`for_each` ⇒ zero resources, not broken ones | 16.3, 16.4 |
-| Missing security-critical input | no default; required variable ⇒ Terraform errors | 16.2 |
+| Missing customer-specific input | no default; required variable ⇒ Terraform errors | 16.2 |
+| CCC connection value other than the supported one | supported-value `validation` ⇒ plan fails | 6.6, 6.7 |
 
 No `try()`/fallback defaults are used to mask missing security inputs. Optional features
 (`coh_export`, `kms`, `data_deletion`) are modeled with `count`/`for_each` so a

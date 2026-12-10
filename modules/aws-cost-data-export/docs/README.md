@@ -33,18 +33,18 @@ Canonical documentation index for the `aws-cost-data-export` Terraform module (m
 
 ## Parameter reference
 
-All inputs are declared in `variables.tf`. Security-critical inputs have **no default** and must be supplied explicitly.
+All inputs are declared in `variables.tf`. Customer-specific inputs have **no default** and must be supplied explicitly. The CCC connection values default to the only values CCC supports and reject any other ([PREREQUISITES.md](PREREQUISITES.md#ccc-connection-values)).
 
 | Name | Type | Default | Required | Purpose |
 | ---- | ---- | ------- | -------- | ------- |
 | `customer_id` | string | — | yes | Lowercase customer identifier issued by SoftwareOne, recorded in the `CustomerId` tag; CCC reads it for the [onboarding verification](#onboarding-verification-softwareone-side). Not part of any name: the exports (`ccc-cur2`, `ccc-coh`), the legacy report (`ccc-cur-legacy`) and the bucket (`swo-ccc-<account ID>`) are named the same in every setup. Must match `^[a-z0-9-]+$`, at most 256 characters (AWS tag-value limit). |
 | `environment` | string | `Production` | no | Value of the `Environment` tag. One of `Production`, `Staging`, `Development`, `Test`. |
 | `owner` | string | — | yes | Team/individual recorded in the `Owner` tag. Must be non-empty. |
-| `external_principal_account_id` | string | — | yes | AWS account ID (12 digits) of the CCC principal allowed to assume the `Ingestion_Role`. Currently `084528496314` for every customer. |
-| `external_principal_role_name` | string | — | yes | IAM role name of the CCC principal; combined with the account ID to form the trust principal ARN. Currently `GetCostFromExternalAccount-role-l9sq95cg` for every customer. |
-| `require_external_id` | bool | `true` | no | `true` adds the `sts:ExternalId` trust condition. `false` is an approved exception (see CHANGELOG, Unreleased) for while CCC cannot send an ExternalId: the trust pins the principal role ARN with no condition. |
+| `external_principal_account_id` | string | `084528496314` | no | AWS account ID of the CCC principal allowed to assume the `Ingestion_Role`. Only the default is accepted ([CCC connection values](PREREQUISITES.md#ccc-connection-values)). |
+| `external_principal_role_name` | string | `GetCostFromExternalAccount-role-l9sq95cg` | no | IAM role name of the CCC principal; combined with the account ID to form the trust principal ARN. Only the default is accepted. |
+| `require_external_id` | bool | `false` | no | `true` adds the `sts:ExternalId` trust condition; set it only when SoftwareOne gives you an `external_id`. The default `false` is an approved exception (see CHANGELOG, Known debt) for while CCC cannot send an ExternalId: the trust pins the principal role ARN with no condition. |
 | `external_id` | string (sensitive) | `null` | conditional | Shared secret enforced via the `sts:ExternalId` trust condition. Minimum 16 characters. Required when `require_external_id = true`; must be unset when `false`. |
-| `ingestion_role_name` | string | — | yes | Name of the management-account `Ingestion_Role`; must match the role name the CCC ingestion calls. Currently `SoftwareOneFinOpsConnector` for every customer ([PREREQUISITES.md](PREREQUISITES.md#ccc-connection-values)). |
+| `ingestion_role_name` | string | `SoftwareOneFinOpsConnector` | no | Name of the management-account `Ingestion_Role`; must match the role name the CCC ingestion calls. Only the default is accepted. |
 | `enable_csv_output` | bool | `false` | no | `true` delivers exports as gzip CSV (`TEXT_OR_CSV`/`GZIP`); `false` uses Parquet (`PARQUET`/`PARQUET`). |
 | `enable_optimization_enrollment` | bool | `true` | no | Enrolls the Organization (management + all member accounts, all regions) in Cost Optimization Hub and Compute Optimizer so AWS produces the recommendations CCC reads. Never opted out on destroy or when set to `false` (`lifecycle { destroy = false }`). |
 | `enable_coh_export` | bool | `true` | no | `true` provisions the Cost Optimization Hub export to `coh/`; `false` omits it from the plan entirely. Requires `enable_optimization_enrollment = true` (validated). |

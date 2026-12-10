@@ -44,9 +44,8 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
 - **Cost Optimization Hub export** (`aws_bcmdataexports_export.coh`, `enable_coh_export`) to `coh/`,
   after the enrollment (validated: the export requires it). `FILTER = "{}"` is set explicitly,
   because AWS stores it when omitted and the provider then reports an inconsistent result.
-- **Least-privilege `Ingestion_Role`** (`iam.tf`), named by the required `ingestion_role_name` input
-  (currently `SoftwareOneFinOpsConnector` for every customer, trusted principal `084528496314` /
-  `GetCostFromExternalAccount-role-l9sq95cg`; no default, so a wrong name cannot deploy silently):
+- **Least-privilege `Ingestion_Role`** (`iam.tf`) named `SoftwareOneFinOpsConnector`, trusted only by
+  `084528496314` / `GetCostFromExternalAccount-role-l9sq95cg`:
   - trust: only the parameterized CCC `External_Principal` role ARN, `sts:AssumeRole` only, with an
     `sts:ExternalId` condition unless `require_external_id = false` (see Known debt);
   - reads: the export bucket (`cur2/*`, `cur/*` with the legacy CUR, `coh/*`); exactly four Cost
@@ -71,7 +70,7 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
   `ccc-cur2` export to verify account ownership at onboarding.
 - **`customer_id` checks at plan time**: lowercase letters, digits and hyphens only, at most 256
   characters (the AWS tag-value limit).
-- **Tests** (`tests/`): 10 negative-path fixtures, plan-JSON assertions and an offline assertion
+- **Tests** (`tests/`): 13 negative-path fixtures, plan-JSON assertions and an offline assertion
   self-test; `./verify.sh` runs all offline gates.
 - **Runnable example** (`examples/basic`) that forwards every module input and guards the target
   account with `allowed_account_ids`.
@@ -92,6 +91,12 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
   `List*`, `bcm-data-exports:Get*`/`List*`. Every other action is exact, never `*` or `service:*`;
   the plan checks enforce this allowlist. The optional KMS statement grants only `kms:Decrypt` and
   `kms:DescribeKey` (the read-only role never needs `kms:GenerateDataKey*`).
+- **CCC connection values default to the only supported values** (owner decision 2026-12-10):
+  `ingestion_role_name`, `external_principal_account_id` and `external_principal_role_name` default
+  to CCC's values and reject any other at `plan`, so a typo cannot deploy a role CCC can never
+  assume; `require_external_id` defaults to `false` (see Known debt). Customers enter only
+  `customer_id`, `owner`, `environment` and `bucket_region`. New CCC values come with a new module
+  version.
 - **No "bring your own bucket" option** (owner decision 2026-12-04). The module always creates its
   own bucket: the CCC pipelines need the data in its layout, and a second bucket costs little.
   Customers moving from the previous CloudFormation setup run both side by side, then remove the
@@ -106,6 +111,9 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
   path), then remove the option.
 - **Approved exception to steering rule 26** (2026-11-24, approved by Michael Filipsen,
   SoftwareOne): `require_external_id = false` while the CCC ingestion cannot send an ExternalId
-  (on the CCC roadmap). Risk: CCC must verify customer ownership of each management account ID at
-  onboarding (confused-deputy). Exit: set `require_external_id = true` per customer and re-apply
-  (in-place role update), then remove the toggle. Marked `TODO(debt)` in `iam.tf`.
+  (on the CCC roadmap). Since 2026-12-10 this is also the **default** (owner decision), so a
+  customer who leaves it out does not end up with a role CCC cannot assume. Risk: CCC must verify
+  customer ownership of each management account ID at onboarding (confused-deputy). Exit: a module
+  version that defaults `require_external_id` to `true`, with the per-customer `external_id`
+  issued by SoftwareOne (in-place role update), then remove the toggle. Marked `TODO(debt)` in
+  `iam.tf`.

@@ -38,12 +38,14 @@ variable "owner" {
 
 variable "external_principal_account_id" {
   type        = string
-  description = "Pass-through: External_Principal account ID (no module default)."
+  default     = null
+  description = "Pass-through: External_Principal account ID (null = module default)."
 }
 
 variable "external_principal_role_name" {
   type        = string
-  description = "Pass-through: External_Principal role name (no module default)."
+  default     = null
+  description = "Pass-through: External_Principal role name (null = module default)."
 }
 
 variable "enable_optimization_enrollment" {
@@ -84,8 +86,8 @@ variable "legacy_cur_include_split_cost_data" {
 
 variable "require_external_id" {
   type        = bool
-  default     = true
-  description = "Pass-through: whether the trust policy requires sts:ExternalId (mirrors module default true)."
+  default     = null
+  description = "Pass-through: whether the trust policy requires sts:ExternalId (null = module default false)."
 }
 
 variable "external_id" {
@@ -97,7 +99,8 @@ variable "external_id" {
 
 variable "ingestion_role_name" {
   type        = string
-  description = "Pass-through: ingestion role name."
+  default     = null
+  description = "Pass-through: ingestion role name (null = module default)."
 }
 
 # --- Export format & feature toggles -----------------------------------------

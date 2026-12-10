@@ -58,17 +58,12 @@ module "cost_data_export" {
   environment = var.environment
   owner       = var.owner
 
-  # Cross-account trust. Currently the same for every customer
-  # (084528496314 / GetCostFromExternalAccount-role-l9sq95cg, no ExternalId);
-  # see docs/PREREQUISITES.md, "CCC connection values".
-  external_principal_account_id = var.external_principal_account_id
-  external_principal_role_name  = var.external_principal_role_name
-  require_external_id           = var.require_external_id
-  external_id                   = var.external_id
-
-  # Name of the management-account role CCC assumes. Required, no module
-  # default; the current value is in docs/PREREQUISITES.md.
-  ingestion_role_name = var.ingestion_role_name
+  # CCC connection: ingestion_role_name, external_principal_account_id and
+  # external_principal_role_name are left at their module defaults, the only
+  # values CCC supports (docs/PREREQUISITES.md, "CCC connection values").
+  # ExternalId: only when SoftwareOne asks for it (require_external_id = true).
+  require_external_id = var.require_external_id
+  external_id         = var.external_id
 
   # Region of the export bucket
   bucket_region = var.bucket_region

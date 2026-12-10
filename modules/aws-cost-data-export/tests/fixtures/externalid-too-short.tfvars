@@ -10,12 +10,10 @@
 # =============================================================================
 
 # --- The targeted-invalid value ---------------------------------------------
-external_id = "short"
+require_external_id = true
+external_id         = "short"
 
 # --- Otherwise-valid required inputs -----------------------------------------
-customer_id                   = "acme-corp"
-owner                         = "team/finops"
-external_principal_account_id = "084528496314"
-external_principal_role_name  = "CCCExternalPrincipalRole"
-ingestion_role_name           = "CCCIngestionRole"
-bucket_region                 = "us-east-1"
+customer_id   = "acme-corp"
+owner         = "team/finops"
+bucket_region = "us-east-1"

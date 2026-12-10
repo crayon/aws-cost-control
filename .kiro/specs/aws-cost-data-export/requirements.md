@@ -106,11 +106,12 @@ The verification bar for this iteration is `terraform validate` and `terraform p
 #### Acceptance Criteria
 
 1. THE Module SHALL create the Ingestion_Role with a trust policy that grants `sts:AssumeRole` only to the External_Principal defined by a parameterized account ID and role.
-2. THE Module SHALL require an `sts:ExternalId` condition on the Ingestion_Role trust policy equal to the supplied External_Id.
+2. WHERE `require_external_id` is true, THE Module SHALL require an `sts:ExternalId` condition on the Ingestion_Role trust policy equal to the supplied External_Id. `require_external_id` defaults to false while CCC cannot send an ExternalId (approved exception, owner decision 2026-12-10).
 3. IF the supplied External_Id is shorter than 16 characters, THEN THE Module SHALL fail validation with an actionable error message.
 4. THE Module SHALL accept the External_Id as a Terraform variable marked sensitive.
 5. THE Module SHALL NOT create any IAM user or long-lived access key for external access. *(Negative form required: explicit prohibition; only role assumption is permitted.)*
-6. THE Module SHALL accept the External_Principal account ID and role as parameters with no hardcoded customer or account values in module code.
+6. THE Module SHALL accept the External_Principal account ID and role as parameters. They default to the CCC platform principal (`084528496314` / `GetCostFromExternalAccount-role-l9sq95cg`), the only values CCC supports, and any other value SHALL fail validation (owner decision 2026-12-10). No customer values are hardcoded.
+7. THE Module SHALL default `ingestion_role_name` to `SoftwareOneFinOpsConnector` and SHALL fail validation for any other value, because CCC can only assume that role name (owner decision 2026-12-10).
 
 ### Requirement 7: S3 Export Bucket Hardening
 

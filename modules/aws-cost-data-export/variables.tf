@@ -4,15 +4,13 @@
 # One-concern-per-file (project-standards Unit 2 (Separation of Concerns)): this file declares EVERY
 # input variable from the design's "Variables Design" table. Per steering:
 #   - every variable carries a `description` (rule 6),
-#   - security-critical inputs have NO default and must be supplied explicitly
-#     (rule 9): customer_id, owner, external_principal_account_id,
-#     external_principal_role_name, external_id, bucket_region,
+#   - customer-specific inputs have NO default and must be supplied explicitly
+#     (rule 9): customer_id, owner, bucket_region,
+#   - the CCC connection values default to the only values CCC supports and
+#     reject anything else (see the CCC connection section below),
 #   - secrets are marked `sensitive = true` (rule 8): external_id.
 #
-# NOTE: validation blocks and cross-variable guards are intentionally NOT
-# declared here — task 2.2 owns all validation/cross-variable guards. This file
-# only declares type, default (where applicable), description, and the
-# sensitive flag.
+# Validation blocks live next to the variable they check.
 # -----------------------------------------------------------------------------
 
 # --- Identity & tagging ------------------------------------------------------
@@ -66,9 +64,20 @@ variable "owner" {
 
 # --- Cross-account trust (External_Principal + ExternalId) -------------------
 
+# CCC connection values (owner decision 2026-12-10). The current CCC pipelines
+# can only reach a customer through exactly these values, so each defaults to the
+# one supported value and any other value fails at plan time, instead of
+# deploying a role CCC can never assume. When CCC supports new values (a new role
+# name, ExternalId), a new module version changes the defaults and the
+# supported-value lists here, and customers see the change in their next plan.
+# nullable = false: passing null (for example from a wrapper) uses the default.
+# Amends steering rules 26, 32 and 33 for these four inputs.
+
 variable "external_principal_account_id" {
   type        = string
-  description = "AWS account ID of the CCC External_Principal that is permitted to assume the Ingestion_Role. Used to build the trust principal ARN (no hardcoded account ID). Security-critical: no default."
+  default     = "084528496314"
+  nullable    = false
+  description = "AWS account ID of the CCC External_Principal permitted to assume the Ingestion_Role. Defaults to the CCC platform account, the only value CCC supports today; any other value fails at plan time."
 
   validation {
     # AWS account IDs are exactly 12 digits. Validating here prevents a
@@ -76,11 +85,18 @@ variable "external_principal_account_id" {
     condition     = can(regex("^[0-9]{12}$", var.external_principal_account_id))
     error_message = "external_principal_account_id must be a 12-digit AWS account ID (^[0-9]{12}$)."
   }
+
+  validation {
+    condition     = !can(regex("^[0-9]{12}$", var.external_principal_account_id)) || contains(["084528496314"], var.external_principal_account_id)
+    error_message = "external_principal_account_id is not supported by CCC: use 084528496314 (or omit it to use that default). Any other account cannot reach the Ingestion_Role for CCC."
+  }
 }
 
 variable "external_principal_role_name" {
   type        = string
-  description = "IAM role name of the CCC External_Principal that assumes the Ingestion_Role; combined with external_principal_account_id to form the trust principal ARN. Security-critical: no default."
+  default     = "GetCostFromExternalAccount-role-l9sq95cg"
+  nullable    = false
+  description = "IAM role name of the CCC External_Principal that assumes the Ingestion_Role; combined with external_principal_account_id to form the trust principal ARN. Defaults to the only role CCC supports today; any other value fails at plan time."
 
   validation {
     # IAM role names allow word chars plus + = , . @ - (AWS naming rules). The
@@ -88,12 +104,18 @@ variable "external_principal_role_name" {
     condition     = can(regex("^[\\w+=,.@-]+$", var.external_principal_role_name))
     error_message = "external_principal_role_name must be a non-empty valid IAM role name (allowed characters: alphanumerics and + = , . @ - )."
   }
+
+  validation {
+    condition     = !can(regex("^[\\w+=,.@-]+$", var.external_principal_role_name)) || contains(["GetCostFromExternalAccount-role-l9sq95cg"], var.external_principal_role_name)
+    error_message = "external_principal_role_name is not supported by CCC: use GetCostFromExternalAccount-role-l9sq95cg (or omit it to use that default)."
+  }
 }
 
 variable "require_external_id" {
   type        = bool
-  default     = true
-  description = "When true (default), the Ingestion_Role trust policy requires sts:ExternalId = external_id. Set false ONLY while the CCC ingestion cannot send an ExternalId: the trust then pins the External_Principal role ARN with no condition. Approved exception to steering rule 26 (see CHANGELOG, Unreleased)."
+  default     = false
+  nullable    = false
+  description = "When true, the Ingestion_Role trust policy requires sts:ExternalId = external_id. Defaults to false because the CCC ingestion cannot send an ExternalId yet: the trust then pins the External_Principal role ARN with no condition. Set true only when SoftwareOne gives you an external_id. Approved exception to steering rule 26 (see CHANGELOG, Known debt)."
 }
 
 variable "external_id" {
@@ -121,11 +143,18 @@ variable "external_id" {
 
 variable "ingestion_role_name" {
   type        = string
-  description = "Name of the management-account Ingestion_Role that CCC assumes to read cost data; it must match the role name the CCC ingestion calls (see docs/PREREQUISITES.md, CCC connection values). No default: a wrong default would deploy a role CCC can never reach."
+  default     = "SoftwareOneFinOpsConnector"
+  nullable    = false
+  description = "Name of the management-account Ingestion_Role that CCC assumes to read cost data. Defaults to SoftwareOneFinOpsConnector, the only name CCC supports for this module; any other value fails at plan time, because CCC could never assume the role."
 
   validation {
     condition     = can(regex("^[\\w+=,.@-]+$", var.ingestion_role_name))
     error_message = "ingestion_role_name must be a non-empty valid IAM role name (allowed characters: alphanumerics and + = , . @ - )."
+  }
+
+  validation {
+    condition     = !can(regex("^[\\w+=,.@-]+$", var.ingestion_role_name)) || contains(["SoftwareOneFinOpsConnector"], var.ingestion_role_name)
+    error_message = "ingestion_role_name is not supported by CCC: use SoftwareOneFinOpsConnector (or omit it to use that default)."
   }
 }
 

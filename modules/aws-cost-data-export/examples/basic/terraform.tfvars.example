@@ -7,9 +7,8 @@
 #   2. Replace every PLACEHOLDER below with your real values.
 #   3. NEVER commit terraform.tfvars — it can carry the external_id secret.
 #
-# Values are PLACEHOLDERS (valid-shaped, so `terraform validate` passes)
-# except the "CCC connection" block, which holds the real values every
-# customer uses. Nothing here is a credential.
+# Values are PLACEHOLDERS (valid-shaped, so `terraform validate` passes).
+# Nothing here is a credential.
 # -----------------------------------------------------------------------------
 
 # Management/payer account this deployment may touch. Both providers refuse to
@@ -33,19 +32,13 @@ customer_id = "example-customer"
 # Owner tag value.
 owner = "team/finops"
 
-# CCC connection — the SAME REAL VALUES for every customer (not placeholders).
-# The current CCC pipelines can only fetch data through exactly these; do not
-# change them. See docs/PREREQUISITES.md, "CCC connection values".
-ingestion_role_name           = "SoftwareOneFinOpsConnector"
-external_principal_account_id = "084528496314"
-external_principal_role_name  = "GetCostFromExternalAccount-role-l9sq95cg"
+# CCC connection: ingestion_role_name, external_principal_account_id,
+# external_principal_role_name and require_external_id use the module defaults,
+# the only values CCC supports. See docs/PREREQUISITES.md, "CCC connection values".
 
-# false while the CCC ingestion cannot send an ExternalId (approved exception,
-# see CHANGELOG, Known debt); external_id stays unset.
-require_external_id = false
-
-# Only if SoftwareOne asks you to enforce an ExternalId: set
-# require_external_id = true and uncomment. MUST be >= 16 chars; do not commit it.
+# Only if SoftwareOne asks you to enforce an ExternalId: uncomment both lines.
+# The value MUST be >= 16 chars; do not commit it.
+# require_external_id = true
 # external_id = "REPLACE_WITH_REAL_EXTERNAL_ID_MIN_16_CHARS"
 
 # Region of the export bucket (usually the same as aws_region).

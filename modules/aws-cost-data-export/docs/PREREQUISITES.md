@@ -48,18 +48,18 @@ Source: [AWS — Getting started with rightsizing recommendations](https://docs.
 
 ## CCC connection values
 
-CCC only reads data from accounts under contract. Pass these inputs exactly as given.
+CCC only reads data from accounts under contract.
 
-### Same for every customer (current CCC pipelines)
+### Set by the module (nothing to enter)
 
-Use these values unchanged. The current CCC pipelines can only reach your account through them; any other value means CCC cannot fetch your data. SoftwareOne will announce it if they ever change.
+The current CCC pipelines can only reach your account through these values, so the module uses them by default and rejects any other value at `terraform plan`. You do not set them. When CCC supports new values, a new module version changes the defaults.
 
-| Input | Value |
-|---|---|
-| `ingestion_role_name` | `SoftwareOneFinOpsConnector` |
-| `external_principal_account_id` | `084528496314` |
-| `external_principal_role_name` | `GetCostFromExternalAccount-role-l9sq95cg` |
-| `require_external_id` | `false` (leave `external_id` unset; approved exception, see CHANGELOG, Known debt) |
+| Input | Default | Accepted values |
+|---|---|---|
+| `ingestion_role_name` | `SoftwareOneFinOpsConnector` | only the default |
+| `external_principal_account_id` | `084528496314` | only the default |
+| `external_principal_role_name` | `GetCostFromExternalAccount-role-l9sq95cg` | only the default |
+| `require_external_id` | `false` (CCC cannot send an ExternalId yet; approved exception, see CHANGELOG, Known debt) | `true` only when SoftwareOne gives you an `external_id` |
 
 The account ID and role names combine into the `Ingestion_Role` trust policy: the role `SoftwareOneFinOpsConnector` in your management account, assumable only by `arn:aws:iam::084528496314:role/GetCostFromExternalAccount-role-l9sq95cg`.
 

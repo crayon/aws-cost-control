@@ -44,16 +44,6 @@ variable "owner" {
   description = "Team or individual that owns this deployment, recorded in the Owner tag."
 }
 
-variable "external_principal_account_id" {
-  type        = string
-  description = "12-digit AWS account ID of the CCC External_Principal permitted to assume the Ingestion_Role. Currently 084528496314 for every customer."
-}
-
-variable "external_principal_role_name" {
-  type        = string
-  description = "IAM role name of the CCC External_Principal that assumes the Ingestion_Role. Currently GetCostFromExternalAccount-role-l9sq95cg for every customer."
-}
-
 variable "enable_coh_export" {
   type        = bool
   default     = true
@@ -122,8 +112,8 @@ variable "kms_key_arn" {
 
 variable "require_external_id" {
   type        = bool
-  default     = true
-  description = "Passed to the module's require_external_id. Keep true; set false only under the approved exception while CCC cannot send an ExternalId."
+  default     = null
+  description = "Passed to the module's require_external_id. null uses the module default (false, while CCC cannot send an ExternalId); set true only when SoftwareOne gives you an external_id."
 }
 
 variable "external_id" {
@@ -131,11 +121,6 @@ variable "external_id" {
   default     = null
   sensitive   = true
   description = "Shared secret enforced via sts:ExternalId on the Ingestion_Role trust policy (min 16 chars). Required when require_external_id is true; leave unset when false. Keep out of version control."
-}
-
-variable "ingestion_role_name" {
-  type        = string
-  description = "Name of the management-account Ingestion_Role that CCC assumes; must match the role ARN the CCC ingestion calls sts:AssumeRole on. The current value is in docs/PREREQUISITES.md (CCC connection values)."
 }
 
 variable "bucket_region" {

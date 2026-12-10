@@ -11,10 +11,6 @@
 enable_optimization_enrollment = false
 # enable_coh_export left at its default (true) — the failure under test.
 # --- Otherwise-valid required inputs -----------------------------------------
-customer_id                   = "acme-corp"
-owner                         = "team/finops"
-external_principal_account_id = "084528496314"
-external_principal_role_name  = "CCCExternalPrincipalRole"
-ingestion_role_name           = "CCCIngestionRole"
-external_id                   = "test-external-id-0123456789"
-bucket_region                 = "us-east-1"
+customer_id   = "acme-corp"
+owner         = "team/finops"
+bucket_region = "us-east-1"

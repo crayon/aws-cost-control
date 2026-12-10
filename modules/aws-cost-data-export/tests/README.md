@@ -81,7 +81,10 @@ tests/
     ├── legacy-cur-bad-format.tfvars   → legacy_cur_format must be textORcsv or Parquet
     ├── legacy-cur-zip-with-parquet.tfvars → compression must match the legacy CUR format
     ├── coh-without-enrollment.tfvars  → COH export requires the optimization enrollment
-    └── customer-id-too-long.tfvars    → customer_id must be ≤ 256 chars
+    ├── customer-id-too-long.tfvars    → customer_id must be ≤ 256 chars
+    ├── ingestion-role-unsupported.tfvars    → ingestion_role_name must be SoftwareOneFinOpsConnector
+    ├── principal-account-unsupported.tfvars → external_principal_account_id must be the CCC account
+    └── principal-role-unsupported.tfvars    → external_principal_role_name must be the CCC role
 ```
 
 The `.synthetic_*.json` files are synthesized `terraform show -json` outputs
@@ -166,9 +169,9 @@ terraform plan -input=false -var-file=../fixtures/bad-account-id.tfvars
 A fixture is **correct** when the plan fails with that fixture's targeted
 `error_message`. A fixture failing for a *missing required variable* (or any
 other reason) is a **bug in the fixture** — every fixture intentionally supplies
-all required variables (`customer_id`, `owner`, `external_principal_account_id`,
-`external_principal_role_name`, `external_id`, `bucket_region`) with otherwise
-valid values, so that **exactly one** guard trips.
+all required variables (`customer_id`, `owner`, `bucket_region`) with otherwise
+valid values and leaves the CCC connection values at their defaults, so that
+**exactly one** guard trips.
 
 ## Expected results
 
@@ -184,6 +187,9 @@ valid values, so that **exactly one** guard trips.
 | `legacy-cur-zip-with-parquet.tfvars` | `legacy_cur_compression must be Parquet when legacy_cur_format is Parquet …` |
 | `coh-without-enrollment.tfvars`  | `enable_coh_export requires enable_optimization_enrollment = true …`      |
 | `customer-id-too-long.tfvars`    | `customer_id must be at most 256 characters …`                            |
+| `ingestion-role-unsupported.tfvars` | `ingestion_role_name is not supported by CCC …` |
+| `principal-account-unsupported.tfvars` | `external_principal_account_id is not supported by CCC …` |
+| `principal-role-unsupported.tfvars` | `external_principal_role_name is not supported by CCC …` |
 
 ### Automated runner — `validate_negative.sh` (task 13.2)
 

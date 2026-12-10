@@ -51,7 +51,7 @@ See [docs/PREREQUISITES.md](docs/PREREQUISITES.md) and [docs/DEPLOYMENT.md](docs
 ### Known limitations
 
 - First delivery can take **up to ~24 hours** after deployment.
-- **ExternalId:** while the CCC ingestion cannot send one, deploy with `require_external_id = false`.
+- **ExternalId:** `require_external_id` defaults to `false` while the CCC ingestion cannot send one. Set it to `true` only when SoftwareOne gives you an `external_id`.
   See the CHANGELOG Known debt entry.
 - The COH export needs the `AWSServiceRoleForBCMDataExports` service-linked role; otherwise the
   apply fails loudly.
