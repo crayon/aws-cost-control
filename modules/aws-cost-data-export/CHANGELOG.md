@@ -109,7 +109,7 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
 - **Legacy CUR** exists only because the CCC pipelines cannot read CUR 2.0 yet. Exit: set
   `enable_legacy_cur_export = false` (removes the report, its bucket grants and the `cur/*` read
   path), then remove the option.
-- **Approved exception to steering rule 26** (2026-11-24, approved by Michael Filipsen,
+- **Approved exception: no ExternalId yet** (2026-11-24, approved by the CCC product owner,
   SoftwareOne): `require_external_id = false` while the CCC ingestion cannot send an ExternalId
   (on the CCC roadmap). Since 2026-12-10 this is also the **default** (owner decision), so a
   customer who leaves it out does not end up with a role CCC cannot assume. Until then, SoftwareOne

@@ -32,15 +32,15 @@
 # - Condition: StringEquals sts:ExternalId = var.external_id — confused-deputy
 #   protection on the AssumeRole (Requirement 6.2, steering rules 16, 26). The
 #   ExternalId is a sensitive variable validated to >= 16 chars in variables.tf.
-#   Emitted only when var.require_external_id is true (the default).
+#   Emitted only when var.require_external_id is true (the default is false).
 #
-# TODO(debt): require_external_id = false is an APPROVED EXCEPTION to steering
-# rule 26 (approved 2026-11-24 by Michael Filipsen, SoftwareOne) because the CCC
-# ingestion cannot send an ExternalId yet; ExternalId support is on the CCC
-# roadmap. Without the condition the trust is pinned to the single
-# External_Principal role ARN, but CCC itself must verify customer ownership of
-# the account ID at onboarding (confused-deputy risk). Remove this exception
-# and the toggle once CCC sends ExternalId. Tracked in CHANGELOG (Unreleased).
+# TODO(debt): require_external_id = false is an approved exception (2026-11-24,
+# CCC product owner, SoftwareOne) because the CCC ingestion cannot send an
+# ExternalId yet; ExternalId support is on the CCC roadmap. Without the condition
+# the trust is pinned to the single External_Principal role ARN, and SoftwareOne
+# verifies that each account belongs to the customer's contract before the first
+# pull. Remove this exception and the toggle once CCC sends ExternalId. Tracked
+# in the CHANGELOG (Known debt).
 # -----------------------------------------------------------------------------
 data "aws_iam_policy_document" "ingestion_trust" {
   statement {
