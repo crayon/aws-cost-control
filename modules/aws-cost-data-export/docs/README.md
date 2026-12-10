@@ -37,7 +37,7 @@ All inputs are declared in `variables.tf`. Customer-specific inputs have **no de
 
 | Name | Type | Default | Required | Purpose |
 | ---- | ---- | ------- | -------- | ------- |
-| `customer_id` | string | — | yes | Lowercase customer identifier issued by SoftwareOne, recorded in the `CustomerId` tag; CCC reads it for the [onboarding verification](#onboarding-verification-softwareone-side). Not part of any name: the exports (`ccc-cur2`, `ccc-coh`), the legacy report (`ccc-cur-legacy`) and the bucket (`swo-ccc-<account ID>`) are named the same in every setup. Must match `^[a-z0-9-]+$`, at most 256 characters (AWS tag-value limit). |
+| `customer_id` | string | — | yes | Lowercase customer identifier issued by SoftwareOne, recorded in the `CustomerId` tag; SoftwareOne reads it to verify that the account belongs to your contract. Not part of any name: the exports (`ccc-cur2`, `ccc-coh`), the legacy report (`ccc-cur-legacy`) and the bucket (`swo-ccc-<account ID>`) are named the same in every setup. Must match `^[a-z0-9-]+$`, at most 256 characters (AWS tag-value limit). |
 | `environment` | string | `Production` | no | Value of the `Environment` tag. One of `Production`, `Staging`, `Development`, `Test`. |
 | `owner` | string | — | yes | Team/individual recorded in the `Owner` tag. Must be non-empty. |
 | `external_principal_account_id` | string | `084528496314` | no | AWS account ID of the CCC principal allowed to assume the `Ingestion_Role`. Only the default is accepted ([CCC connection values](PREREQUISITES.md#ccc-connection-values)). |
@@ -119,28 +119,8 @@ Non-negotiables enforced in code:
 
 - **No `ReadOnlyAccess` and no `SecurityAudit`** managed policies are attached.
 - **No wildcard `Action = "*"` / `service:*` blanket grant** appears in any `Allow` statement. The only prefix wildcards are the six read-verb prefixes the spec requires (Compute Optimizer `Get*`/`Describe*`, Cost Optimization Hub `Get*`/`List*`, Data Exports `Get*`/`List*`); the plan checks reject any other. `Resource = "*"` is used only for services with no resource-level ARNs (CE, Compute Optimizer, COH, Organizations, Data Exports); S3 and KMS are tightly scoped.
-- **Trust is restricted** to the parameterized `External_Principal` ARN with an `sts:ExternalId` condition; the action is `sts:AssumeRole` only. Under the approved `require_external_id = false` exception the ExternalId condition is omitted, and CCC must verify customer ownership of the account ID at onboarding.
+- **Trust is restricted** to the parameterized `External_Principal` ARN with an `sts:ExternalId` condition; the action is `sts:AssumeRole` only. Until CCC supports ExternalId, `require_external_id` defaults to `false` and the condition is omitted; SoftwareOne then verifies that the account belongs to your contract before the first pull.
 - **No IAM user and no long-lived access key** are created — access is via role assumption only.
-
-## Onboarding verification (SoftwareOne side)
-
-Anyone can deploy this public module, and CCC's trust principal is the same for every customer. A wrong or unknown account ID is harmless: without this deployment, no role trusts CCC and `AssumeRole` fails. The remaining risk is one contracted customer naming **another** customer's management account. That account's role does trust CCC, so the pull would succeed and the data would reach the wrong customer.
-
-Until the ingestion sends a per-customer ExternalId, CCC must therefore confirm ownership **before the first pull**:
-
-1. SoftwareOne issues a unique `customer_id` with the contract.
-2. After assuming the role in the account the customer named, CCC reads the `CustomerId` tag of the CUR 2.0 export `ccc-cur2` (read access already granted through `bcm-data-exports:List*`):
-
-   ```bash
-   ARN=$(aws bcm-data-exports list-exports --region us-east-1 \
-     --query "Exports[?ExportName=='ccc-cur2'].ExportArn" --output text)
-   aws bcm-data-exports list-tags-for-resource --region us-east-1 --resource-arn "$ARN" \
-     --query "ResourceTags[?Key=='CustomerId'].Value" --output text
-   ```
-
-3. The account is verified only if the export `ccc-cur2` exists and its `CustomerId` tag equals **that contract's** `customer_id`. A missing export, a missing tag or any other value means the account belongs to someone else: stop and do not pull.
-
-This works because only the account owner can deploy into the account with that `customer_id`; the export, report and bucket names are the same in every account, so they prove nothing on their own. The check is a CCC process step; the module only makes it possible. A per-customer ExternalId (see CHANGELOG, Known debt) replaces it as the long-term control.
 
 ## Offboarding and teardown
 

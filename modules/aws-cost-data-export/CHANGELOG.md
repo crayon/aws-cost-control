@@ -66,8 +66,8 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
   from `bucket_region`). Dependabot proposes updates weekly.
 - **Fixed names, the same in every CCC setup**: exports `ccc-cur2` and `ccc-coh`, legacy report
   `ccc-cur-legacy`, so files land in `cur2/ccc-cur2/`, `coh/ccc-coh/` and `cur/ccc-cur-legacy/`.
-  `customer_id` is not part of any name; it is the `CustomerId` tag, which CCC reads from the
-  `ccc-cur2` export to verify account ownership at onboarding.
+  `customer_id` is not part of any name; it is the `CustomerId` tag, which SoftwareOne reads to
+  verify that the account belongs to the customer's contract.
 - **`customer_id` checks at plan time**: lowercase letters, digits and hyphens only, at most 256
   characters (the AWS tag-value limit).
 - **Tests** (`tests/`): 13 negative-path fixtures, plan-JSON assertions and an offline assertion
@@ -112,8 +112,8 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
 - **Approved exception to steering rule 26** (2026-11-24, approved by Michael Filipsen,
   SoftwareOne): `require_external_id = false` while the CCC ingestion cannot send an ExternalId
   (on the CCC roadmap). Since 2026-12-10 this is also the **default** (owner decision), so a
-  customer who leaves it out does not end up with a role CCC cannot assume. Risk: CCC must verify
-  customer ownership of each management account ID at onboarding (confused-deputy). Exit: a module
+  customer who leaves it out does not end up with a role CCC cannot assume. Until then, SoftwareOne
+  verifies that each account belongs to the customer's contract before the first pull. Exit: a module
   version that defaults `require_external_id` to `true`, with the per-customer `external_id`
   issued by SoftwareOne (in-place role update), then remove the toggle. Marked `TODO(debt)` in
   `iam.tf`.
