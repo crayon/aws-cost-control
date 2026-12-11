@@ -1,0 +1,4 @@
+# Never commit real inputs — terraform.tfvars carries the external_id secret.
+# Only the *.example template is tracked.
+terraform.tfvars
+*.auto.tfvars

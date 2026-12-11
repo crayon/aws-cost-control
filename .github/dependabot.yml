@@ -1,0 +1,16 @@
+# Keeps the toolchain on the newest versions (project policy: always the newest
+# release without breaking changes). Dependabot opens a PR per update; CI must
+# pass, and a major version (for example AWS provider 5 -> 6) needs a review of
+# the provider upgrade guide and a plan against the test account before merge.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "terraform"
+    directories:
+      - "/modules/aws-cost-data-export"
+      - "/modules/aws-cost-data-export/examples/basic"
+    schedule:
+      interval: "weekly"

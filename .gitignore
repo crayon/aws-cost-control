@@ -1,0 +1,25 @@
+# Terraform build artifacts and local state — outputs, never source.
+.terraform/
+*.tfplan
+tfplan
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+terraform.tfvars
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Keep the dependency lock file tracked for reproducible provider resolution.
+!.terraform.lock.hcl
+
+# Editor, IDE and assistant folders — local to each contributor.
+.vscode/
+.idea/
+.kiro/
+
+# OS metadata.
+.DS_Store
+**/.DS_Store

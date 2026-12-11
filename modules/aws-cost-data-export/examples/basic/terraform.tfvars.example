@@ -1,0 +1,61 @@
+# -----------------------------------------------------------------------------
+# terraform.tfvars.example — template of the inputs this example requires.
+#
+# HOW TO USE:
+#   1. Copy this file to terraform.tfvars (which is git-ignored):
+#          cp terraform.tfvars.example terraform.tfvars
+#   2. Replace every PLACEHOLDER below with your real values.
+#   3. NEVER commit terraform.tfvars — it can carry the external_id secret.
+#
+# Values are PLACEHOLDERS (valid-shaped, so `terraform validate` passes).
+# Nothing here is a credential.
+# -----------------------------------------------------------------------------
+
+# Management/payer account this deployment may touch. Both providers refuse to
+# run against any other account (allowed_account_ids).
+target_account_id = "000000000000"
+
+# Environment tag: Production, Staging, Development, or Test.
+environment = "Test"
+
+# Set true ONLY if terraform destroy should delete the bucket and its data.
+enable_data_deletion = false
+
+# Region for the default provider (bucket + IAM).
+aws_region = "eu-west-1"
+
+# Customer identifier issued by SoftwareOne at contract signing (lowercase
+# letters, digits, hyphens; at most 256 characters). Recorded in the CustomerId
+# tag; not part of any resource name.
+customer_id = "example-customer"
+
+# Owner tag value.
+owner = "team/finops"
+
+# CCC connection: ingestion_role_name, external_principal_account_id,
+# external_principal_role_name and require_external_id use the module defaults,
+# the only values CCC supports. See docs/PREREQUISITES.md, "CCC connection values".
+
+# Only if SoftwareOne asks you to enforce an ExternalId: uncomment both lines.
+# The value MUST be >= 16 chars; do not commit it.
+# require_external_id = true
+# external_id = "REPLACE_WITH_REAL_EXTERNAL_ID_MIN_16_CHARS"
+
+# --- Optional settings (module defaults shown; remove or change as needed) ---
+
+# Exports: Cost Optimization Hub needs COH enabled in the Organization.
+enable_optimization_enrollment     = true # Cost Optimization Hub + Compute Optimizer, never opted out on destroy
+enable_coh_export                  = true
+enable_csv_output                  = false # false = Parquet, true = gzip CSV (CUR 2.0 / COH)
+enable_legacy_cur_export           = true  # legacy CUR to cur/; on until the CCC pipelines read CUR 2.0
+legacy_cur_format                  = "textORcsv"
+legacy_cur_compression             = "ZIP"               # ZIP or GZIP for CSV; Parquet for Parquet
+legacy_cur_report_versioning       = "CREATE_NEW_REPORT" # one <assemblyId>/ subfolder per delivery
+legacy_cur_include_split_cost_data = false               # resource IDs only
+
+# Days before exported files expire (30–730).
+retention_days = 730
+
+# SSE-KMS instead of SSE-S3; kms_key_arn is required when this is true.
+enable_kms_encryption = false
+# kms_key_arn         = "arn:aws:kms:eu-west-1:000000000000:key/00000000-0000-0000-0000-000000000000"
