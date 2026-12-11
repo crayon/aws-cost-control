@@ -19,7 +19,7 @@ For what gets deployed and why, see [README.md](README.md). For the full list of
 | Console access to the management account, to enable rightsizing recommendations | You (Step 2.1, required) |
 | Terraform `>= 1.16` and the AWS CLI | Step 1 below |
 
-Use the `customer_id` exactly as SoftwareOne gives it. CCC uses it to confirm that the account really belongs to you before the first data pull.
+Use the `customer_id` exactly as SoftwareOne gives it. It identifies your deployment as yours.
 
 ## Step 1 — Prepare your machine
 
@@ -188,7 +188,7 @@ terraform output -json for_softwareone
 
 Send the result to your SoftwareOne contact. It contains no secrets. In the same message, **confirm that rightsizing recommendations are enabled** (the Step 2.1 check passed); Terraform cannot report this setting, so SoftwareOne relies on your confirmation. CCC then:
 
-1. checks that the account belongs to your contract, using the `customer_id` in the `CustomerId` tag of the CUR 2.0 export;
+1. checks that the account belongs to your contract;
 2. starts pulling data once the first delivery has arrived.
 
 ## Step 8 — Check the first delivery (after up to 24 hours)

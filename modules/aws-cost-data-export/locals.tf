@@ -47,7 +47,7 @@ locals {
   # decision 2026-11-26), so files always land in cur2/ccc-cur2/, coh/ccc-coh/
   # and cur/ccc-cur-legacy/. Names are unique per account, and this module is
   # deployed once per management account (the bucket name is per account too).
-  # customer_id is carried by the CustomerId tag instead (onboarding check).
+  # customer_id is carried by the CustomerId tag instead.
   # ---------------------------------------------------------------------------
   cur_export_name = "ccc-cur2"
   coh_export_name = "ccc-coh"

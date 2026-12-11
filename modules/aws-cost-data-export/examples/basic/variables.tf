@@ -36,7 +36,7 @@ variable "enable_data_deletion" {
 
 variable "customer_id" {
   type        = string
-  description = "Stable, lowercase customer identifier issued by SoftwareOne, recorded in the CustomerId tag (CCC onboarding check). Not part of any resource name."
+  description = "Stable, lowercase customer identifier issued by SoftwareOne, recorded in the CustomerId tag. Not part of any resource name."
 }
 
 variable "owner" {

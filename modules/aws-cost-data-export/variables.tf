@@ -17,7 +17,7 @@
 
 variable "customer_id" {
   type        = string
-  description = "Stable, lowercase customer identifier issued by SoftwareOne, recorded in the CustomerId standard tag on every resource; CCC reads it from the exports to confirm account ownership at onboarding. Not part of any resource name (export, report and bucket names are fixed). At most 256 characters (AWS tag-value limit). Security-critical: no default — must be supplied explicitly."
+  description = "Stable, lowercase customer identifier issued by SoftwareOne, recorded in the CustomerId standard tag on every resource. Not part of any resource name (export, report and bucket names are fixed). At most 256 characters (AWS tag-value limit). Security-critical: no default — must be supplied explicitly."
 
   validation {
     # Must be non-empty and contain ONLY lowercase letters, digits, and hyphens,

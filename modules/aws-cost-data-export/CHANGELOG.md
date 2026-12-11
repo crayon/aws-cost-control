@@ -66,8 +66,7 @@ the separate, opt-in Tier 2 add-on (`aws-cost-member-inventory`).
   from the bucket's `bucket_region` attribute). Dependabot proposes updates weekly.
 - **Fixed names, the same in every CCC setup**: exports `ccc-cur2` and `ccc-coh`, legacy report
   `ccc-cur-legacy`, so files land in `cur2/ccc-cur2/`, `coh/ccc-coh/` and `cur/ccc-cur-legacy/`.
-  `customer_id` is not part of any name; it is the `CustomerId` tag, which SoftwareOne reads to
-  verify that the account belongs to the customer's contract.
+  `customer_id` is not part of any name; it is recorded in the `CustomerId` tag.
 - **`customer_id` checks at plan time**: lowercase letters, digits and hyphens only, at most 256
   characters (the AWS tag-value limit).
 - **Tests** (`tests/`): 13 negative-path fixtures, plan-JSON assertions and an offline assertion
