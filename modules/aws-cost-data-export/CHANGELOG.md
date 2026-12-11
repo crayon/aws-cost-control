@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version string is owned
 by `local.module_version` in `locals.tf` (the single source of truth); entries here MUST match it.
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-12-11
 
 First public release: the exposure-and-access layer a customer deploys in their AWS Organization
 management (payer) account so SoftwareOne Cloud Cost Control ("CCC") can pull cost, usage,

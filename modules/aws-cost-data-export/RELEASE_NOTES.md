@@ -1,6 +1,6 @@
 # Release Notes — aws-cost-data-export
 
-## v1.0.0 — Unreleased
+## v1.0.0 — 2026-12-11
 
 **Status:** Release candidate. Offline verification chain green; applied and verified in a test
 management account (CUR 2.0 and legacy CUR delivered, role access checked, no drift).
