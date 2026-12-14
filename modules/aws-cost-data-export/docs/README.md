@@ -1,6 +1,6 @@
 # aws-cost-data-export
 
-Canonical documentation index for the `aws-cost-data-export` Terraform module (module version `1.0.0`, unreleased).
+Canonical documentation index for the `aws-cost-data-export` Terraform module (module version `1.0.0`, released 2026-12-11 as tag `aws-cost-data-export-v1.0.0`).
 
 ## Purpose
 
